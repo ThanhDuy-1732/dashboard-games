@@ -349,42 +349,293 @@ h1 > span {
   color: var(--green);
 }
 .hero {
+  --hero-border: #d6c5a6;
+  min-width: 0;
+}
+.hero-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hero-header h2 {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.7vw, 1.9rem);
+  line-height: 1.2;
+}
+.hero-controls {
+  display: flex;
+  flex: none;
+  gap: 5px;
+}
+.hero-control {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  min-height: 356px;
-  background: #f3e6cd;
-  border: 1px solid #d0bc98;
-  border-radius: var(--radius);
-  overflow: hidden;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--hero-border);
+  border-radius: 50%;
+  color: var(--deep);
+  background: var(--white);
+}
+.hero-control:hover {
+  background: var(--mint);
+}
+.hero-control svg,
+.hero-game-cta svg {
+  width: 17px;
+  height: 17px;
+}
+.hero-pause-icon {
+  width: 10px;
+  height: 12px;
+  border-inline: 3px solid currentColor;
+}
+.hero-play-icon {
+  width: 0;
+  height: 0;
+  border-block: 6px solid transparent;
+  border-left: 9px solid currentColor;
+}
+.hero-viewport {
+  border-radius: 20px;
+  box-shadow: 0 3px 0 #d8c6a6;
+}
+.hero-game {
   position: relative;
+  display: grid;
+  grid-template: "copy art" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: clamp(280px, 29vw, 342px);
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--hero-border);
+  border-radius: inherit;
+  color: var(--hero-ink);
+  background: var(--hero-tint);
+  text-align: left;
+  transition: background-color 300ms ease, color 300ms ease;
 }
-.hero-copy {
-  padding: 33px 22px 30px 36px;
+.hero-game:focus-visible {
+  outline-offset: -5px;
+}
+.hero-game-copy {
   z-index: 1;
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 50px);
+  padding-right: 0;
+  animation: hero-copy-in 280ms ease-out both;
 }
-.game-label {
-  font-size: 11px;
+.hero-game-genre {
+  margin-bottom: 8px;
+  font-size: 0.79rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+.hero-game-title {
+  font: 700 clamp(1.9rem, 4.5vw, 3.65rem) / 1.04 var(--display-font);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.hero-game-description {
+  max-width: 29ch;
+  margin: 12px 0 20px;
+  font-size: clamp(0.875rem, 1.55vw, 1.05rem);
+  line-height: 1.45;
+}
+.hero-game-cta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--muted);
+  gap: 14px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 8px;
+  color: #fffaf0;
+  background: var(--hero-ink);
+  font-size: 0.875rem;
+  font-weight: 750;
+  transition: box-shadow 180ms ease;
 }
-.game-label svg {
-  width: 15px;
-  height: 15px;
+.hero-game:hover .hero-game-cta {
+  box-shadow: 0 0 0 3px #fffaf0;
 }
-.hero h2 {
-  font-size: clamp(36px, 3.6vw, 58px);
-  line-height: 1.12;
-  letter-spacing: -2.4px;
-  margin-top: 15px;
-  font-weight: 800;
+.hero-game-art {
+  position: relative;
+  grid-area: art;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 0;
 }
-.hero-copy > p {
-  font-size: 12px;
-  line-height: 1.9;
-  color: var(--muted);
-  margin-top: 15px;
+.hero-game-art::before {
+  position: absolute;
+  width: min(83%, 326px);
+  aspect-ratio: 1;
+  border: 1px solid #fffaf0;
+  border-radius: 50%;
+  background: var(--hero-medallion);
+  box-shadow: 0 0 0 12px #fffaf063, 0 0 0 13px #fffaf0;
+  content: "";
+  transition: background-color 300ms ease;
+}
+.hero-game-icon {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("/game-art/home-game-icons.webp") var(--hero-icon-position) /
+    var(--hero-icon-width, 300%) 200% no-repeat;
+}
+.hero-game-art .hero-game-icon {
+  position: relative;
+  width: min(90%, 318px);
+  filter: drop-shadow(0 11px 8px #34281735);
+  animation: hero-art-in 380ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
+}
+@keyframes hero-copy-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@keyframes hero-art-in {
+  from { opacity: 0; transform: translateX(22px) scale(0.96); }
+}
+.hero-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.hero-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 55px;
+  overflow: hidden;
+  padding: 5px 8px;
+  border: 1px solid var(--hero-border);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--white);
+  text-align: left;
+}
+.hero-choice[aria-current],
+.hero-choice:hover {
+  border-color: var(--hero-ink);
+  background: var(--hero-tint);
+}
+.hero-choice .hero-game-icon {
+  flex: none;
+  width: clamp(32px, 4.2vw, 45px);
+}
+.hero-choice-title {
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.25;
+}
+.hero-choice-progress {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--hero-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: hero-progress linear forwards;
+}
+@keyframes hero-progress {
+  to { transform: scaleX(1); }
+}
+.hero-theme-ty-phu {
+  --hero-tint: #e2ead6;
+  --hero-medallion: #c9d9b8;
+  --hero-ink: #254a39;
+  --hero-icon-position: left top;
+}
+.hero-theme-caro {
+  --hero-tint: #e1ece8;
+  --hero-medallion: #badbd0;
+  --hero-ink: #20534a;
+  --hero-icon-position: center top;
+}
+.hero-theme-flower {
+  --hero-tint: #f5e2e9;
+  --hero-medallion: #ebc5d7;
+  --hero-ink: #753951;
+  --hero-icon-position: right top;
+}
+.hero-theme-kiln {
+  --hero-tint: #f6e4d6;
+  --hero-medallion: #f0c6ac;
+  --hero-ink: #823b2b;
+  --hero-icon-position: left bottom;
+}
+.hero-theme-dino {
+  --hero-tint: #f5ebd2;
+  --hero-medallion: #e9d39d;
+  --hero-ink: #625022;
+  --hero-icon-position: 48.2% bottom;
+  --hero-icon-width: 324%;
+}
+.hero-theme-market {
+  --hero-tint: #dceced;
+  --hero-medallion: #badadd;
+  --hero-ink: #20545e;
+  --hero-icon-position: right bottom;
+  --hero-icon-width: 276%;
+}
+@media (max-width: 1050px) {
+  .hero-choice {
+    justify-content: center;
+    padding-inline: 4px;
+  }
+  .hero-choice-title {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .hero-header {
+    gap: 8px;
+  }
+  .hero-controls {
+    gap: 4px;
+  }
+  .hero-control {
+    width: 34px;
+    height: 34px;
+  }
+  .hero-game {
+    grid-template: "art" 170px "copy" 1fr / minmax(0, 1fr);
+    min-height: 382px;
+  }
+  .hero-game-art::before {
+    width: 142px;
+  }
+  .hero-game-art .hero-game-icon {
+    width: 161px;
+  }
+  .hero-game-copy {
+    align-self: stretch;
+    padding: 12px 20px 20px;
+  }
+  .hero-game-description {
+    margin: 8px 0 14px;
+  }
+  .hero-game-cta {
+    margin-top: auto;
+  }
+  .hero-picker {
+    gap: 5px;
+  }
+  .hero-choice {
+    min-height: 44px;
+    padding: 3px;
+  }
 }
 .button {
   display: inline-flex;
@@ -419,49 +670,6 @@ h1 > span {
 }
 .secondary:hover {
   background: #f4e8cf;
-}
-.hero-location {
-  display: grid;
-  align-items: center;
-  min-width: 0;
-  padding: 22px;
-  background:
-    repeating-linear-gradient(0deg, #9a7f671d 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, #9a7f671d 0 1px, transparent 1px 22px);
-}
-.hero-location .location-figure {
-  margin: 0;
-  padding: 8px 8px 0;
-  border: 1px solid #cdbb98;
-  background: var(--white);
-  box-shadow: 3px 4px 0 #80604026;
-}
-.hero-location .location-photo {
-  height: clamp(200px, 30vw, 380px);
-  max-height: none;
-  object-position: center 57%;
-}
-.hero-location .photo-credit {
-  padding: 8px 5px 10px;
-}
-.hero .button {
-  margin-top: 22px;
-}
-.hero-meta {
-  display: flex;
-  gap: 18px;
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 18px;
-}
-.hero-meta span {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.hero-meta svg {
-  width: 13px;
-  height: 13px;
 }
 .section-title {
   display: flex;
@@ -1537,18 +1745,6 @@ dialog > .button {
   display: none;
 }
 @media (min-width: 1550px) {
-  .hero {
-    min-height: 390px;
-  }
-  .hero-copy {
-    padding-top: 38px;
-  }
-  .hero-copy > p {
-    font-size: 14px;
-  }
-  .hero h2 {
-    font-size: 60px;
-  }
   .game-cover {
     width: 240px;
   }
@@ -1575,18 +1771,6 @@ dialog > .button {
   }
   .topbar {
     margin: 0 28px;
-  }
-  .hero-copy {
-    padding-left: 27px;
-  }
-  .hero h2 {
-    font-size: 43px;
-  }
-  .hero-copy > p {
-    font-size: 11px;
-  }
-  .hero {
-    min-height: 350px;
   }
   .game-card {
     gap: 18px;
@@ -1700,12 +1884,6 @@ dialog > .button {
     margin-left: 76px;
     width: calc(100% - 76px);
   }
-  .hero h2 {
-    font-size: 42px;
-  }
-  .hero-copy {
-    padding-left: 27px;
-  }
   .game-cover {
     width: 175px;
   }
@@ -1798,40 +1976,6 @@ dialog > .button {
   .welcome {
     font-size: 11px;
     margin-bottom: 8px;
-  }
-  .hero {
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    border-radius: var(--radius);
-  }
-  .hero-location {
-    padding: 15px 20px 20px;
-  }
-  .hero-location .location-photo {
-    height: 210px;
-  }
-  .hero-copy {
-    padding: 27px 25px 0;
-  }
-  .hero h2 {
-    font-size: 45px;
-    letter-spacing: -1.9px;
-  }
-  .game-label {
-    font-size: 10px;
-  }
-  .hero-copy > p {
-    font-size: 11px;
-    margin-top: 13px;
-  }
-  .hero .button {
-    margin-top: 20px;
-    font-size: 12px;
-  }
-  .hero-meta {
-    margin-top: 17px;
-    font-size: 9px;
   }
   .section-title {
     margin-top: 25px;

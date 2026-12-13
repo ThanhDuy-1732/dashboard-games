@@ -1,8 +1,15 @@
+import { useEffect, useState } from "react";
 import { Icon } from "../components/Icon.js";
-import { LocationPhoto } from "../components/LocationDetails.js";
 import type { SavedGame } from "../storage/save-schema.js";
+
+const GAME_ROTATION_MS = 5000;
+
 export function Home({
   onPlay,
+  onFlower,
+  onKiln,
+  onDino,
+  onMarket,
   onCaro,
   onResumeCaro,
   onRules,
@@ -11,6 +18,10 @@ export function Home({
   busy = false,
 }: {
   onPlay: () => void;
+  onFlower?: () => void;
+  onKiln?: () => void;
+  onDino?: () => void;
+  onMarket?: () => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
   onRules: () => void;
@@ -18,6 +29,72 @@ export function Home({
   onResume?: () => void;
   busy?: boolean;
 }) {
+  const games = [
+    {
+      id: "ty-phu",
+      title: "Cờ tỷ phú",
+      genre: "Chiến thuật",
+      description: "Tung xúc xắc, mua đất và xây dựng thành phố của riêng bạn.",
+      play: onPlay,
+    },
+    {
+      id: "caro",
+      title: "Cờ Caro",
+      genre: "Đấu cờ",
+      description: "Xếp đúng năm quân liên tiếp trên bàn cờ 15 × 15.",
+      play: onCaro,
+    },
+    {
+      id: "flower",
+      title: "Vườn Hoa",
+      genre: "Ghép 3 hoa",
+      description: "Đổi chỗ các bông hoa để ghép ba bông cùng màu.",
+      play: onFlower,
+    },
+    {
+      id: "kiln",
+      title: "Lò Gốm",
+      genre: "Xếp khối",
+      description: "Xếp khối, canh lửa và lấy gốm đúng lúc.",
+      play: onKiln,
+    },
+    {
+      id: "dino",
+      title: "Thằn Lằn Núi Lửa",
+      genre: "Chạy 3D",
+      description: "Nhảy qua khe dung nham và né đá lăn trên đường chạy.",
+      play: onDino,
+    },
+    {
+      id: "market",
+      title: "Chợ Nổi Cuối Ngày",
+      genre: "Giải đố đường ghe",
+      description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
+      play: onMarket,
+    },
+  ].filter((game) => game.play !== undefined);
+  const [activeGame, setActiveGame] = useState(0);
+  const [paused, setPaused] = useState(
+    () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+  );
+  const [focused, setFocused] = useState(false);
+  const rotating = !paused && !focused;
+  const gameCount = games.length;
+  const game = games[activeGame]!;
+
+  useEffect(() => {
+    if (!rotating) return;
+
+    const timer = window.setTimeout(() => {
+      setActiveGame((current) => (current + 1) % gameCount);
+    }, GAME_ROTATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [activeGame, gameCount, rotating]);
+
+  function moveGame(step: number) {
+    setActiveGame((current) => (current + step + gameCount) % gameCount);
+  }
+
   return (
     <section className="screen">
       <div className="page-heading">
@@ -55,33 +132,73 @@ export function Home({
           </button>
         </section>
       )}
-      <section className="hero">
-        <div className="hero-copy">
-          <span className="game-label">
-            <Icon name="spark" />
-            Cờ tỷ phú
-          </span>
-          <h2>Đi một vòng Việt Nam</h2>
-          <p>
-            Từ thác Bản Giốc đến chợ Bến Thành, khám phá các tỉnh thành Việt Nam
-            qua từng lượt gieo xúc xắc.
-          </p>
-          <button className="button primary" onClick={onPlay}>
-            Chơi Cờ tỷ phú <Icon name="arrow" />
-          </button>
-          <div className="hero-meta">
-            <span>
-              <Icon name="users" />
-              2–6 người
-            </span>
-            <span>
-              <Icon name="bot" />
-              Có thể đấu máy
-            </span>
+      <section
+        className="hero"
+        aria-labelledby="home-games-title"
+        onFocusCapture={(event) => setFocused(event.target.matches(":focus-visible"))}
+        onBlurCapture={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+        }}
+      >
+        <div className="hero-header">
+          <h2 id="home-games-title">Chọn trò để chơi</h2>
+          <div className="hero-controls">
+            <button
+              type="button"
+              className="hero-control"
+              title={paused ? "Bật tự động chuyển trò" : "Tạm dừng tự động chuyển trò"}
+              aria-label={paused ? "Bật tự động chuyển trò" : "Tạm dừng tự động chuyển trò"}
+              onClick={() => setPaused((current) => !current)}
+            >
+              <span className={paused ? "hero-play-icon" : "hero-pause-icon"} aria-hidden="true" />
+            </button>
+            <button type="button" className="hero-control" aria-label="Trò trước" onClick={() => moveGame(-1)}>
+              <Icon name="back" />
+            </button>
+            <button type="button" className="hero-control" aria-label="Trò tiếp theo" onClick={() => moveGame(1)}>
+              <Icon name="arrow" />
+            </button>
           </div>
         </div>
-        <div className="hero-location">
-          <LocationPhoto spaceId={1} />
+        <div className="hero-viewport" aria-live={rotating ? "off" : "polite"}>
+          <button
+            type="button"
+            className={`hero-game hero-theme-${game.id}`}
+            aria-label={game.title}
+            onClick={game.play}
+          >
+            <span className="hero-game-art" aria-hidden="true">
+              <span key={game.id} className="hero-game-icon" />
+            </span>
+            <span key={game.id} className="hero-game-copy">
+              <span className="hero-game-genre">{game.genre}</span>
+              <span className="hero-game-title">{game.title}</span>
+              <span className="hero-game-description">{game.description}</span>
+              <span className="hero-game-cta" aria-hidden="true">Chơi ngay <Icon name="arrow" /></span>
+            </span>
+          </button>
+        </div>
+        <div className="hero-picker" role="group" aria-label="Chuyển đến trò chơi">
+          {games.map(({ id, title }, index) => (
+            <button
+              key={id}
+              type="button"
+              className={`hero-choice hero-theme-${id}`}
+              aria-label={`Xem ${title}`}
+              aria-current={index === activeGame ? "true" : undefined}
+              onClick={() => setActiveGame(index)}
+            >
+              <span className="hero-game-icon" aria-hidden="true" />
+              <span className="hero-choice-title">{title}</span>
+              {index === activeGame && rotating && (
+                <span
+                  className="hero-choice-progress"
+                  style={{ animationDuration: `${GAME_ROTATION_MS}ms` }}
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+          ))}
         </div>
       </section>
       <div className="section-title">
@@ -114,7 +231,7 @@ export function Home({
           </div>
         </div>
         <button className="button secondary" onClick={onPlay}>
-          Vào chơi <Icon name="arrow" />
+          Chơi Cờ tỷ phú <Icon name="arrow" />
         </button>
       </article>
       <article className="game-card caro-home-card">
