@@ -1,5 +1,5 @@
 import rulebook from "../../../docs/rules/classic-v1.md?raw";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { LobbyView } from "@nha-choi/protocol";
 import {
   connectOnlineRoom,
@@ -42,7 +42,8 @@ const ERROR_TEXT: Record<string, string> = {
     "Hành động không còn hợp lệ. Hãy kiểm tra tiền, tài sản và lượt hiện tại.",
   PAUSED: "Ván đang tạm dừng. Hãy đợi kết nối hoặc thử mở lại ván đã lưu.",
 };
-type Destination = "home" | "setup" | "caro";
+const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
+type Destination = "home" | "setup" | "caro" | "market";
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -149,7 +150,7 @@ export function App() {
   );
 
   useEffect(() => {
-    document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "market") document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -313,9 +314,10 @@ export function App() {
   }
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
+  const hubStyle = page === "market" ? { display: "none" } : undefined;
   return (
     <>
-      <div className="app-shell">
+      <div className="app-shell" style={hubStyle}>
         <aside className="sidebar">
           <a
             className="brand"
@@ -436,7 +438,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || page === "market"} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -504,6 +506,7 @@ export function App() {
             )}
             {page === "home" && (
               <Home
+                onMarket={() => navigate("market")}
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
                 onPlay={() => navigate("setup")}
@@ -558,7 +561,7 @@ export function App() {
           </footer>
         </div>
       </div>
-      <nav className="mobile-nav" aria-label="Điều hướng điện thoại">
+      <nav className="mobile-nav" aria-label="Điều hướng điện thoại" style={hubStyle}>
         <button onClick={() => navigate("home")}>
           <Icon name="grid" />
           Khám phá
@@ -572,6 +575,13 @@ export function App() {
           Luật chơi
         </button>
       </nav>
+      {page === "market" && (
+        <main id="market-main">
+          <Suspense fallback={<p className="empty-message" role="status">Đang mở Chợ Nổi Cuối Ngày…</p>}>
+            <MarketScreen onBack={() => navigate("home")} />
+          </Suspense>
+        </main>
+      )}
       {rules && page === "caro" && (
         <Dialog title="Luật chơi Cờ Caro" onClose={() => setRules(false)}>
           <h2>Luật chơi Cờ Caro</h2>

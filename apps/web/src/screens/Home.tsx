@@ -3,6 +3,7 @@ import { LocationPhoto } from "../components/LocationDetails.js";
 import type { SavedGame } from "../storage/save-schema.js";
 export function Home({
   onPlay,
+  onMarket,
   onCaro,
   onResumeCaro,
   onRules,
@@ -11,6 +12,7 @@ export function Home({
   busy = false,
 }: {
   onPlay: () => void;
+  onMarket: () => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
   onRules: () => void;
@@ -151,6 +153,16 @@ export function Home({
             </button>
           )}
         </div>
+      </article>
+      <article className="game-card">
+        <div className="game-cover" aria-hidden="true">🛶</div>
+        <div className="game-description">
+          <h3>Chợ Nổi Cuối Ngày</h3>
+          <p>Canh con nước, chọn đường ghe và giao hàng qua 10 màn giải đố.</p>
+        </div>
+        <button className="button secondary" onClick={onMarket}>
+          Chợ Nổi Cuối Ngày <Icon name="arrow" />
+        </button>
       </article>
       <div className="home-bottom">
         <div className="start-tip">
