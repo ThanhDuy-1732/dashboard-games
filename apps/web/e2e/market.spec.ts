@@ -2,6 +2,17 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function chooseLevel(page: Page, name: string, touch = false) {
+  const picker = page.getByLabel(/^Chọn màn chơi, màn hiện tại/);
+  if (touch) {
+    await picker.tap();
+    await button(page, name).tap();
+  } else {
+    await picker.click();
+    await button(page, name).click();
+  }
+}
+
 const water = (page: Page) => page.getByRole("meter", { name: "Mực nước" });
 const status = (page: Page) => page.locator("#market-main").getByRole("status");
 const marketEntry = (page: Page) =>
@@ -50,7 +61,7 @@ test("delivery raises the river, unlocks the shortcut and allows a five-leg win"
 
   await button(page, "Chơi màn 2").click();
   await expect(water(page)).toHaveAttribute("aria-valuemax", "4");
-  await button(page, "Màn 1 Nước bắt đầu lên").click();
+  await chooseLevel(page, "Màn 1 Nước bắt đầu lên");
   await button(page, "Chơi lại màn này").click();
   await expect(water(page)).toHaveAttribute("aria-valuenow", "0");
   await expect(button(page, "Chọn lồng tre")).toBeEnabled();
@@ -60,7 +71,7 @@ test("delivery raises the river, unlocks the shortcut and allows a five-leg win"
 
 test("two paired trips can finish level two in five legs", async ({ page }) => {
   await start(page);
-  await button(page, "Màn 2 Hai đơn một ghe").click();
+  await chooseLevel(page, "Màn 2 Hai đơn một ghe");
   await button(page, "Chọn lồng tre").click();
   await button(page, "Chọn bó sen").click();
   await button(page, "Chọn giỏ trái cây").click();
@@ -94,7 +105,7 @@ test("two paired trips can finish level two in five legs", async ({ page }) => {
 
 test("level three rises to a peak, recedes and counts the leg back to the dock", async ({ page }) => {
   await start(page);
-  await button(page, "Màn 3 Nước rút, về bến").click();
+  await chooseLevel(page, "Màn 3 Nước rút, về bến");
   await expect(water(page)).toHaveAttribute("aria-valuenow", "0");
   await button(page, "Chọn giỏ trái cây").click();
   await button(page, "Chọn rổ bánh").click();
@@ -127,7 +138,7 @@ test("level three rises to a peak, recedes and counts the leg back to the dock",
   await expect(page.getByText("Bạn đã đi tuyến ngắn nhất.")).toBeVisible();
   await button(page, "Chơi màn 4").click();
   await expect(button(page, "Chờ một lượt")).toBeEnabled();
-  await button(page, "Màn 3 Nước rút, về bến").click();
+  await chooseLevel(page, "Màn 3 Nước rút, về bến");
   await button(page, "Chơi lại màn này").click();
   await expect(water(page)).toHaveAttribute("aria-valuetext", "Thấp");
   await expect(button(page, "Chọn lồng tre")).toBeEnabled();
@@ -135,7 +146,7 @@ test("level three rises to a peak, recedes and counts the leg back to the dock",
 
 test("level four checks the departure tide and counts both waiting and rowing toward the win", async ({ page }) => {
   await start(page);
-  await button(page, "Màn 4 Canh con nước").click();
+  await chooseLevel(page, "Màn 4 Canh con nước");
   await expect(water(page)).toHaveAttribute("aria-valuetext", "Đang lên");
   await button(page, "Chọn lồng tre").click();
   await button(page, "Chọn bó sen").click();
@@ -176,7 +187,7 @@ test("level four checks the departure tide and counts both waiting and rowing to
   await expect(button(page, "Chờ một lượt")).toBeDisabled();
   await button(page, "Chơi màn 5").click();
   await expect(page.getByText("Còn 9/9 lượt", { exact: true })).toBeVisible();
-  await button(page, "Màn 4 Canh con nước").click();
+  await chooseLevel(page, "Màn 4 Canh con nước");
   await button(page, "Chơi lại màn này").click();
   await expect(button(page, "Chờ một lượt")).toBeEnabled();
   await expect(water(page)).toHaveAttribute("aria-valuetext", "Đang lên");
@@ -186,7 +197,7 @@ test("level four checks the departure tide and counts both waiting and rowing to
 async function deliverLevelFiveOrders(page: Page) {
   const click = (name: string) => button(page, name).click();
   await start(page);
-  await click("Màn 5 Về bến đúng lượt");
+  await chooseLevel(page, "Màn 5 Về bến đúng lượt");
   await expect(water(page)).toHaveAttribute("aria-valuetext", "Đang rút");
   await click("Chọn lồng tre");
   await click("Chọn bó sen");
@@ -249,7 +260,7 @@ test("level six can use the current in both directions and return within eight t
   const click = (name: string) => button(page, name).click();
   const current = page.locator(".market-current strong");
   await start(page);
-  await click("Màn 6 Rạch đổi dòng");
+  await chooseLevel(page, "Màn 6 Rạch đổi dòng");
   await expect(page.getByText("Còn 8/8 lượt", { exact: true })).toBeVisible();
   await click("Chọn lồng tre");
   await click("Chọn bó sen");
@@ -279,7 +290,7 @@ test("level six can use the current in both directions and return within eight t
 test("level seven delivers the fish before the first ebb and returns with all five orders", async ({ page }) => {
   const click = (name: string) => button(page, name).click();
   await start(page);
-  await click("Màn 7 Giao cá trước triều rút");
+  await chooseLevel(page, "Màn 7 Giao cá trước triều rút");
   await click("Chọn giỏ cá");
   await click("Chọn lồng tre");
   await click("Bến Cá");
@@ -314,7 +325,7 @@ test("level seven delivers the fish before the first ebb and returns with all fi
 test("level eight delivers both timed orders and returns with all six within the limit", async ({ page }) => {
   const click = (name: string) => button(page, name).click();
   await start(page);
-  await click("Màn 8 Canh triều giao muối");
+  await chooseLevel(page, "Màn 8 Canh triều giao muối");
   await click("Chọn giỏ cá");
   await click("Chọn lồng tre");
   await click("Bến Cá");
@@ -355,7 +366,7 @@ test("level eight delivers both timed orders and returns with all six within the
 test("level nine meets all three delivery windows and returns with seven orders within the limit", async ({ page }) => {
   const click = (name: string) => button(page, name).click();
   await start(page);
-  await click("Màn 9 Giao gốm ở đỉnh triều");
+  await chooseLevel(page, "Màn 9 Giao gốm ở đỉnh triều");
   await click("Chọn giỏ cá");
   await click("Chọn lồng tre");
   await click("Bến Cá");
@@ -403,7 +414,7 @@ test("level nine meets all three delivery windows and returns with seven orders 
 test("level ten meets all four delivery conditions and returns with eight orders within the limit", async ({ page }) => {
   const click = (name: string) => button(page, name).click();
   await start(page);
-  await click("Màn 10 Giao lá lúc nước thấp");
+  await chooseLevel(page, "Màn 10 Giao lá lúc nước thấp");
   await click("Chọn giỏ cá");
   await click("Chọn bó lá");
   await click("Bến Cá");
@@ -484,7 +495,7 @@ test.describe("touch", () => {
 
   test("a loaded boat must wait for deeper water to cross the flooded yard", async ({ page }) => {
     await start(page);
-    await button(page, "Màn 2 Hai đơn một ghe").tap();
+    await chooseLevel(page, "Màn 2 Hai đơn một ghe", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await button(page, "Chọn giỏ trái cây").tap();
     await button(page, "Vườn Dừa").tap();
@@ -516,7 +527,7 @@ test.describe("touch", () => {
 
   test("the last delivery can dry out the shortcut and force a detour home", async ({ page }) => {
     await start(page);
-    await button(page, "Màn 3 Nước rút, về bến").tap();
+    await chooseLevel(page, "Màn 3 Nước rút, về bến", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await button(page, "Chọn giỏ trái cây").tap();
     await button(page, "Chọn rổ bánh").tap();
@@ -545,7 +556,7 @@ test.describe("touch", () => {
 
   test("waiting away from the dock reopens a dried shortcut", async ({ page }) => {
     await start(page);
-    await button(page, "Màn 4 Canh con nước").tap();
+    await chooseLevel(page, "Màn 4 Canh con nước", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await button(page, "Chọn bó sen").tap();
     await button(page, "Nhà Bà Sáu").tap();
@@ -570,7 +581,7 @@ test.describe("touch", () => {
     const tap = (name: string) => button(page, name).tap();
     const current = page.locator(".market-current strong");
     await start(page);
-    await tap("Màn 6 Rạch đổi dòng");
+    await chooseLevel(page, "Màn 6 Rạch đổi dòng", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tap("Chọn giỏ trái cây");
     await tap("Chọn rổ bánh");
@@ -596,7 +607,7 @@ test.describe("touch", () => {
   test("arriving at the fish pier as the tide starts to ebb misses the deadline", async ({ page }) => {
     const tap = (name: string) => button(page, name).tap();
     await start(page);
-    await tap("Màn 7 Giao cá trước triều rút");
+    await chooseLevel(page, "Màn 7 Giao cá trước triều rút", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await expect(page.getByText("Giao ở Bến Cá trước lượt 2.", { exact: true })).toBeVisible();
     await tap("Chọn giỏ cá");
@@ -619,7 +630,7 @@ test.describe("touch", () => {
   test("salt waits for the ebb even when the rising tide has the same water depth", async ({ page }) => {
     const tap = (name: string) => button(page, name).tap();
     await start(page);
-    await tap("Màn 8 Canh triều giao muối");
+    await chooseLevel(page, "Màn 8 Canh triều giao muối", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tap("Chờ một lượt");
     await tap("Chờ một lượt");
@@ -652,7 +663,7 @@ test.describe("touch", () => {
   test("pottery can be delivered only at the peak and waiting at the pier changes eligibility", async ({ page }) => {
     const tap = (name: string) => button(page, name).tap();
     await start(page);
-    await tap("Màn 9 Giao gốm ở đỉnh triều");
+    await chooseLevel(page, "Màn 9 Giao gốm ở đỉnh triều", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tap("Chọn giỏ cá");
     await tap("Chọn vò gốm");
@@ -681,7 +692,7 @@ test.describe("touch", () => {
   test("leaves can be delivered only at low tide and can wait for the next window", async ({ page }) => {
     const tap = (name: string) => button(page, name).tap();
     await start(page);
-    await tap("Màn 10 Giao lá lúc nước thấp");
+    await chooseLevel(page, "Màn 10 Giao lá lúc nước thấp", true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tap("Chọn giỏ cá");
     await tap("Chọn bó lá");

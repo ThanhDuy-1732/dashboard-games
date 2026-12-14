@@ -402,7 +402,7 @@ export function DinoScreen({
               <span>Cúi</span><kbd>↓</kbd>
             </button>
             <button
-              className="dino-fire"
+              className="dino-fire dino-fire-action"
               aria-label="Phun lửa"
               aria-keyshortcuts="F"
               aria-disabled={!fireReady}
@@ -416,12 +416,14 @@ export function DinoScreen({
             </button>
             <button
               className="dino-jump dino-action"
+              aria-label="Nhảy"
+              aria-keyshortcuts="Space"
               onClick={(event) => {
                 wantsJump.current = true;
                 if (event.detail > 0) stage.current?.focus();
               }}
             >
-              Nhảy
+              Nhảy <span aria-hidden="true">↑</span>
             </button>
           </div>
         </>
@@ -466,11 +468,24 @@ export function DinoScreen({
                 </div>
               </>
             )}
-            {phase === "paused" && <h1>Tạm dừng</h1>}
+            {phase === "paused" && (
+              <div className="dino-panel-heading">
+                <GameArt game="dino" />
+                <div>
+                  <p>{DINO_MAPS[map].title}</p>
+                  <h1>Tạm dừng</h1>
+                </div>
+              </div>
+            )}
             {phase === "finished" && (
               <>
-                <h1>Kết thúc lượt</h1>
-                <p>{DINO_MAPS[map].title}</p>
+                <div className="dino-panel-heading">
+                  <GameArt game="dino" />
+                  <div>
+                    <p>{DINO_MAPS[map].title}</p>
+                    <h1>Kết thúc lượt</h1>
+                  </div>
+                </div>
                 <dl className="dino-results">
                   <div><dt>Quãng đường</dt><dd>{distance} m</dd></div>
                   <div><dt>Kỷ lục</dt><dd>{best} m</dd></div>

@@ -124,6 +124,8 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   mesh(world, cube, floorMaterial, 0, -1.6, -42, 130, 0.4, 150);
   const smoke = [];
   if (map === "volcano") {
+    const sunset = new MeshBasicMaterial({ color: 0xf5c779, fog: false });
+    mesh(world, round, sunset, 24, 31, -110, 11, 11, 11);
     mesh(world, cone, stone[4], -16, 9, -88, 25, 28, 21);
     mesh(world, cone, stone[1], -6, 10, -96, 16, 31, 16);
     mesh(world, column, floorMaterial, -6, 24.65, -96, 2.7, 1.2, 2.7);
@@ -170,7 +172,8 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
     for (const side of [-1, 1]) {
       const height = 1.25 + ((index * 37 + side * 5) % 11 + 11) % 11 * 0.29;
       if (map === "volcano") {
-        const pillar = mesh(bank, column, rockMaterial(index + (side === 1 ? 2 : 0)), side * (4.6 + (index % 3) * 0.45), height / 2 - 0.85, 0, 2.05, height, 3.25);
+        const ridgeHeight = height * 0.72;
+        const pillar = mesh(bank, column, rockMaterial(index + (side === 1 ? 2 : 0)), side * (4.9 + (index % 3) * 0.45), ridgeHeight / 2 - 0.85, 0, 2.05, ridgeHeight, 3.25);
         pillar.rotation.y = index * 0.73;
         mesh(bank, rock, rockMaterial(index + 2), side * 7.5, height / 2 - 0.6, 0.6, 2.6, height * 0.7, 2).rotation.y = index;
       } else if (map === "forest") {

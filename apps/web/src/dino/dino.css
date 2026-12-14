@@ -16,6 +16,7 @@
   --dino-right: max(20px, env(safe-area-inset-right));
   --dino-top: max(20px, env(safe-area-inset-top));
   --dino-bottom: max(20px, env(safe-area-inset-bottom));
+  --dino-control-height: clamp(46px, 7vw, 54px);
 }
 
 .dino-stage:focus {
@@ -193,7 +194,8 @@
   right: var(--dino-right);
   bottom: var(--dino-bottom);
   display: grid;
-  justify-items: stretch;
+  grid-template-columns: repeat(2, auto);
+  align-items: end;
   gap: 8px;
 }
 
@@ -202,8 +204,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-width: 108px;
-  min-height: 50px;
+  min-width: 64px;
+  min-height: var(--dino-control-height);
   padding: 8px 10px;
   border: 1px solid #ff9c64;
   border-radius: 12px;
@@ -213,6 +215,11 @@
   touch-action: manipulation;
 }
 
+.dino-fire-action {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: end;
+}
 .dino-stage .dino-fire[aria-disabled="true"] {
   border-color: #d59b8290;
   color: #ecd8cc;
@@ -242,24 +249,26 @@
 }
 
 .dino-stage .dino-jump {
-  display: none;
-  min-width: 108px;
-  min-height: 60px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-width: 76px;
+  min-height: var(--dino-control-height);
+  padding: 8px 12px;
 }
 
 .dino-steering {
   left: var(--dino-left);
   bottom: var(--dino-bottom);
-  display: none;
+  display: flex;
   gap: 8px;
 }
 
 .dino-stage .dino-steering button {
   width: clamp(48px, 15vw, 64px);
-  height: 60px;
-  font-size: 28px;
+  height: var(--dino-control-height);
+  font-size: 25px;
   touch-action: manipulation;
 }
 
@@ -270,7 +279,7 @@
   align-items: center;
   justify-items: center;
   padding: var(--dino-top) var(--dino-right) var(--dino-bottom) var(--dino-left);
-  background: #1c172457;
+  background: #2d251a61;
 }
 
 .dino-welcome {
@@ -282,9 +291,10 @@
   max-height: 100%;
   overflow: auto;
   padding: clamp(20px, 4vw, 40px);
-  border: 1px solid #ffefe22b;
-  border-radius: 22px;
-  background: #24202aef;
+  border: 1px solid #d4ad75;
+  border-radius: 20px;
+  background: linear-gradient(150deg, #393627, #302b22 65%, #523522);
+  box-shadow: 0 12px 38px #22180e85;
 }
 
 .dino-panel h1 {
@@ -298,6 +308,25 @@
 .dino-panel p {
   margin: 10px 0 0;
   color: #f1dfd2;
+}
+.dino-panel-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(7px, 2.4vw, 16px);
+}
+.dino-panel-heading .game-art {
+  width: clamp(68px, 17vw, 108px);
+  filter: drop-shadow(0 4px 4px #21171295);
+}
+.dino-panel-heading p {
+  margin: 0 0 5px;
+  color: #f5d489;
+  font-size: .83rem;
+  font-weight: 750;
+}
+.dino-panel-heading h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 6vw, 3rem);
 }
 .dino-picker {
   min-width: 0;
@@ -442,10 +471,6 @@
   font-weight: 850;
 }
 @media (any-pointer: coarse) {
-  .dino-steering {
-    display: flex;
-  }
-  .dino-stage .dino-jump,
   .dino-touch-hint {
     display: block;
   }

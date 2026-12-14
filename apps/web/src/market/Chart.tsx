@@ -23,7 +23,7 @@ const groves = [
 const ripples = [[31, 245], [69, 287], [150, 216], [194, 395], [247, 474], [460, 432], [604, 386], [650, 227], [703, 283], [702, 195], [370, 90], [538, 136]] as const;
 const floodedRipples = [[329, 274], [461, 285]] as const;
 const waterColors = ["#9dc9c2", "#88bfc0", "#76b3b9", "#65a5b0", "#5b9aa8"];
-const frondColors = ["#426b49", "#568352", "#315d47"];
+const frondColors = ["#7b9b77", "#81a280", "#6c896c"];
 const huts = [[91, 216, "#a95842"], [434, 70, "#9d4b3c"], [674, 315, "#c38a40"], [295, 466, "#9f6042"]] as const;
 const bakeryHut = [528, 467, "#a25157"] as const;
 const fishHut = [144, 93, "#40728a"] as const;
@@ -59,14 +59,6 @@ function drawChart(ctx: CanvasRenderingContext2D, voyage: Voyage, level: LevelId
   ctx.stroke(flooded);
   ctx.setLineDash([]);
 
-  // A regular seed gives the paper and water texture a stable pattern between turns.
-  for (let i = 0; i < 1100; i++) {
-    const x = (i * 127.71) % width;
-    const y = (i * 57.31 + Math.floor(i / 21) * 11) % height;
-    ctx.fillStyle = i % 4 === 0 ? "#fff4c43b" : "#163c3922";
-    ctx.fillRect(x, y, 1 + (i % 4 === 0 ? 2 : 0), 1);
-  }
-
   ctx.strokeStyle = "#d9ece258";
   ctx.lineWidth = 1.4;
   for (const [x, y] of tide > 0 ? [...ripples, ...floodedRipples] : ripples) {
@@ -77,7 +69,8 @@ function drawChart(ctx: CanvasRenderingContext2D, voyage: Voyage, level: LevelId
     ctx.quadraticCurveTo(x + 15, y + 9, x + 24, y + 7);
     ctx.stroke();
   }
-  for (const [x, y, scale] of groves) {
+  for (const [index, [x, y, scale]] of groves.entries()) {
+    if (index % 2 !== 0) continue;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -151,7 +144,7 @@ function drawChart(ctx: CanvasRenderingContext2D, voyage: Voyage, level: LevelId
     const blocked = !hasCurrent && Boolean(routeBlock(route, voyage, level));
     const adjacent = voyage.at === route.from || voyage.at === route.to;
     ctx.lineWidth = adjacent && !blocked ? 3.5 : 2.5;
-    ctx.strokeStyle = hasCurrent ? "#5d471c" : blocked ? "#874a2c" : adjacent ? "#245965" : "#356775b3";
+    ctx.strokeStyle = hasCurrent ? "#5d471c" : blocked ? "#874a2c" : adjacent ? "#fff3cb" : "#356775b3";
     ctx.setLineDash(blocked ? [2, 8] : [7, 6]);
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);

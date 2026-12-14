@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GameArt } from "../components/GameArt.js";
 import { Chart } from "./Chart.js";
 import {
@@ -32,6 +32,7 @@ const ebbMessages = [
 type Run = { voyage: Voyage; message: string };
 
 export function MarketScreen({ onBack }: { onBack: () => void }) {
+  const levelPicker = useRef<HTMLDetailsElement>(null);
   const [level, setLevel] = useState<LevelId>(1);
   const [runs, setRuns] = useState<Partial<Record<LevelId, Run>>>({});
   const { voyage, message } = runs[level] ?? { voyage: initialVoyage, message: firstMessages[level] };
@@ -183,6 +184,7 @@ export function MarketScreen({ onBack }: { onBack: () => void }) {
 
   function openLevel(next: LevelId) {
     setLevel(next);
+    if (levelPicker.current) levelPicker.current.open = false;
     document.getElementById("market-title")?.focus({ preventScroll: true });
   }
 
@@ -196,7 +198,82 @@ export function MarketScreen({ onBack }: { onBack: () => void }) {
         <GameArt game="market" />
         <div>
           <h1 id="market-title" tabIndex={-1}>Chợ Nổi Cuối Ngày</h1>
-          <p>{level === 10
+          <p>Canh con nước và chèo ghe giao hàng.</p>
+        </div>
+      </div>
+      <div className="market-layout">
+        <div className="market-scene">
+          <div className="market-scene-heading">
+            <h2 id="market-chart-title">Bản đồ đường ghe</h2>
+            <details className="market-level-picker" ref={levelPicker}>
+              <summary aria-label={`Chọn màn chơi, màn hiện tại ${level}`}>Màn {level} · {levels[level].title}</summary>
+              <div className="market-levels" role="group" aria-label="Chọn màn chơi">
+                {levelIds.map(id => (
+                  <button key={id} type="button" aria-pressed={level === id} onClick={() => openLevel(id)}>
+                    <span>Màn {id}</span> {levels[id].title}
+                  </button>
+                ))}
+              </div>
+            </details>
+          </div>
+          <section className="market-board" aria-labelledby="market-chart-title">
+            <div className="market-board-header">
+              <div>
+                <span className="market-caption">Mực nước</span>
+                <strong>{tideName}</strong>
+              </div>
+              <div className="market-water" role="meter" aria-label="Mực nước" aria-valuemin={0} aria-valuemax={maxDepth} aria-valuenow={tide} aria-valuetext={tideName}>
+                {Array.from({ length: maxDepth + 1 }, (_, depth) => <i key={depth} data-full={depth <= tide} />)}
+              </div>
+              {remaining === undefined
+                ? <div className="market-distance"><strong>{score}</strong> {scoreUnit}</div>
+                : <div className="market-distance market-budget" data-low={remaining <= 2}>Còn <strong>{remaining}/{turnLimit}</strong> lượt</div>}
+            </div>
+            <div className="market-chart">
+              <Chart voyage={voyage} level={level} />
+              <span className="market-landmark market-bridge" data-blocked={bridgeBlocked}>Cầu thấp</span>
+              <span className="market-landmark market-shoal" data-blocked={shoalBlocked}>{shoalName}</span>
+              {stopIds.map(id => {
+                const { x, y, name } = stops[id];
+                const route = routeTo(voyage.at, id, level);
+                const current = id === voyage.at;
+                const reachable = route && !routeBlock(route, voyage, level) && !ended && !mustDeliver && (voyage.at !== "dock" || voyage.cargo.length > 0);
+                return (
+                  <button
+                    key={id}
+                    className="market-stop"
+                    type="button"
+                    style={{ left: `${x / 7.6}%`, top: `${y / 5}%` }}
+                    aria-label={current ? `${name} (vị trí ghe)` : name}
+                    aria-current={current ? "location" : undefined}
+                    disabled={lost}
+                    data-stop={id}
+                    data-urgent={id === deadline?.order && !deadlineMet}
+                    data-reachable={Boolean(reachable)}
+                    onClick={() => travel(id)}
+                  >
+                    <span className="market-pin" aria-hidden="true">{id !== "dock" && voyage.delivered.includes(id) ? "✓" : ""}</span>
+                    <span className="market-stop-name">{name}</span>
+                  </button>
+                );
+              })}
+              <span className="market-boat" style={{ left: `${position.x / 7.6}%`, top: `${position.y / 5}%` }} aria-hidden="true"><GameArt game="market" /></span>
+            </div>
+            {current && (
+              <div className="market-current">
+                <span>Rạch một chiều</span>
+                <strong aria-live="polite">
+                  {stops[current.from].name} <span aria-hidden="true">→</span><span className="sr-only">đến</span> {stops[current.to].name}
+                </strong>
+              </div>
+            )}
+            {timedTide && (
+              <div className="market-wait">
+                <span>Lượt kế tiếp <strong>{nextPhase.name}</strong></span>
+                <button type="button" onClick={waitTurn} disabled={ended}>Chờ một lượt</button>
+              </div>
+            )}
+            <p className="market-mission">{level === 10
             ? `Giao cá trước khi nước rút lần đầu. Xem pha giao muối, gốm và lá trên bảng đơn. Bạn có ${turnLimit} lượt chèo hoặc chờ để giao đủ ${orderCount} đơn rồi về Bến xuất phát.`
             : level === 9
             ? `Giao cá trước khi nước rút lần đầu, giao muối khi Đang rút và giao gốm ở Đỉnh triều. Bạn có ${turnLimit} lượt để giao đủ ${orderCount} đơn rồi về Bến xuất phát.`
@@ -211,173 +288,110 @@ export function MarketScreen({ onBack }: { onBack: () => void }) {
             : needsReturn
             ? "Giao bốn đơn rồi về Bến xuất phát. Mực nước đổi sau mỗi đơn đã giao."
             : `Giao đủ ${orderCount} đơn khi nước lên. Mỗi chuyến giao làm nước dâng một nấc.`}</p>
-        </div>
-      </div>
-      <div className="market-levels" role="group" aria-label="Chọn màn chơi">
-        {levelIds.map(id => (
-          <button key={id} type="button" aria-pressed={level === id} onClick={() => openLevel(id)}>
-            <span>Màn {id}</span> {levels[id].title}
-          </button>
-        ))}
-      </div>
-
-      <div className="market-layout">
-        <section className="market-board" aria-label="Bản đồ đường ghe">
-          <div className="market-board-header">
-            <div>
-              <span className="market-caption">Mực nước</span>
-              <strong>{tideName}</strong>
+            <div className="market-legend">
+              <span><i /> Đường ghe</span>
+              <span><i /> Lối bị chặn</span>
+              <span>Khi nước lên, cầu chỉ cho ghe trống hoặc hàng thấp qua.</span>
+              {level === 2 && <span>Sân mới ngập cho ghe chở tối đa một đơn. Từ nấc 2, ghe chở hai đơn qua được.</span>}
+              {needsReturn && <span>Ghe chở hai đơn chỉ qua sân ở đỉnh triều. Khi nước thấp, sân cạn.</span>}
+              {current && <span>Rạch hướng về Bến Bánh khi nước lên và ở đỉnh triều, rồi đảo chiều khi nước rút.</span>}
             </div>
-            <div className="market-water" role="meter" aria-label="Mực nước" aria-valuemin={0} aria-valuemax={maxDepth} aria-valuenow={tide} aria-valuetext={tideName}>
-              {Array.from({ length: maxDepth + 1 }, (_, depth) => <i key={depth} data-full={depth <= tide} />)}
-            </div>
-            {remaining === undefined
-              ? <div className="market-distance"><strong>{score}</strong> {scoreUnit}</div>
-              : <div className="market-distance market-budget" data-low={remaining <= 2}>Còn <strong>{remaining}/{turnLimit}</strong> lượt</div>}
-          </div>
-          <div className="market-chart">
-            <Chart voyage={voyage} level={level} />
-            <span className="market-landmark market-bridge" data-blocked={bridgeBlocked}>Cầu thấp</span>
-            <span className="market-landmark market-shoal" data-blocked={shoalBlocked}>{shoalName}</span>
-            {stopIds.map(id => {
-              const { x, y, name } = stops[id];
-              const route = routeTo(voyage.at, id, level);
-              const current = id === voyage.at;
-              const reachable = route && !routeBlock(route, voyage, level) && !ended && !mustDeliver && (voyage.at !== "dock" || voyage.cargo.length > 0);
-              return (
-                <button
-                  key={id}
-                  className="market-stop"
-                  type="button"
-                  style={{ left: `${x / 7.6}%`, top: `${y / 5}%` }}
-                  aria-label={current ? `${name} (vị trí ghe)` : name}
-                  aria-current={current ? "location" : undefined}
-                  disabled={lost}
-                  data-stop={id}
-                  data-urgent={id === deadline?.order && !deadlineMet}
-                  data-reachable={Boolean(reachable)}
-                  onClick={() => travel(id)}
-                >
-                  <span className="market-pin" aria-hidden="true">{id === "dock" ? "⚓" : voyage.delivered.includes(id) ? "✓" : orders[id].icon}</span>
-                  <span className="market-stop-name">{name}</span>
-                </button>
-              );
-            })}
-            <span className="market-boat" style={{ left: `${position.x / 7.6}%`, top: `${position.y / 5}%` }} aria-hidden="true"><GameArt game="market" /></span>
-          </div>
-          {current && (
-            <div className="market-current">
-              <span>Rạch một chiều</span>
-              <strong aria-live="polite">
-                {stops[current.from].name} <span aria-hidden="true">→</span><span className="sr-only">đến</span> {stops[current.to].name}
-              </strong>
-            </div>
-          )}
-          {timedTide && (
-            <div className="market-wait">
-              <span>Lượt kế tiếp <strong>{nextPhase.name}</strong></span>
-              <button type="button" onClick={waitTurn} disabled={ended}>Chờ một lượt</button>
-            </div>
-          )}
-          <div className="market-legend">
-            <span><i /> Đường ghe</span>
-            <span><i /> Lối bị chặn</span>
-            <span>Khi nước lên, cầu chỉ cho ghe trống hoặc hàng thấp qua.</span>
-            {level === 2 && <span>Sân mới ngập cho ghe chở tối đa một đơn. Từ nấc 2, ghe chở hai đơn qua được.</span>}
-            {needsReturn && <span>Ghe chở hai đơn chỉ qua sân ở đỉnh triều. Khi nước thấp, sân cạn.</span>}
-            {current && <span>Rạch hướng về Bến Bánh khi nước lên và ở đỉnh triều, rồi đảo chiều khi nước rút.</span>}
-          </div>
-          {needsReturn && (
-            <div className="market-tide-plan">
-              <h2>{timedTide ? "Chu kỳ thủy triều" : "Thủy triều theo số đơn đã giao"}</h2>
-              <ol data-cycle={timedTide}>
-                {phases.map((phase, index) => (
-                  <li key={phase.name} aria-current={index === phaseIndex ? "step" : undefined}>
-                    {!timedTide && <strong>{index} đơn</strong>}
-                    <span>{phase.name}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-        </section>
-
-        <section className="market-manifest" aria-label="Các đơn giao hàng">
-          <div className="market-manifest-header">
-            <h2>Đơn giao hàng</h2>
-            <strong>{deliveredCount}/{orderIds.length}</strong>
-          </div>
-          {capacity > 1 && (
-            <div className="market-capacity">
-              <span>Hàng trên ghe</span>
-              <strong>{voyage.cargo.length}/{capacity} đơn</strong>
-            </div>
-          )}
-          {deadline && (
-            <div className="market-deadline" data-met={deadlineMet}>
-              <strong>{deadlineMet ? "Đã giao giỏ cá đúng hạn" : "Giỏ cá giao trước khi nước rút"}</strong>
-              {!deadlineMet && <span>Giao ở Bến Cá trước lượt {deadline.beforeTurn}.</span>}
-            </div>
-          )}
-          {timedOrders.map(({ order, phase }) => {
-            const name = orders[order].name;
-            const delivered = voyage.delivered.includes(order);
-            return (
-              <div key={order} className="market-deadline" data-window="true" data-met={delivered}>
-                <strong>{delivered ? `Đã giao ${name.toLocaleLowerCase("vi")} đúng pha` : `${name} chỉ giao ở pha ${phase}`}</strong>
-                {!delivered && <span>Giao ở {stops[order].name}. Có thể chờ tại bến.</span>}
+            {needsReturn && (
+              <div className="market-tide-plan">
+                <h2>{timedTide ? "Chu kỳ thủy triều" : "Thủy triều theo số đơn đã giao"}</h2>
+                <ol data-cycle={timedTide}>
+                  {phases.map((phase, index) => (
+                    <li key={phase.name} aria-current={index === phaseIndex ? "step" : undefined}>
+                      {!timedTide && <strong>{index} đơn</strong>}
+                      <span>{phase.name}</span>
+                    </li>
+                  ))}
+                </ol>
               </div>
-            );
-          })}
-          <div className="market-orders">
-            {orderIds.map(id => {
-              const order = orders[id];
-              const done = voyage.delivered.includes(id);
-              const loaded = voyage.cargo.includes(id);
+            )}
+          </section>
+        </div>
+
+        <aside className="market-side" aria-label="Giao hàng">
+          <section className="market-manifest" aria-labelledby="market-manifest-title">
+            <div className="market-manifest-header">
+              <h2 id="market-manifest-title">Đơn giao hàng</h2>
+              <strong>{deliveredCount}/{orderIds.length}</strong>
+            </div>
+            {deadline && (
+              <div className="market-deadline" data-met={deadlineMet}>
+                <strong>{deadlineMet ? "Đã giao giỏ cá đúng hạn" : "Giỏ cá giao trước khi nước rút"}</strong>
+                {!deadlineMet && <span>Giao ở Bến Cá trước lượt {deadline.beforeTurn}.</span>}
+              </div>
+            )}
+            {timedOrders.map(({ order, phase }) => {
+              const name = orders[order].name;
+              const delivered = voyage.delivered.includes(order);
               return (
-                <button
-                  type="button"
-                  className="market-order"
-                  key={id}
-                  disabled={ended || done || voyage.at !== "dock"}
-                  aria-pressed={loaded}
-                  aria-label={done ? `${order.name}, đã giao` : `Chọn ${order.name.toLocaleLowerCase("vi")}`}
-                  onClick={() => takeOrder(id)}
-                >
-                  <span className="market-cargo-icon" aria-hidden="true">{order.icon}</span>
-                  <span><strong>{order.name}</strong><small>{stops[id].name}{order.tall ? " · Hàng cao" : ""}</small></span>
-                  <span className="market-order-mark" aria-hidden="true">{done ? "Đã giao" : loaded ? "Trên ghe" : "Chờ xếp"}</span>
-                </button>
+                <div key={order} className="market-deadline" data-window="true" data-met={delivered}>
+                  <strong>{delivered ? `Đã giao ${name.toLocaleLowerCase("vi")} đúng pha` : `${name} chỉ giao ở pha ${phase}`}</strong>
+                  {!delivered && <span>Giao ở {stops[order].name}. Có thể chờ tại bến.</span>}
+                </div>
               );
             })}
+            <div className="market-orders">
+              {orderIds.map(id => {
+                const order = orders[id];
+                const done = voyage.delivered.includes(id);
+                const loaded = voyage.cargo.includes(id);
+                return (
+                  <button
+                    type="button"
+                    className="market-order"
+                    key={id}
+                    disabled={ended || done || voyage.at !== "dock"}
+                    aria-pressed={loaded}
+                    aria-label={done ? `${order.name}, đã giao` : `Chọn ${order.name.toLocaleLowerCase("vi")}`}
+                    onClick={() => takeOrder(id)}
+                  >
+                    <span className="market-cargo-icon" aria-hidden="true">{order.icon}</span>
+                    <span><strong>{order.name}</strong><small>{stops[id].name}{order.tall ? " · Hàng cao" : ""}</small></span>
+                    <span className="market-order-mark" aria-hidden="true">{done ? "Đã giao" : loaded ? "Trên ghe" : "Chờ xếp"}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+          <div className="market-voyage">
+            {capacity > 1 && (
+              <div className="market-capacity">
+                <span>Hàng trên ghe</span>
+                <strong>{voyage.cargo.length}/{capacity} đơn</strong>
+              </div>
+            )}
+            <div className="market-feedback" data-won={won} data-returning={returning} data-lost={lost}>
+              {won && <h3>Hoàn thành buổi chợ!</h3>}
+              {lost && <h3>{missedDeadline ? "Trễ hạn giao cá" : "Hết lượt"}</h3>}
+              {returning && <h3>Quay về Bến xuất phát</h3>}
+              <p role="status">{missedDeadline
+                ? "Nước đã bắt đầu rút. Ván sau, hãy ghé Bến Cá ngay chặng đầu."
+                : lost
+                ? allDelivered ? "Đã giao đủ hàng, nhưng ghe vẫn chưa về Bến xuất phát." : "Đã hết lượt trước khi giao đủ hàng và về bến."
+                : message}</p>
+              {won && score === best && <p>{timedTide ? "Bạn đã hoàn thành với số lượt ít nhất." : "Bạn đã đi tuyến ngắn nhất."}</p>}
+              {won && score !== best && <p>{timedTide ? `Bạn có thể hoàn thành trong ${best} lượt.` : `Tuyến ngắn nhất chỉ cần ${best} chặng chèo.`}</p>}
+            </div>
+            {deliverable && !ended && (
+              <>
+                {deliveryRestriction && <p className="market-delivery-note" id="market-delivery-note">Chờ pha {deliveryRestriction.phase} để giao hàng.</p>}
+                <button
+                  type="button"
+                  className="market-action"
+                  disabled={Boolean(deliveryRestriction)}
+                  aria-describedby={deliveryRestriction ? "market-delivery-note" : undefined}
+                  onClick={deliver}
+                >Giao hàng</button>
+              </>
+            )}
+            {won && nextLevel && <button type="button" className="market-action" onClick={() => openLevel(nextLevel)}>Chơi màn {nextLevel}</button>}
+            {ended && <button type="button" className="market-action" data-secondary={won && Boolean(nextLevel)} onClick={restart}>Chơi lại màn này</button>}
           </div>
-          <div className="market-feedback" data-won={won} data-returning={returning} data-lost={lost}>
-            {won && <h3>Hoàn thành buổi chợ!</h3>}
-            {lost && <h3>{missedDeadline ? "Trễ hạn giao cá" : "Hết lượt"}</h3>}
-            {returning && <h3>Quay về Bến xuất phát</h3>}
-            <p role="status">{missedDeadline
-              ? "Nước đã bắt đầu rút. Ván sau, hãy ghé Bến Cá ngay chặng đầu."
-              : lost
-              ? allDelivered ? "Đã giao đủ hàng, nhưng ghe vẫn chưa về Bến xuất phát." : "Đã hết lượt trước khi giao đủ hàng và về bến."
-              : message}</p>
-            {won && score === best && <p>{timedTide ? "Bạn đã hoàn thành với số lượt ít nhất." : "Bạn đã đi tuyến ngắn nhất."}</p>}
-            {won && score !== best && <p>{timedTide ? `Bạn có thể hoàn thành trong ${best} lượt.` : `Tuyến ngắn nhất chỉ cần ${best} chặng chèo.`}</p>}
-          </div>
-          {deliverable && !ended && (
-            <>
-              {deliveryRestriction && <p className="market-delivery-note" id="market-delivery-note">Chờ pha {deliveryRestriction.phase} để giao hàng.</p>}
-              <button
-                type="button"
-                className="market-action"
-                disabled={Boolean(deliveryRestriction)}
-                aria-describedby={deliveryRestriction ? "market-delivery-note" : undefined}
-                onClick={deliver}
-              >Giao hàng</button>
-            </>
-          )}
-          {won && nextLevel && <button type="button" className="market-action" onClick={() => openLevel(nextLevel)}>Chơi màn {nextLevel}</button>}
-          {ended && <button type="button" className="market-action" data-secondary={won && Boolean(nextLevel)} onClick={restart}>Chơi lại màn này</button>}
-        </section>
+        </aside>
       </div>
     </div>
   );

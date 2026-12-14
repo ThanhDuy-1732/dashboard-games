@@ -328,10 +328,13 @@
   text-align: center;
 }
 @keyframes kiln-result-rise {
-  0% { opacity: 0; transform: translate(-50%, 13px) scale(.86); }
-  19% { opacity: 1; transform: translate(-50%, -4px) scale(1.03); }
-  69% { opacity: 1; transform: translate(-50%, -7px) scale(1); }
-  100% { opacity: 0; transform: translate(-50%, -20px) scale(.98); }
+  0% { transform: translate(-50%, 13px) scale(.86); }
+  19% { transform: translate(-50%, -4px) scale(1.03); }
+  69% { transform: translate(-50%, -7px) scale(1); }
+  100% { transform: translate(-50%, -20px) scale(.98); }
+}
+@keyframes kiln-result-hold {
+  from, to { visibility: visible; }
 }
 @media (prefers-reduced-motion: reduce) {
   /* Keep a stationary fade despite the app-wide animation reset. */
@@ -340,7 +343,7 @@
   .kiln-unlock { animation: kiln-burst-fade 180ms ease-out both !important; }
   .kiln-burst::before { animation: none; opacity: .65; }
   .kiln-shard, .kiln-burst::after, .kiln-harvest, .kiln-unlock::before, .kiln-unlock::after { display: none; }
-  .kiln-result { animation: kiln-burst-fade 500ms ease-out both !important; }
+  .kiln-result { animation: kiln-result-hold 500ms linear both !important; }
 }
 .kiln-screen button:focus-visible { outline: 3px solid #17646c; outline-offset: 2px; position: relative; z-index: 1; }
 .kiln-board button:focus-visible { outline-color: #f5f2cc; }
