@@ -1,0 +1,44 @@
+.game-art {
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("/game-art/home-game-icons.webp") var(--game-art-position) /
+    var(--game-art-width, 300%) 200% no-repeat;
+}
+.game-art-ty-phu { --game-art-position: left top; }
+.game-art-caro { --game-art-position: center top; }
+.game-art-flower { --game-art-position: right top; }
+.game-art-kiln { --game-art-position: left bottom; }
+.game-art-dino { --game-art-position: 48.2% bottom; --game-art-width: 324%; }
+.game-art-market { --game-art-position: right bottom; --game-art-width: 276%; }
+
+.game-banner {
+  padding: clamp(12px, 2.5vw, 26px);
+  border: 1px solid var(--game-banner-line);
+  border-radius: 18px;
+  color: var(--game-banner-ink);
+  background: var(--game-banner-paper);
+}
+.game-banner-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 2vw, 20px);
+  min-width: 0;
+}
+.game-banner-title .game-art {
+  width: clamp(58px, 9vw, 102px);
+  filter: drop-shadow(0 4px 3px #43230e30);
+}
+.game-banner-title h1 {
+  margin: 0;
+  color: inherit;
+  font: 700 clamp(1.65rem, 4.7vw, 3.6rem) / 1.08 var(--display-font);
+  letter-spacing: -0.045em;
+}
+.game-banner-title p {
+  margin: 5px 0 0;
+  color: inherit;
+  font-size: clamp(0.8rem, 1.6vw, 0.98rem);
+  line-height: 1.45;
+}

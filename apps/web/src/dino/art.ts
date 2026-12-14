@@ -89,7 +89,7 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   const rockMap = roadTexture(map);
   const pavement = terrain.map((color) => new MeshStandardMaterial({ color, map: rockMap, roughness: map === "ice" ? 0.45 : 1 }));
   const green = standard(DINO_RUNNERS[runner].color);
-  const belly = standard(0xb6be73);
+  const belly = standard(runner === "lizard" ? 0xe7cf93 : 0xb6be73);
   const darkGreen = standard(0x405735);
   const eye = new MeshBasicMaterial({ color: 0x181517 });
   const floorMaterial = new MeshStandardMaterial({ color: theme.floor, emissive: theme.floorGlow, emissiveIntensity: map === "volcano" ? 0.65 : 0.28 });
@@ -322,6 +322,7 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   const flying = runner === "pteranodon";
   const plated = runner === "stegosaurus";
   const fourLegged = horned || armored || plated;
+  const isLizard = runner === "lizard";
   const headY = armored ? 0.51 : plated ? 0.6 : horned ? 0.65 : flying ? 1.15 : sleek ? 0.99 : 0.94;
   const mouthY = headY - 0.11;
   mesh(dino, round, green, 0, 0.56, 0.08, fourLegged ? 0.45 : sleek || flying ? 0.24 : 0.3, 0.33, fourLegged ? 0.65 : 0.48);
@@ -355,7 +356,18 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
       mesh(dino, crystal, plates, index % 2 ? 0.07 : -0.07, 0.84 + height / 2, -0.38 + index * 0.18, 0.076, height, 0.16).rotation.x = -0.14;
     }
   }
+  if (isLizard) {
+    const amber = standard(0xe3a641);
+    for (const [y, z, size] of [[1.14, -0.28, .10], [1.01, -0.12, .11], [.89, .02, .10], [.85, .18, .08]] as const) {
+      mesh(dino, round, amber, 0, y, z, size * .7, size, size * .58).rotation.x = -.32;
+    }
+  }
   for (const side of [-1, 1]) {
+    if (isLizard) {
+      mesh(dino, round, ivory, side * .264, headY + .06, -.5, .049, .091, .084);
+      mesh(dino, round, darkGreen, side * .264, .66, .16, .042, .067, .095).rotation.x = -.35;
+      mesh(dino, round, darkGreen, side * .257, .54, .31, .037, .063, .079).rotation.x = -.35;
+    }
     mesh(dino, round, eye, side * (sleek ? 0.18 : 0.266), headY + 0.06, -0.5, 0.058, 0.063, 0.063);
     if (horned) {
       mesh(dino, cone, ivory, side * 0.23, 1.02, -0.55, 0.13, 0.39, 0.13).rotation.x = -0.8;

@@ -6,6 +6,7 @@ import {
 } from "@nha-choi/game-core";
 import type { DinoLane, DinoMap, DinoRun } from "@nha-choi/game-core";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GameArt } from "../components/GameArt.js";
 import { isNative } from "../platform.js";
 import { createDinoScene } from "./scene.js";
 import type { DinoScene, DinoView } from "./scene.js";
@@ -429,30 +430,40 @@ export function DinoScreen({
           <div className="dino-panel">
             {phase === "ready" && (
               <>
-                <h1>Thằn Lằn<br /> Núi Lửa</h1>
-                <fieldset className="dino-picker">
-                  <legend>Bản đồ</legend>
+                <div className="dino-intro">
                   <div>
-                    {DINO_MAP_IDS.map((id) => (
-                      <label key={id} data-course={id}>
-                        <input type="radio" name="dino-map" checked={map === id} onChange={() => chooseMap(id)} />
-                        <span>{DINO_MAPS[id].title}</span>
-                      </label>
-                    ))}
+                    <h1>Thằn Lằn<br /> Núi Lửa</h1>
+                    <p>Băng qua dung nham, né đá và phá kỷ lục.</p>
                   </div>
-                </fieldset>
-                <p className="dino-map-feature">{DINO_MAPS[map].feature}</p>
-                <fieldset className="dino-picker">
-                  <legend>Nhân vật</legend>
+                  <GameArt game="dino" />
+                </div>
+                <div className="dino-setup">
                   <div>
-                    {DINO_RUNNER_IDS.map((id) => (
-                      <label key={id} data-runner-option={id}>
-                        <input type="radio" name="dino-runner" checked={runner === id} onChange={() => setRunner(id)} />
-                        <span>{DINO_RUNNERS[id].title}</span>
-                      </label>
-                    ))}
+                    <fieldset className="dino-picker">
+                      <legend>Bản đồ</legend>
+                      <div>
+                        {DINO_MAP_IDS.map((id) => (
+                          <label key={id} data-course={id}>
+                            <input type="radio" name="dino-map" checked={map === id} onChange={() => chooseMap(id)} />
+                            <span>{DINO_MAPS[id].title}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <p className="dino-map-feature">{DINO_MAPS[map].feature}</p>
                   </div>
-                </fieldset>
+                  <fieldset className="dino-picker">
+                    <legend>Nhân vật</legend>
+                    <div>
+                      {DINO_RUNNER_IDS.map((id) => (
+                        <label key={id} data-runner-option={id}>
+                          <input type="radio" name="dino-runner" checked={runner === id} onChange={() => setRunner(id)} />
+                          <span>{DINO_RUNNERS[id].title}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
               </>
             )}
             {phase === "paused" && <h1>Tạm dừng</h1>}

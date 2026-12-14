@@ -2,6 +2,7 @@ import { trackGame } from "../telemetry.js";
 import { useEffect, useRef, useState } from "react";
 import { createKilnGame, inspectKilnMove, KILN_LEVELS, KILN_LOCKED_SIZE, KILN_ORDERS, KILN_SIZES, placeKilnPiece } from "@nha-choi/game-core";
 import type { KilnGame, KilnLevelId, KilnMode, KilnMove, KilnSize } from "@nha-choi/game-core";
+import { GameArt } from "../components/GameArt.js";
 import { Dialog } from "../components/Dialog.js";
 import { KilnBoard } from "./Board.js";
 import type { KilnBurst } from "./Board.js";
@@ -289,43 +290,21 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
 
   return (
     <section className="kiln-screen" aria-labelledby="kiln-heading">
-      <div className="kiln-header">
-        <div className="kiln-brand">
-          <span className="kiln-seal" aria-hidden="true"><span className="kiln-vase" /></span>
-          <h1 id="kiln-heading">Lò Gốm</h1>
+      <header className="kiln-header game-banner">
+        <div className="game-banner-title">
+          <GameArt game="kiln" />
+          <div>
+            <h1 id="kiln-heading">Lò Gốm</h1>
+            <p>Xếp khối, canh lửa và lấy gốm khi vừa chín.</p>
+          </div>
         </div>
         <div className="kiln-actions">
           <button type="button" onClick={onRules}>Cách chơi</button>
           <button type="button" disabled={working} onClick={() => chooseBoard(game.level)}>Chơi lại</button>
           <button type="button" onClick={onHome}>Về Nhà Chơi</button>
         </div>
-      </div>
+      </header>
       <div className="kiln-options">
-        <div className="kiln-levels" role="group" aria-label="Chọn màn">
-          {Object.values(KILN_LEVELS).map(level => (
-            <button
-              type="button"
-              key={level.id}
-              aria-label={`Màn ${level.id}: ${level.name}`}
-              aria-current={level.id === game.level ? "step" : undefined}
-              disabled={working || level.id > save.unlocked || level.id === game.level}
-              onClick={() => openMode(level.id)}
-            >
-              Màn {level.id}
-            </button>
-          ))}
-          {(["endless", "locked"] as const).map(mode => (
-            <button
-              type="button"
-              key={mode}
-              aria-current={game.level === mode ? "true" : undefined}
-              disabled={working || game.level === mode}
-              onClick={() => openMode(mode)}
-            >
-              {freeModeNames[mode]}
-            </button>
-          ))}
-        </div>
         {isLocked ? <span className="kiln-fixed-size">Bàn {game.size} × {game.size}</span> : (
         <div className="kiln-sizes" role="group" aria-label="Kích thước bàn">
           <span>Bàn</span>
@@ -386,13 +365,40 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
         />
         <aside className="kiln-sidebar">
           <div className="kiln-order">
+            <div className="kiln-levels" role="group" aria-label="Chọn màn">
+              {Object.values(KILN_LEVELS).map(level => (
+                <button
+                  type="button"
+                  key={level.id}
+                  aria-label={`Màn ${level.id}: ${level.name}`}
+                  aria-current={level.id === game.level ? "step" : undefined}
+                  disabled={working || level.id > save.unlocked || level.id === game.level}
+                  onClick={() => openMode(level.id)}
+                >
+                  Màn {level.id}
+                </button>
+              ))}
+              {(["endless", "locked"] as const).map(mode => (
+                <button
+                  type="button"
+                  key={mode}
+                  aria-current={game.level === mode ? "true" : undefined}
+                  disabled={working || game.level === mode}
+                  onClick={() => openMode(mode)}
+                >
+                  {freeModeNames[mode]}
+                </button>
+              ))}
+            </div>
             <h2>{title}</h2>
             {config ? (
               <>
                 <p>Lấy {config.target} món gốm chín trong {config.turnLimit} lượt.</p>
                 <div className="kiln-shelf" role="img" aria-label={`Đã lấy ${game.collected} trên ${config.target} món`}>
                   {Array.from({ length: config.target }, (_, index) => (
-                    <span key={index} className={`kiln-vase${index < game.collected ? " kiln-fired" : ""}`} />
+                    <span key={index} className={`kiln-shelf-pot${index < game.collected ? " kiln-fired" : ""}`}>
+                      <GameArt game="kiln" />
+                    </span>
                   ))}
                 </div>
               </>
@@ -413,6 +419,7 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
             {nextLevel && <button type="button" disabled={working} onClick={() => start(nextLevel, game.size)}>Màn tiếp theo</button>}
           </div>
           <div className="kiln-legend" aria-label="Trạng thái gốm">
+            <h2>Trạng thái gốm</h2>
             <span><b className="kiln-chip kiln-raw">2</b> Nhịp đến khi chín</span>
             <span><b className="kiln-chip kiln-ready">✦</b> Chín, lấy trong 2 lượt</span>
             <span><b className="kiln-chip kiln-broken">ϟ</b> Nứt, mất điểm thưởng</span>

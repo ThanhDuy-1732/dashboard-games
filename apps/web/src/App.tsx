@@ -47,7 +47,8 @@ const ERROR_TEXT: Record<string, string> = {
   PAUSED: "Ván đang tạm dừng. Hãy đợi kết nối hoặc thử mở lại ván đã lưu.",
 };
 const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js")).DinoScreen }));
-type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flower";
+const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
+type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flower" | "market";
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -150,7 +151,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (page !== "dino") document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "dino" && page !== "market") document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -316,10 +317,10 @@ export function App() {
   }
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
-  const telemetryScreen = page === "flower" ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
+  const telemetryScreen = page === "flower" || page === "market" ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
   useEffect(() => trackScreen(telemetryScreen), [telemetryScreen]);
   useEffect(startTelemetry, []);
-  const hubStyle = page === "dino" ? { display: "none" } : undefined;
+  const hubStyle = page === "dino" || page === "market" ? { display: "none" } : undefined;
   return (
     <>
       <div className="app-shell" style={hubStyle}>
@@ -471,7 +472,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "market"} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -542,6 +543,7 @@ export function App() {
                 onFlower={() => navigate("flower")}
                 onKiln={() => navigate("kiln")}
                 onDino={() => navigate("dino")}
+                onMarket={() => navigate("market")}
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
                 onPlay={() => navigate("setup")}
@@ -630,6 +632,13 @@ export function App() {
         <main id="dino-main">
           <Suspense fallback={<p className="empty-message" role="status">Đang mở Thằn Lằn Núi Lửa…</p>}>
             <DinoScreen onBack={() => navigate("home")} onInGameChange={setDinoInGame} />
+          </Suspense>
+        </main>
+      )}
+      {page === "market" && (
+        <main id="market-main">
+          <Suspense fallback={<p className="empty-message" role="status">Đang mở Chợ Nổi Cuối Ngày…</p>}>
+            <MarketScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}

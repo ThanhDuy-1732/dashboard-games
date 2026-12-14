@@ -9,6 +9,7 @@ import {
   playCaro,
 } from "@nha-choi/game-core";
 import type { CaroDifficulty, CaroMark } from "@nha-choi/game-core";
+import { GameArt } from "../components/GameArt.js";
 import { Dialog } from "../components/Dialog.js";
 import { Icon } from "../components/Icon.js";
 import { isNative } from "../platform.js";
@@ -247,19 +248,25 @@ export function CaroScreen({
 
   return (
     <section className="screen caro-screen">
-      <header className={`caro-heading${game ? " in-match" : ""}`}>
-        <div>
+      <header className="caro-heading game-banner">
+        <div className="game-banner-title">
+          <GameArt game="caro" />
+          <div>
+            <h1>Cờ Caro</h1>
+            <p>Xếp đúng năm quân liên tiếp.</p>
+          </div>
+        </div>
+        <div className="caro-heading-actions">
           <button
             className="text-button"
             onClick={local || entry ? backToModes : onHome}
           >
             {local || entry ? "Chọn chế độ" : "Về trang chủ"}
           </button>
-          <h1>Cờ Caro</h1>
+          <button className="button secondary" onClick={onRules}>
+            <Icon name="book" /> Cách chơi
+          </button>
         </div>
-        <button className="button secondary" onClick={onRules}>
-          <Icon name="book" /> Cách chơi
-        </button>
       </header>
       {notice && (
         <p className="app-error" role="alert">
@@ -428,6 +435,15 @@ export function CaroScreen({
             onSelect={setSelected}
           />
           <div className="caro-match-panel">
+            <h2 aria-live="polite" aria-atomic="true">
+              {game.result
+                ? game.result.winner
+                  ? `${playerNames[game.result.winner]} thắng!`
+                  : "Ván hòa"
+                : !local && !allConnected
+                  ? "Đang chờ kết nối"
+                  : `Lượt ${game.turn} · ${playerNames[game.turn]}`}
+            </h2>
             <p className="caro-match-mode">
               {local
                 ? local.mode === "local"
@@ -454,17 +470,8 @@ export function CaroScreen({
                 </div>
               ))}
             </div>
-            <h2 aria-live="polite" aria-atomic="true">
-              {game.result
-                ? game.result.winner
-                  ? `${playerNames[game.result.winner]} thắng!`
-                  : "Ván hòa"
-                : !local && !allConnected
-                  ? "Đang chờ kết nối"
-                  : `Lượt ${game.turn} · ${playerNames[game.turn]}`}
-            </h2>
             {game.moves.length > 0 && (
-              <p>
+              <p className="caro-last-move">
                 Nước vừa đánh ở ô{" "}
                 {caroCoordinate(game.moves[game.moves.length - 1]!)}
               </p>

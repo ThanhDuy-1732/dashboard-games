@@ -1,7 +1,7 @@
 import type { DinoEvolution } from "@nha-choi/game-core";
 
 export const DINO_RUNNERS = {
-  lizard: { title: "Thằn lằn", color: 0x71944e },
+  lizard: { title: "Thằn lằn", color: 0xaabb45 },
   raptor: { title: "Raptor", color: 0x38939b },
   triceratops: { title: "Tam giác long", color: 0xc5794a },
   ankylosaurus: { title: "Giáp long", color: 0x7e689a },

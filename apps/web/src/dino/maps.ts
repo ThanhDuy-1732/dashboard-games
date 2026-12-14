@@ -19,9 +19,9 @@ export const DINO_MAPS: Record<DinoMap, MapTheme> = {
   volcano: {
     title: "Núi lửa",
     feature: "Né cột dung nham phun lên từ mặt đường.",
-    terrain: [0x555667, 0x53545f, 0x666171, 0x595664, 0x393742],
-    sky: ["#65768f", "#d2a198", "#ffd1a0", "#d9a69b"],
-    mist: 0xd3a299, sun: 0xffddae, floor: 0xe94b12, floorGlow: 0xff3608,
+    terrain: [0x55463a, 0x5c4739, 0x736052, 0x604c42, 0x39302a],
+    sky: ["#5d5050", "#c48966", "#ffd591", "#d6a17a"],
+    mist: 0xd1a184, sun: 0xffdc9e, floor: 0xe94b12, floorGlow: 0xff3608,
     rim: 0xffa23e, particles: 0xffbf78,
   },
   forest: {
