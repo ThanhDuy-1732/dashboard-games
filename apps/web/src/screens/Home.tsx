@@ -3,6 +3,7 @@ import { GameArt } from "../components/GameArt.js";
 import { Icon } from "../components/Icon.js";
 import type { SavedGame } from "../storage/save-schema.js";
 import { Flower } from "../flower/Flower.js";
+import { puzzleGameIds, puzzleGames, type PuzzleGameId } from "../puzzles/catalog.js";
 
 const GAME_ROTATION_MS = 5000;
 
@@ -12,6 +13,7 @@ export function Home({
   onKiln,
   onDino,
   onMarket,
+  onPuzzle,
   onCaro,
   onResumeCaro,
   onRules,
@@ -24,6 +26,7 @@ export function Home({
   onKiln: () => void;
   onDino: () => void;
   onMarket: () => void;
+  onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
   onRules: () => void;
@@ -31,6 +34,7 @@ export function Home({
   onResume?: () => void;
   busy?: boolean;
 }) {
+  const puzzles = onPuzzle ? puzzleGameIds.map((id) => ({ id, ...puzzleGames[id], play: () => onPuzzle(id) })) : [];
   const games = [
     {
       id: "ty-phu",
@@ -74,6 +78,7 @@ export function Home({
       description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
       play: onMarket,
     },
+    ...puzzles,
   ] as const;
   const [activeGame, setActiveGame] = useState(0);
   const [paused, setPaused] = useState(
@@ -180,7 +185,7 @@ export function Home({
             </span>
           </button>
         </div>
-        <div className="hero-picker" role="group" aria-label="Chuyển đến trò chơi">
+        <div className={`hero-picker${puzzles.length ? " hero-picker-expanded" : ""}`} role="group" aria-label="Chuyển đến trò chơi">
           {games.map(({ id, title }, index) => (
             <button
               key={id}
@@ -302,6 +307,16 @@ export function Home({
         </div>
         <button className="button secondary" onClick={onFlower}>Chơi Vườn Hoa<Icon name="arrow" /></button>
       </article>
+      {puzzles.map(({ id, title, description, play }) => (
+        <article className={`game-card hero-theme-${id}`} key={id}>
+          <div className="game-cover puzzle-cover"><GameArt game={id} /></div>
+          <div className="game-description">
+            <h3>{title}</h3>
+            <p>{description}</p>
+          </div>
+          <button className="button secondary" onClick={play}>Chơi {title}<Icon name="arrow" /></button>
+        </article>
+      ))}
       <div className="home-bottom">
         <div className="start-tip">
           <span className="tip-icon">

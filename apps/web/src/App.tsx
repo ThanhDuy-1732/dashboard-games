@@ -35,6 +35,7 @@ import { useOfflineSave, saveErrorMessage } from "./storage/useOfflineSave.js";
 import { SaveError } from "./storage/save.js";
 import type { SavedGame } from "./storage/save-schema.js";
 import { startTelemetry, trackGame, trackScreen } from "./telemetry.js";
+import { isPuzzleGame, type PuzzleGameId } from "./puzzles/catalog.js";
 const ERROR_TEXT: Record<string, string> = {
   STORAGE_UNAVAILABLE:
     "Máy chủ chưa xác nhận lưu được hành động. Hãy đợi đồng bộ lại trước khi tiếp tục.",
@@ -48,7 +49,8 @@ const ERROR_TEXT: Record<string, string> = {
 };
 const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js")).DinoScreen }));
 const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
-type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flower" | "market";
+const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
+type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flower" | "market" | PuzzleGameId;
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -151,7 +153,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (page !== "dino" && page !== "market") document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "dino" && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -317,10 +319,11 @@ export function App() {
   }
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
-  const telemetryScreen = page === "flower" || page === "market" ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
+  const puzzle = isPuzzleGame(page) ? page : null;
+  const telemetryScreen = page === "flower" || page === "market" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
   useEffect(() => trackScreen(telemetryScreen), [telemetryScreen]);
   useEffect(startTelemetry, []);
-  const hubStyle = page === "dino" || page === "market" ? { display: "none" } : undefined;
+  const hubStyle = page === "dino" || page === "market" || puzzle ? { display: "none" } : undefined;
   return (
     <>
       <div className="app-shell" style={hubStyle}>
@@ -472,7 +475,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "market"} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "market" || Boolean(puzzle)} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -544,6 +547,7 @@ export function App() {
                 onKiln={() => navigate("kiln")}
                 onDino={() => navigate("dino")}
                 onMarket={() => navigate("market")}
+                onPuzzle={navigate}
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
                 onPlay={() => navigate("setup")}
@@ -639,6 +643,13 @@ export function App() {
         <main id="market-main">
           <Suspense fallback={<p className="empty-message" role="status">Đang mở Chợ Nổi Cuối Ngày…</p>}>
             <MarketScreen onBack={() => navigate("home")} />
+          </Suspense>
+        </main>
+      )}
+      {puzzle && (
+        <main className="puzzle-main">
+          <Suspense fallback={<p className="empty-message" role="status">Đang mở trò chơi…</p>}>
+            <PuzzleScreen key={puzzle} game={puzzle} onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}

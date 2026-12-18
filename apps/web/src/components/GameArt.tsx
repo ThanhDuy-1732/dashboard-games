@@ -1,6 +1,7 @@
 import "./game-art.css";
+import type { PuzzleGameId } from "../puzzles/catalog.js";
 
-export type GameArtId = "ty-phu" | "caro" | "flower" | "kiln" | "dino" | "market";
+export type GameArtId = "ty-phu" | "caro" | "flower" | "kiln" | "dino" | "market" | PuzzleGameId;
 
 export function GameArt({ game }: { game: GameArtId }) {
   return <span className={`game-art game-art-${game}`} aria-hidden="true" />;

@@ -17,6 +17,9 @@ test("the home slider advances every five seconds and wraps through all games", 
     "Lò Gốm",
     "Thằn Lằn Núi Lửa",
     "Chợ Nổi Cuối Ngày",
+    "Rạp Bóng Giấy",
+    "Bưu Thiếp Gấp",
+    "Tiệm Băng Tua Ngược",
   ]);
   const first = titles[0]!;
   const last = titles.at(-1)!;

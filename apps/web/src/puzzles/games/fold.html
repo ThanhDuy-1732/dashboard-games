@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="vi" data-level="__LEVEL__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bưu Thiếp Gấp</title>
+<style>
+  :root {
+    color-scheme: light;
+    --blue: #123b9f;
+    --ink: #192850;
+    --paper: #fffaf0;
+    --coral: #df533e;
+    --desk: #dce8ff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 16px/1.47 system-ui, sans-serif; }
+  button { color: inherit; font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #1c4bb9; outline-offset: 4px; }
+  button:disabled { cursor: default; }
+  .workshop { overflow: hidden; border: 1px solid #b5c8ed; border-radius: 23px; background: var(--paper); }
+  .heading { padding: 19px 18px 16px; background: #143995; color: #fffdf5; }
+  h1, h2, p { margin: 0; }
+  h1 { font: 700 clamp(2.1rem, 5vw, 3.75rem)/1.03 Georgia, serif; letter-spacing: -.052em; }
+  .heading p { margin-top: 7px; color: #e7eeff; font-size: .91rem; }
+  .play-space {
+    display: grid;
+    grid-template-areas: "sample" "feedback" "desk" "controls";
+    align-items: start;
+  }
+  .desk {
+    grid-area: desk;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+    background-color: var(--desk);
+    background-image: radial-gradient(#96b0df 1px, transparent 1px);
+    background-size: 14px 14px;
+    background-position: 6px 6px;
+    border-block: 1px solid #c3d4f7;
+  }
+  .board { position: relative; width: min(100%, 450px); aspect-ratio: 1; }
+  #sheet { display: block; width: 100%; height: 100%; }
+  .sample {
+    grid-area: sample;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 15px;
+    padding: 14px 18px;
+  }
+  .postcard {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 1.15;
+    padding: 6px;
+    background: repeating-linear-gradient(-45deg, #d7614c 0 7px, #fffdf4 7px 14px, #3d61b0 14px 21px, #fffdf4 21px 28px);
+    border-radius: 3px;
+    transform: rotate(-4deg);
+    box-shadow: 2px 4px 0 #d7c8b1;
+  }
+  .postcard::after { position: absolute; content: ""; inset: 4px; z-index: -1; background: #fffaf0; border-radius: 2px; }
+  #target { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .sample-label { color: var(--blue); font-size: .79rem; font-weight: 700; }
+  h2 { margin-top: 3px; font: 700 clamp(1.24rem, 4vw, 2rem)/1.05 Georgia, serif; letter-spacing: -.038em; }
+  .sample-note { color: #4a5674; font-size: .8rem; margin-top: 5px; }
+  .controls { grid-area: controls; display: grid; gap: 11px; padding: 14px 18px 17px; }
+  .progress-row, .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .progress-row { justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--blue); }
+  .progress-track { display: flex; gap: 4px; }
+  .progress-track span { width: 15px; height: 6px; border-radius: 10px; background: #d6e1f8; }
+  .progress-track .filled { background: #315bc5; }
+  .progress-track .won { background: #127554; }
+  .actions button, #hint {
+    border: 1px solid #adbee3;
+    min-height: 40px;
+    border-radius: 8px;
+    background: #fffdf7;
+    padding: 7px 12px;
+    color: var(--blue);
+    font-size: .82rem;
+    font-weight: 700;
+  }
+  #hint { margin-top: 7px; }
+  .actions button:disabled, #hint:disabled { opacity: .5; }
+  .actions button:not(:disabled):hover, #hint:not(:disabled):hover { background: #edf3ff; }
+  #feedback {
+    grid-area: feedback;
+    min-height: 3.3em;
+    padding: 3px 18px 7px;
+    font-size: .84rem;
+    color: #334266;
+  }
+  #feedback.success { color: #126445; font-weight: 700; }
+  #feedback.is-mismatch { color: #913f28; font-weight: 650; }
+  .hotspot {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    border-radius: 16px;
+    padding: 0;
+  }
+  .hotspot[hidden] { display: none; }
+  .hotspot span {
+    display: grid;
+    place-items: center;
+    width: clamp(32px, 5vw, 40px);
+    height: clamp(32px, 5vw, 40px);
+    border-radius: 50%;
+    border: 1px solid #fffef5;
+    background: #fffaf0;
+    color: #163b9e;
+    font-size: 1.24rem;
+    line-height: 1;
+    box-shadow: 0 2px 4px #162d6250;
+    pointer-events: none;
+  }
+  .hotspot:hover span, .hotspot:focus-visible span { background: #153a9e; color: #fff; }
+  .hotspot[data-suggested] span, .actions button[data-suggested] { outline: 3px solid #183e96; outline-offset: 3px; background: #fff1a3; color: #163b9e; }
+  .hotspot.top { top: 4%; left: 37%; width: 26%; height: 25%; }
+  .hotspot.right { top: 37%; right: 3%; width: 26%; height: 26%; }
+  .hotspot.bottom { bottom: 4%; left: 37%; width: 26%; height: 25%; }
+  .hotspot.left { top: 37%; left: 3%; width: 26%; height: 26%; }
+  @media (min-width: 640px) {
+    .heading { padding: 24px 30px 23px; }
+    .heading p { font-size: 1rem; }
+    .play-space { grid-template-columns: minmax(0, 1.8fr) minmax(235px, 1fr); grid-template-rows: 1fr auto auto; grid-template-areas: "desk sample" "desk feedback" "desk controls"; align-items: stretch; }
+    .desk { border-block: 0; border-right: 1px solid #c3d4f7; padding: 8px 16px; }
+    .sample { display: flex; flex-direction: column-reverse; align-items: flex-start; justify-content: flex-end; gap: 24px; padding: 26px 26px 17px; }
+    .postcard { margin: 0 auto; width: min(91%, 210px); padding: 10px; }
+    .postcard::after { inset: 6px; }
+    .sample-note { font-size: .87rem; }
+    #feedback { padding-inline: 26px; }
+    .controls { padding: 0 26px 23px; }
+  }
+  @media (max-width: 420px) {
+    .heading { padding: 12px 12px 10px; }
+    h1 { font-size: clamp(1.75rem, 7vw, 2.1rem); }
+    .heading p { margin-top: 4px; font-size: .82rem; }
+    .sample { gap: 11px; padding: 9px 12px; }
+    .sample-label { display: none; }
+    #feedback { padding-inline: 12px; }
+    .board { width: min(100%, 300px); }
+    .controls { gap: 7px; padding: 9px 12px 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+  <main class="workshop">
+    <header class="heading">
+      <h1>Bưu Thiếp Gấp</h1>
+      <p>Gấp bốn mép giấy để ghép hình trên bưu thiếp.</p>
+    </header>
+    <section class="play-space" aria-label="Bàn gấp giấy">
+      <aside class="sample" aria-label="Bưu thiếp mẫu">
+        <div class="postcard">
+          <canvas id="target" width="400" height="400" role="img" aria-describedby="target-note"></canvas>
+        </div>
+        <div>
+          <p class="sample-label">Hình mẫu</p>
+          <h2 id="target-name">Đèn lồng Hội An</h2>
+          <p class="sample-note" id="target-note">Nếp gấp sau phủ lên nếp trước. Đối chiếu đèn và các dấu màu.</p>
+          <button type="button" id="hint">Gợi ý</button>
+        </div>
+      </aside>
+      <p id="feedback" role="status">Chạm vào một mũi tên để gấp mép giấy.</p>
+      <div class="desk">
+        <div class="board">
+          <canvas id="sheet" width="800" height="800" role="img" aria-label="Tờ giấy mở với bốn mép gấp"></canvas>
+          <button class="hotspot top" aria-label="Gấp mép trên" data-edge="top"><span aria-hidden="true">↓</span></button>
+          <button class="hotspot right" aria-label="Gấp mép phải" data-edge="right"><span aria-hidden="true">←</span></button>
+          <button class="hotspot bottom" aria-label="Gấp mép dưới" data-edge="bottom"><span aria-hidden="true">↑</span></button>
+          <button class="hotspot left" aria-label="Gấp mép trái" data-edge="left"><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+      <footer class="controls">
+        <div class="progress-row">
+          <span id="progress">Đã gấp 0/4 mép</span>
+          <div class="progress-track" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="actions">
+          <button type="button" id="undo" disabled>Hoàn tác</button>
+          <button type="button" id="reset" disabled>Gấp lại</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+<script>
+  const sheet = document.querySelector('#sheet');
+  const target = document.querySelector('#target');
+  const undo = document.querySelector('#undo');
+  const reset = document.querySelector('#reset');
+  const hint = document.querySelector('#hint');
+  const feedback = document.querySelector('#feedback');
+  const progress = document.querySelector('#progress');
+  const steps = Array.from(document.querySelectorAll('.progress-track span'));
+  const triggers = Array.from(document.querySelectorAll('.hotspot'));
+  const ctx = sheet.getContext('2d');
+  const preview = target.getContext('2d');
+  const level = Number(document.documentElement.dataset.level);
+  const postcards = [
+    { name: 'Đèn lồng Hội An', tone: 'đỏ son', order: ['left', 'right', 'bottom', 'top'], colors: ['#ec853d', '#ef654e', '#fa9d63'] },
+    { name: 'Đèn lồng đêm hội', tone: 'tím', order: ['right', 'top', 'left', 'bottom'], colors: ['#775cc0', '#b475b8', '#cec0f3'] },
+    { name: 'Đèn lồng đêm rằm', tone: 'xanh ngọc', order: ['bottom', 'left', 'top', 'right'], colors: ['#268674', '#55ac99', '#a3d6ae'] },
+  ];
+  const postcard = postcards[level - 1] ?? postcards[0];
+  const solution = postcard.order;
+  document.querySelector('#target-name').textContent = postcard.name;
+  target.setAttribute('aria-label', 'Hình mẫu: đèn lồng màu ' + postcard.tone);
+  const palette = {
+    top: { color: '#fcc65b', name: 'trên', points: [[29,0],[39,49],[62,100],[98,100],[123,49],[133,0]] },
+    right: { color: '#f88775', name: 'phải', points: [[160,27],[115,35],[61,52],[43,66],[35,81],[43,96],[66,109],[111,127],[160,136]] },
+    bottom: { color: '#9cafed', name: 'dưới', points: [[25,160],[40,117],[64,76],[96,76],[120,117],[135,160]] },
+    left: { color: '#df644e', name: 'trái', points: [[0,25],[46,35],[96,50],[108,77],[96,110],[46,128],[0,139]] },
+  };
+  // These stamps sit in overlapping areas so differences in layer order are visible at postcard size.
+  const stamps = [
+    [109, 50, 'top', 'right'], [51, 48, 'top', 'left'],
+    [106, 114, 'bottom', 'right'], [55, 113, 'bottom', 'left'],
+    [45, 81, 'left', 'right'],
+  ];
+  const stampInk = { top: '#a64125', right: '#174f91', bottom: '#674291', left: '#a22b45' };
+
+  const folds = [];
+  let animation = 0;
+  let busy = false;
+  const ink = '#9c312b';
+  const cream = '#fff9e9';
+  const ellipse = new Path2D();
+  ellipse.ellipse(80, 81, 36, 32, 0, 0, Math.PI * 2);
+
+  function polygon(points) {
+    const path = new Path2D();
+    points.forEach(([x, y], index) => index ? path.lineTo(x, y) : path.moveTo(x, y));
+    path.closePath();
+    return path;
+  }
+
+  function stroke(context, points, color, width = 1) {
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.beginPath();
+    points.forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y));
+    context.stroke();
+  }
+
+  function paperDetail(context) {
+    context.fillStyle = '#c9a782';
+    context.globalAlpha = .17;
+    for (let i = 0; i < 350; i += 1) {
+      context.fillRect((i * 139.17) % 160, (i * i * 73.13) % 160, .6, .6);
+    }
+    context.globalAlpha = 1;
+  }
+
+  function face(context, guide = true) {
+    context.fillStyle = cream;
+    context.fillRect(0, 0, 160, 160);
+    paperDetail(context);
+    context.strokeStyle = '#cdad82';
+    context.lineWidth = 1;
+    context.strokeRect(.5, .5, 159, 159);
+    if (guide) {
+      context.setLineDash([2, 2]);
+      context.strokeStyle = '#d0bca4';
+      context.stroke(ellipse);
+      context.setLineDash([]);
+    }
+  }
+
+  function star(context, x, y) {
+    context.fillStyle = '#d79b31';
+    context.fill(polygon([[x,y-4],[x+1.3,y-1.3],[x+4,y],[x+1.3,y+1.3],[x,y+4],[x-1.3,y+1.3],[x-4,y],[x-1.3,y-1.3]]));
+  }
+
+  function foldedArt(context, edge) {
+    context.fillStyle = cream;
+    context.fillRect(0, 0, 160, 160);
+    paperDetail(context);
+    [ [22,58], [134,52], [130,111], [28,111], [108,28] ].forEach(([x, y]) => star(context, x, y));
+    stroke(context, [[80,11],[80,47]], ink, 1);
+
+    context.save();
+    context.clip(ellipse);
+    context.fillStyle = edge === 'left' ? postcard.colors[0] : postcard.colors[1];
+    context.fillRect(42, 45, 76, 71);
+    context.fillStyle = postcard.colors[2];
+    context.fillRect(67, 44, 26, 73);
+    context.strokeStyle = ink;
+    context.lineWidth = 1.2;
+    context.stroke(ellipse);
+    const ribOffsets = edge === 'left' ? [-25, -11] : [-24, -12, 0, 12, 24];
+    for (const offset of ribOffsets) {
+      context.beginPath();
+      context.moveTo(80 + offset / 2.5, 49);
+      context.bezierCurveTo(80 + offset * 1.36, 63, 80 + offset * 1.36, 98, 80 + offset / 2.5, 114);
+      context.stroke();
+    }
+    if (edge === 'top') {
+      context.fillStyle = '#ffb758';
+      context.fillRect(58, 48, 44, 9);
+      stroke(context, [[51,63],[109,63]], '#ffd085', 2);
+      context.fillStyle = '#ffe59c';
+      context.fill(polygon([[80,70],[90,82],[80,94],[70,82]]));
+      context.strokeStyle = ink;
+      context.stroke(polygon([[80,70],[90,82],[80,94],[70,82]]));
+    }
+    if (edge === 'bottom') {
+      stroke(context, [[52,103],[108,103]], '#ffd085', 2);
+      context.fillStyle = '#fff2b0';
+      context.fillRect(77, 89, 6, 6);
+    }
+    context.restore();
+
+    if (edge === 'bottom') {
+      context.fillStyle = ink;
+      context.fillRect(71, 108, 18, 6);
+      context.fillRect(78, 114, 4, 15);
+      for (let strand = -2; strand <= 2; strand += 1) {
+        stroke(context, [[80, 127], [80 + strand * 3, 144]], ink, 1);
+      }
+    }
+    if (edge === 'top') {
+      context.fillStyle = '#a43b30';
+      context.fillRect(69, 45, 22, 6);
+      context.fillStyle = '#fdbf61';
+      context.fillRect(70, 46, 20, 2);
+    }
+    for (const [x, y, diamond, disk] of stamps) {
+      if (edge !== diamond && edge !== disk) continue;
+      context.fillStyle = stampInk[edge];
+      if (edge === diamond) {
+        context.fill(polygon([[x,y-7],[x+7,y],[x,y+7],[x-7,y]]));
+      } else {
+        context.beginPath();
+        context.arc(x, y, 6, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }
+
+  function transformFold(context, edge, amount) {
+    const horizontal = edge === 'left' || edge === 'right';
+    const anchor = edge === 'right' || edge === 'bottom' ? 160 : 0;
+    context.translate(horizontal ? anchor : 0, horizontal ? 0 : anchor);
+    const stretch = Math.max(.018, Math.abs(amount)) * Math.sign(amount || 1);
+    context.scale(horizontal ? stretch : 1, horizontal ? 1 : stretch);
+    context.translate(horizontal ? -anchor : 0, horizontal ? 0 : -anchor);
+  }
+
+  function drawFlap(context, edge, amount, still = false) {
+    const detail = palette[edge];
+    const shape = polygon(detail.points);
+    context.save();
+    transformFold(context, edge, amount);
+    context.save();
+    context.clip(shape);
+    if (amount < 0) {
+      context.fillStyle = detail.color;
+      context.fillRect(0, 0, 160, 160);
+      context.strokeStyle = '#fff9e9';
+      context.globalAlpha = .29;
+      context.lineWidth = 1.2;
+      for (let i = -160; i < 160; i += 10) stroke(context, [[i,0],[i+160,160]], '#fff7dd', 1.1);
+      context.globalAlpha = 1;
+      paperDetail(context);
+    } else {
+      foldedArt(context, edge);
+    }
+    context.restore();
+    if (!still) {
+      context.strokeStyle = amount < 0 ? '#4661a1' : '#c7aa87';
+      context.lineWidth = amount < 0 ? .9 : .65;
+      context.stroke(shape);
+    }
+    context.restore();
+  }
+
+  function render(moving = null, amount = 1) {
+    ctx.clearRect(0, 0, sheet.width, sheet.height);
+    ctx.save();
+    ctx.scale(2, 2);
+    ctx.translate(120, 120);
+    ctx.save();
+    ctx.shadowColor = '#283a7559';
+    ctx.shadowOffsetY = 4;
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = cream;
+    ctx.fillRect(0, 0, 160, 160);
+    for (const edge of Object.keys(palette)) {
+      if (folds.includes(edge) || edge === moving) continue;
+      ctx.save();
+      transformFold(ctx, edge, -1);
+      ctx.fill(polygon(palette[edge].points));
+      ctx.restore();
+    }
+    ctx.restore();
+
+    face(ctx);
+    for (const edge of Object.keys(palette)) {
+      if (!folds.includes(edge) && edge !== moving) drawFlap(ctx, edge, -1);
+    }
+
+    ctx.setLineDash([3, 3]);
+    const segments = {
+      top: [[29,0],[133,0]], right: [[160,27],[160,136]],
+      bottom: [[25,160],[135,160]], left: [[0,25],[0,139]],
+    };
+    for (const [edge, positions] of Object.entries(segments)) {
+      if (!folds.includes(edge)) stroke(ctx, positions, '#52648d', 1);
+    }
+    ctx.setLineDash([]);
+
+    for (const edge of folds) drawFlap(ctx, edge, 1);
+    if (moving) drawFlap(ctx, moving, amount);
+    ctx.restore();
+  }
+
+  function drawTarget() {
+    preview.save();
+    preview.scale(2.5, 2.5);
+    face(preview, false);
+    for (const edge of solution) drawFlap(preview, edge, 1, true);
+    preview.restore();
+  }
+
+  function hasWon() {
+    return folds.length === solution.length && folds.every((edge, index) => edge === solution[index]);
+  }
+
+  function sync(message, suggested) {
+    const won = hasWon();
+    const mismatch = folds.some((edge, index) => edge !== solution[index]);
+    triggers.forEach(button => {
+      button.hidden = folds.includes(button.dataset.edge);
+      button.disabled = busy;
+      button.toggleAttribute('data-suggested', button.dataset.edge === suggested);
+    });
+    undo.toggleAttribute('data-suggested', suggested === 'undo');
+    undo.disabled = reset.disabled = busy || folds.length === 0;
+    hint.disabled = busy || won;
+    progress.textContent = 'Đã gấp ' + folds.length + '/4 mép';
+    steps.forEach((step, index) => {
+      step.classList.toggle('filled', index < folds.length);
+      step.classList.toggle('won', won);
+    });
+    sheet.setAttribute('aria-label', folds.length ? 'Tờ giấy có các mép đã gấp: ' + folds.map(edge => palette[edge].name).join(', ') : 'Tờ giấy mở với bốn mép gấp');
+    feedback.classList.toggle('success', won);
+    feedback.classList.toggle('is-mismatch', mismatch && !busy);
+    if (won) feedback.textContent = 'Đèn lồng đã khớp! Bưu thiếp của bạn đã sẵn sàng.';
+    else if (message) feedback.textContent = message;
+    else if (mismatch) feedback.textContent = 'Thứ tự đang lệch mẫu. Hoàn tác hoặc dùng Gợi ý.';
+    else if (folds.length) feedback.textContent = 'Đã gấp mép ' + palette[folds.at(-1)].name + '. So sánh các lớp giấy với hình mẫu.';
+    else feedback.textContent = 'Chạm vào một mũi tên để gấp mép giấy.';
+  }
+
+  function fold(edge, preserveFocus) {
+    if (busy || folds.includes(edge)) return;
+    const complete = () => {
+      busy = false;
+      folds.push(edge);
+      render();
+      sync();
+      if (hasWon()) window.parent.postMessage({type: 'nha-choi-win', game: 'fold'}, '*');
+      if (preserveFocus) (triggers.find(button => !button.hidden) || undo).focus();
+    };
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      complete();
+      return;
+    }
+    busy = true;
+    sync('Đang gấp mép ' + palette[edge].name + '…');
+    const start = performance.now();
+    const animate = now => {
+      const time = Math.min((now - start) / 285, 1);
+      render(edge, -Math.cos(Math.PI * time));
+      if (time === 1) complete();
+      else animation = requestAnimationFrame(animate);
+    };
+    animation = requestAnimationFrame(animate);
+  }
+
+  for (const button of triggers) button.addEventListener('click', event => fold(button.dataset.edge, event.detail === 0));
+  undo.addEventListener('click', event => {
+    if (hasWon()) window.parent.postMessage({type: 'nha-choi-retry'}, '*');
+    const edge = folds.pop();
+    render();
+    sync();
+    if (event.detail === 0 && undo.disabled) triggers.find(button => button.dataset.edge === edge).focus();
+  });
+  reset.addEventListener('click', event => {
+    if (hasWon()) window.parent.postMessage({type: 'nha-choi-retry'}, '*');
+    cancelAnimationFrame(animation);
+    folds.length = 0;
+    render();
+    sync();
+    if (event.detail === 0) triggers[0].focus();
+  });
+  hint.addEventListener('click', () => {
+    const firstWrong = folds.findIndex((edge, index) => edge !== solution[index]);
+    if (firstWrong !== -1) {
+      const moves = folds.length - firstWrong;
+      sync('Hoàn tác ' + moves + ' lần, rồi gấp mép ' + palette[solution[firstWrong]].name + '.', 'undo');
+      undo.scrollIntoView({block: 'nearest'});
+    } else {
+      const edge = solution[folds.length];
+      sync('Thử gấp mép ' + palette[edge].name + ' tiếp theo.', edge);
+      triggers.find(button => button.dataset.edge === edge).scrollIntoView({block: 'nearest'});
+    }
+  });
+
+  drawTarget();
+  render();
+  sync();
+  if (window.parent !== window) {
+    new ResizeObserver(() => {
+      window.parent.postMessage({type: 'nha-choi-size', height: Math.ceil(document.querySelector('main').getBoundingClientRect().height)}, '*');
+    }).observe(document.querySelector('main'));
+  }
+</script>
+</body>
+</html>
