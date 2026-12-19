@@ -118,7 +118,7 @@
     .right-star { right: 12%; top: 28%; }
     .shadow-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(var(--size, 4), 1fr);
       width: min(62%, 141px);
       border: solid #85504a42;
       border-width: 0 0 1px 1px;
@@ -139,8 +139,14 @@
       font-weight: 750;
       line-height: 1;
     }
-    .axis-columns { grid-template-columns: repeat(4, 1fr); }
-    .axis-rows { grid-template-rows: repeat(3, 1fr); }
+    .axis-columns { grid-template-columns: repeat(var(--size, 4), 1fr); }
+    .axis-rows { grid-template-rows: repeat(var(--layers, 3), 1fr); }
+    .projections[data-top="true"] { width: min(100%, 820px); }
+    .projections[data-top="true"] .paper { aspect-ratio: 1.3; }
+    .projections[data-top="true"] .top-screen .paper { aspect-ratio: 1.05; }
+    .top-screen .axis-rows { grid-template-rows: repeat(var(--size), 1fr); }
+    .top-screen .shadow-coordinates { width: min(62%, 130px); }
+    .top-screen .shadow-grid span { aspect-ratio: 1; }
     .shadow-coordinates .axis-columns { position: absolute; inset: auto 0 100%; padding-bottom: 2px; }
     .shadow-coordinates .axis-rows { position: absolute; inset: 0 100% 0 auto; width: 14px; }
     .shadow-grid span {
@@ -227,10 +233,10 @@
     .control { background: transparent; }
     .status { min-height: 1.5em; font-size: .78rem; color: var(--muted); margin-top: 10px; line-height: 1.45; }
     .status[data-state="win"] { color: #ffe79f; font-weight: 750; }
-    .board-wrap { width: min(100%, 238px); justify-self: center; }
+    .board-wrap { width: min(100%, var(--board-width, 238px)); justify-self: center; }
     .board-coordinates { position: relative; padding: 0 0 0 15px; color: #f2cfad; }
     .board-coordinates .axis-columns { margin: 0 5px 4px; gap: 4px; }
-    .board-coordinates .axis-rows { position: absolute; inset: calc(.69rem + 9px) auto 6px 0; grid-template-rows: repeat(4, 1fr); width: 12px; }
+    .board-coordinates .axis-rows { position: absolute; inset: calc(.69rem + 9px) auto 6px 0; grid-template-rows: repeat(var(--size, 4), 1fr); width: 12px; }
     .board-labels {
       display: flex;
       justify-content: space-between;
@@ -246,7 +252,7 @@
       background: #674458;
       padding: 6px;
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(var(--size, 4), 1fr);
       gap: 4px;
       box-shadow: 0 4px 0 #110b15, 0 0 0 1px #a86571;
       border-radius: 4px;
@@ -281,10 +287,12 @@
     .cell[data-hint="true"] { outline: 2px dashed var(--gold); outline-offset: -4px; }
 
     @media (min-width: 625px) {
-      .workbench { grid-template-areas: "entry board" "footer board"; grid-template-columns: 1fr 238px; gap: 0 50px; }
+      .workbench { grid-template-areas: "entry board" "footer board"; grid-template-columns: 1fr var(--board-width, 238px); gap: 0 50px; }
       .workbench__entry { grid-area: entry; align-self: end; }
       .workbench__footer { grid-area: footer; align-self: start; }
       .board-wrap { grid-area: board; justify-self: end; }
+      .projections[data-top="true"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .projections[data-top="true"] .paper { aspect-ratio: 1.05; }
       .screen { padding: 7px 7px 0; }
       .screen figcaption { padding: 8px 6px; }
     }
@@ -294,11 +302,14 @@
       h1 { margin-top: 0; font-size: clamp(1.85rem, 7vw, 3.1rem); }
       .premise { margin: 6px 0 8px; max-width: 40ch; }
       .projections { width: min(100%, 420px); }
+      .projections[data-top="true"] { width: min(100%, 420px); }
+      .top-screen { grid-column: 1 / -1; width: calc((100% - 8px) / 2); justify-self: center; }
       .legend { margin-top: 8px; gap: 4px 8px; }
       .workbench { gap: 7px; padding: 11px 12px 16px; }
       .controls { margin-top: 7px; }
       .actions, .status { margin-top: 4px; }
       .layer { padding-inline: 8px; }
+      .cell { width: 100%; min-height: 44px; }
     }
   </style>
 </head>
@@ -332,6 +343,16 @@
             <span class="right-star" aria-hidden="true">✦</span>
           </div>
           <figcaption>Bên · Hàng <span class="match" id="side-match"></span></figcaption>
+        </figure>
+        <figure class="screen top-screen" hidden>
+          <div class="paper">
+            <div class="shadow-coordinates">
+              <div class="axis-columns" aria-hidden="true"></div>
+              <div class="axis-rows" aria-hidden="true"></div>
+              <div class="shadow-grid" id="top"></div>
+            </div>
+          </div>
+          <figcaption>Trên <span class="match" id="top-match"></span></figcaption>
         </figure>
       </div>
       <div class="legend">
@@ -371,24 +392,65 @@
     </section>
   </main>
   <script>
-    const size = 4;
-    const layers = 3;
-    const key = (level, row, col) => level * size * size + row * size + col;
     const level = Number(document.documentElement.dataset.level);
+    // Each row is a known solution. Its projections are the puzzle, so equivalent arrangements also win.
     const puzzles = [
-      [[0, 1, 0], [0, 1, 1], [0, 2, 2], [1, 1, 0], [2, 1, 0]],
-      [[0, 2, 1], [0, 0, 3], [0, 3, 2], [1, 2, 1], [1, 0, 3], [2, 0, 3]],
-      [[0, 3, 0], [0, 0, 1], [0, 1, 2], [0, 2, 3], [1, 3, 0], [1, 1, 2], [1, 2, 3], [2, 1, 2]],
+      { size: 4, layers: 3, blocks: [[0, 1, 0], [0, 1, 1], [0, 2, 2], [1, 1, 0], [2, 1, 0]] },
+      { size: 4, layers: 3, blocks: [[0, 2, 1], [0, 0, 3], [0, 3, 2], [1, 2, 1], [1, 0, 3], [2, 0, 3]] },
+      { size: 4, layers: 3, blocks: [[0, 3, 0], [0, 0, 1], [0, 1, 2], [0, 2, 3], [1, 3, 0], [1, 1, 2], [1, 2, 3], [2, 1, 2]] },
+      { size: 4, layers: 3, blocks: [[0, 0, 0], [0, 1, 1], [0, 2, 2], [0, 3, 3], [1, 1, 1], [1, 2, 2], [1, 3, 3], [2, 2, 2], [2, 3, 3]] },
+      { size: 5, layers: 3, blocks: [[0, 0, 0], [0, 4, 4], [0, 1, 0], [0, 3, 4], [1, 0, 0], [1, 4, 4], [1, 1, 0], [1, 3, 4], [2, 0, 0], [2, 2, 2], [2, 4, 4]] },
+      { size: 5, layers: 3, blocks: [[0, 0, 1], [0, 4, 3], [0, 2, 2], [1, 0, 1], [1, 1, 0], [1, 2, 4], [1, 4, 3], [2, 0, 0], [2, 1, 1], [2, 2, 2], [2, 3, 3], [2, 4, 4]] },
+      { size: 5, layers: 4, blocks: [[0, 0, 0], [0, 4, 4], [0, 1, 3], [0, 3, 1], [1, 0, 0], [1, 4, 4], [1, 1, 3], [1, 3, 1], [2, 1, 1], [2, 3, 3], [2, 2, 2], [3, 2, 2]] },
+      { size: 5, layers: 4, top: true, blocks: [[0, 0, 1], [0, 1, 3], [0, 3, 1], [0, 4, 4], [1, 0, 1], [1, 2, 2], [1, 3, 1], [2, 1, 3], [2, 2, 2], [2, 3, 1], [3, 2, 2], [3, 4, 4]] },
+      { size: 6, layers: 4, top: true, blocks: [[0, 0, 0], [0, 2, 1], [0, 4, 3], [0, 5, 5], [1, 0, 0], [1, 1, 4], [1, 3, 2], [1, 5, 5], [2, 1, 4], [2, 2, 1], [2, 4, 3], [3, 1, 4], [3, 3, 2], [3, 5, 5]] },
+      { size: 6, layers: 4, top: true, blocks: [[0, 0, 0], [0, 1, 5], [0, 2, 2], [0, 3, 3], [0, 5, 5], [1, 0, 0], [1, 2, 2], [1, 4, 1], [1, 5, 5], [2, 1, 5], [2, 2, 2], [2, 3, 3], [2, 4, 1], [3, 0, 0], [3, 2, 2], [3, 3, 3], [3, 5, 5]] },
     ];
-    const answer = (puzzles[level - 1] ?? puzzles[0]).map(([floor, row, column]) => key(floor, row, column));
+    const puzzle = puzzles[level - 1] ?? puzzles[0];
+    const { size, layers } = puzzle;
+    const key = (level, row, col) => level * size * size + row * size + col;
+    const answer = puzzle.blocks.map(([floor, row, column]) => key(floor, row, column));
     const [startingBlock] = answer;
     const example = new Set(answer);
     const blocks = new Set([startingBlock]);
     const budget = example.size;
     const projection = {
-      front: (row, col) => col,
-      side: (row, col) => row,
+      front: (floor, row, col) => (layers - floor - 1) * size + col,
+      side: (floor, row, col) => (layers - floor - 1) * size + row,
+      ...(puzzle.top ? { top: (floor, row, col) => row * size + col } : {}),
     };
+    const names = { front: "Màn trước", side: "Màn bên", top: "Màn trên" };
+    const winMessage = puzzle.top ? "Cả ba màn đã khớp bóng!" : "Cả hai màn đã khớp bóng!";
+    document.documentElement.style.setProperty("--size", size);
+    document.documentElement.style.setProperty("--layers", layers);
+    if (size > 4) document.documentElement.style.setProperty("--board-width", "330px");
+    document.querySelector(".projections").dataset.top = String(Boolean(puzzle.top));
+    if (puzzle.top) {
+      document.querySelector(".top-screen").hidden = false;
+      document.querySelector(".premise").textContent = "Khớp cả ba bóng. Màn trước đọc cột, màn bên đọc hàng, màn trên nhìn toàn bộ bàn từ trên cao. Tầng 1 ở dưới cùng.";
+    }
+    function axis(element, values) {
+      element.replaceChildren(...values.map((value) => {
+        const label = document.createElement("span");
+        label.textContent = value;
+        return label;
+      }));
+    }
+    const numbers = Array.from({ length: size }, (_, index) => index + 1);
+    const floors = Array.from({ length: layers }, (_, index) => index + 1).reverse();
+    for (const coordinates of document.querySelectorAll(".shadow-coordinates, .board-coordinates")) {
+      axis(coordinates.querySelector(".axis-columns"), numbers);
+      axis(coordinates.querySelector(".axis-rows"), coordinates.querySelector("#front, #side") ? floors : numbers);
+    }
+    const controls = document.querySelector(".controls");
+    for (let floor = 3; floor < layers; floor++) {
+      const layerButton = document.createElement("button");
+      layerButton.className = "layer";
+      layerButton.type = "button";
+      layerButton.dataset.layer = String(floor);
+      layerButton.textContent = "Tầng " + (floor + 1);
+      controls.append(layerButton);
+    }
     let activeLayer = 0;
     let winning = false;
     let focusIndex = 0;
@@ -402,7 +464,7 @@
       const grid = document.getElementById(side);
       const match = document.getElementById(side + "-match");
       grid.setAttribute("role", "img");
-      const viewCells = Array.from({ length: size * layers }, () => document.createElement("span"));
+      const viewCells = Array.from({ length: size * (side === "top" ? size : layers) }, () => document.createElement("span"));
       grid.replaceChildren(...viewCells);
       return { side, grid, match, viewCells, target: getShadow(example, side) };
     });
@@ -413,7 +475,7 @@
         const level = Math.floor(index / (size * size));
         const row = Math.floor(index / size) % size;
         const col = index % size;
-        lit.add((layers - level - 1) * size + projection[side](row, col));
+        lit.add(projection[side](level, row, col));
       }
       return lit;
     }
@@ -455,19 +517,20 @@
           cell.classList.toggle("present", shadow.has(index));
           cell.classList.toggle("excess", shadow.has(index) && !target.has(index));
         });
-        match.textContent = matches ? "✓ Đã khớp" : overlap + "/" + target.size;
-        const name = side === "front" ? "Màn trước" : "Màn bên";
-        const rows = Array.from({ length: layers }, (_, level) => {
+        match.textContent = matches ? "✓ Đã khớp" : overlap + "/" + target.size + (extra ? " +" + extra : "");
+        const name = names[side];
+        const rows = Array.from({ length: side === "top" ? size : layers }, (_, level) => {
+          const base = (side === "top" ? level : layers - level - 1) * size;
           const columns = Array.from({ length: size }, (_, index) => index + 1);
-          const need = columns.filter((col) => target.has((layers - level - 1) * size + col - 1));
-          const have = columns.filter((col) => shadow.has((layers - level - 1) * size + col - 1));
-          return "Tầng " + (level + 1) + " cần " + (need.join(", ") || "trống") + ", đang có " + (have.join(", ") || "trống") + ".";
+          const need = columns.filter((col) => target.has(base + col - 1));
+          const have = columns.filter((col) => shadow.has(base + col - 1));
+          return (side === "top" ? "Hàng " : "Tầng ") + (level + 1) + " cần " + (need.join(", ") || "trống") + ", đang có " + (have.join(", ") || "trống") + ".";
         });
         grid.setAttribute("aria-label", name + ". " + overlap + "/" + target.size + " ô đã khớp, " + extra + " ô thừa. " + rows.join(" "));
       }
       const won = masks.every((face) => face.matches);
       if (won && !winning) {
-        announce("Cả hai màn đã khớp bóng!", "win");
+        announce(winMessage, "win");
         if (window.parent !== window) window.parent.postMessage({ type: "nha-choi-win", game: "shadow" }, "*");
       }
       if (!won && winning) window.parent.postMessage({ type: "nha-choi-retry" }, "*");
@@ -480,16 +543,16 @@
       const position = key(activeLayer, row, col);
       const placed = blocks.delete(position);
       if (!placed && blocks.size >= budget) {
-        announce(winning ? "Cả hai màn đã khớp bóng!" : "Đã dùng hết khối. Nhấc một khối trước khi đặt tiếp.", winning ? "win" : "");
+        announce(winning ? winMessage : "Đã dùng hết khối. Nhấc một khối trước khi đặt tiếp.", winning ? "win" : "");
         return;
       }
       if (!placed) blocks.add(position);
       hintKey = null;
       const projections = currentData();
       const progress = projections.map((face) => face.overlap + "/" + face.target.size).join(" và ");
-      announce("Hai màn đã khớp " + progress + " ô.");
+      announce((puzzle.top ? "Ba màn đã khớp " : "Hai màn đã khớp ") + progress + " ô.");
       render();
-      if (winning) announce("Cả hai màn đã khớp bóng!", "win");
+      if (winning) announce(winMessage, "win");
     }
 
     for (let index = 0; index < size * size; index++) {
@@ -524,7 +587,7 @@
 
     document.getElementById("hint").addEventListener("click", () => {
       if (winning) {
-        announce("Cả hai màn đã khớp bóng!", "win");
+        announce(winMessage, "win");
         return;
       }
       const available = [...example].find((position) => !blocks.has(position));

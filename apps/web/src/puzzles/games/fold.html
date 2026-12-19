@@ -119,12 +119,19 @@
     box-shadow: 0 2px 4px #162d6250;
     pointer-events: none;
   }
+  .hotspot[data-stamp] span::after { content: attr(data-symbol); position: absolute; inset: auto -6px -5px auto; display: grid; place-items: center; width: 18px; height: 18px; border: 1px solid #fff; border-radius: 5px; background: var(--stamp); color: #fff; font-size: .68rem; }
+  .hotspot[data-stamp] span { position: relative; }
   .hotspot:hover span, .hotspot:focus-visible span { background: #153a9e; color: #fff; }
   .hotspot[data-suggested] span, .actions button[data-suggested] { outline: 3px solid #183e96; outline-offset: 3px; background: #fff1a3; color: #163b9e; }
   .hotspot.top { top: 4%; left: 37%; width: 26%; height: 25%; }
   .hotspot.right { top: 37%; right: 3%; width: 26%; height: 26%; }
   .hotspot.bottom { bottom: 4%; left: 37%; width: 26%; height: 25%; }
   .hotspot.left { top: 37%; left: 3%; width: 26%; height: 26%; }
+  .hotspot.northwest { top: 13%; left: 13%; width: 22%; height: 22%; }
+  .hotspot.southeast { bottom: 13%; right: 13%; width: 22%; height: 22%; }
+  .layer-pattern { display: flex; gap: 3px; margin-top: 6px; flex-wrap: wrap; }
+  .layer-pattern[hidden] { display: none; }
+  .layer-pattern span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; color: #fff; font-size: .78rem; font-weight: 700; }
   @media (min-width: 640px) {
     .heading { padding: 24px 30px 23px; }
     .heading p { font-size: 1rem; }
@@ -154,7 +161,7 @@
   <main class="workshop">
     <header class="heading">
       <h1>Bưu Thiếp Gấp</h1>
-      <p>Gấp bốn mép giấy để ghép hình trên bưu thiếp.</p>
+      <p id="instructions">Gấp bốn mép giấy để ghép hình trên bưu thiếp.</p>
     </header>
     <section class="play-space" aria-label="Bàn gấp giấy">
       <aside class="sample" aria-label="Bưu thiếp mẫu">
@@ -165,6 +172,7 @@
           <p class="sample-label">Hình mẫu</p>
           <h2 id="target-name">Đèn lồng Hội An</h2>
           <p class="sample-note" id="target-note">Nếp gấp sau phủ lên nếp trước. Đối chiếu đèn và các dấu màu.</p>
+          <div class="layer-pattern" id="target-pattern" role="img" hidden></div>
           <button type="button" id="hint">Gợi ý</button>
         </div>
       </aside>
@@ -176,6 +184,8 @@
           <button class="hotspot right" aria-label="Gấp mép phải" data-edge="right"><span aria-hidden="true">←</span></button>
           <button class="hotspot bottom" aria-label="Gấp mép dưới" data-edge="bottom"><span aria-hidden="true">↑</span></button>
           <button class="hotspot left" aria-label="Gấp mép trái" data-edge="left"><span aria-hidden="true">→</span></button>
+          <button class="hotspot northwest" aria-label="Gấp mép góc trên trái" data-edge="northwest" hidden><span aria-hidden="true">↘</span></button>
+          <button class="hotspot southeast" aria-label="Gấp mép góc dưới phải" data-edge="southeast" hidden><span aria-hidden="true">↖</span></button>
         </div>
       </div>
       <footer class="controls">
@@ -183,6 +193,7 @@
           <span id="progress">Đã gấp 0/4 mép</span>
           <div class="progress-track" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         </div>
+        <div id="current-pattern" class="layer-pattern" role="img" hidden></div>
         <div class="actions">
           <button type="button" id="undo" disabled>Hoàn tác</button>
           <button type="button" id="reset" disabled>Gấp lại</button>
@@ -198,7 +209,7 @@
   const hint = document.querySelector('#hint');
   const feedback = document.querySelector('#feedback');
   const progress = document.querySelector('#progress');
-  const steps = Array.from(document.querySelectorAll('.progress-track span'));
+  const track = document.querySelector('.progress-track');
   const triggers = Array.from(document.querySelectorAll('.hotspot'));
   const ctx = sheet.getContext('2d');
   const preview = target.getContext('2d');
@@ -207,25 +218,61 @@
     { name: 'Đèn lồng Hội An', tone: 'đỏ son', order: ['left', 'right', 'bottom', 'top'], colors: ['#ec853d', '#ef654e', '#fa9d63'] },
     { name: 'Đèn lồng đêm hội', tone: 'tím', order: ['right', 'top', 'left', 'bottom'], colors: ['#775cc0', '#b475b8', '#cec0f3'] },
     { name: 'Đèn lồng đêm rằm', tone: 'xanh ngọc', order: ['bottom', 'left', 'top', 'right'], colors: ['#268674', '#55ac99', '#a3d6ae'] },
+    { name: 'Nón lá quê hương', motif: 'hat', order: ['left','bottom','right','top'], colors: ['#c99a67','#e0bb7c','#378d79'] },
+    { name: 'Hoa sen Tây Hồ', motif: 'lotus', order: ['right','bottom','top','left'], colors: ['#e67b89','#f4b7b5','#397f68'] },
+    { name: 'Cầu Tràng Tiền', motif: 'bridge', order: ['top','right','left','bottom'], colors: ['#5f899a','#e79a72','#58668e'] },
+    { name: 'Bánh chưng ngày Tết', motif: 'cake', order: ['bottom','right','left','top'], colors: ['#48744d','#83a65e','#e0b45b'] },
+    { name: 'Chợ nổi miền Tây', motif: 'market', order: ['northwest','right','left','southeast','top','bottom'], colors: ['#b16e45','#65a8a3','#e4af62'] },
+    { name: 'Trống đồng Đông Sơn', motif: 'drum', order: ['bottom','southeast','top','northwest','left','right'], colors: ['#9b6845','#cf9a54','#edca85'] },
+    { name: 'Phong cảnh Hạ Long', motif: 'bay', order: ['right','northwest','bottom','left','southeast','top'], colors: ['#376d68','#74a598','#e2af72'] },
   ];
   const postcard = postcards[level - 1] ?? postcards[0];
   const solution = postcard.order;
   document.querySelector('#target-name').textContent = postcard.name;
-  target.setAttribute('aria-label', 'Hình mẫu: đèn lồng màu ' + postcard.tone);
+  target.setAttribute('aria-label', 'Hình mẫu: ' + postcard.name + (postcard.tone ? ', màu ' + postcard.tone : ''));
   const palette = {
     top: { color: '#fcc65b', name: 'trên', points: [[29,0],[39,49],[62,100],[98,100],[123,49],[133,0]] },
     right: { color: '#f88775', name: 'phải', points: [[160,27],[115,35],[61,52],[43,66],[35,81],[43,96],[66,109],[111,127],[160,136]] },
     bottom: { color: '#9cafed', name: 'dưới', points: [[25,160],[40,117],[64,76],[96,76],[120,117],[135,160]] },
     left: { color: '#df644e', name: 'trái', points: [[0,25],[46,35],[96,50],[108,77],[96,110],[46,128],[0,139]] },
+    northwest: { color: '#a791ce', name: 'góc trên trái', points: [[0,30],[30,0],[80,32],[40,85]] },
+    southeast: { color: '#64ad96', name: 'góc dưới phải', points: [[160,130],[130,160],[80,128],[120,75]] },
   };
+  const activeEdges = Object.keys(palette).filter(edge => solution.includes(edge));
+  track.replaceChildren(...solution.map(() => document.createElement('span')));
+  const steps = Array.from(track.children);
   // These stamps sit in overlapping areas so differences in layer order are visible at postcard size.
   const stamps = [
     [109, 50, 'top', 'right'], [51, 48, 'top', 'left'],
     [106, 114, 'bottom', 'right'], [55, 113, 'bottom', 'left'],
     [45, 81, 'left', 'right'],
   ];
-  const stampInk = { top: '#a64125', right: '#174f91', bottom: '#674291', left: '#a22b45' };
+  const stampInk = { top: '#a64125', right: '#174f91', bottom: '#674291', left: '#a22b45', northwest: '#67449c', southeast: '#23795f' };
 
+  const symbols = { top: '◆', right: '●', bottom: '■', left: '✦', northwest: '▲', southeast: '✚' };
+  const advanced = level >= 4;
+  function pattern(element, edges, name) {
+    element.hidden = !advanced;
+    element.setAttribute('aria-label', name + (edges.length ? ': ' + edges.map(edge => palette[edge].name).join(', ') : ' chưa có lớp'));
+    element.replaceChildren(...edges.map(edge => {
+      const mark = document.createElement('span');
+      mark.textContent = symbols[edge];
+      mark.style.background = stampInk[edge];
+      mark.setAttribute('aria-hidden', 'true');
+      return mark;
+    }));
+  }
+  if (advanced) {
+    document.querySelector('#target-note').textContent = 'Nếp gấp sau phủ lên nếp trước. Đối chiếu họa tiết và dải tem từ dưới lên.';
+    document.querySelector('#instructions').textContent = 'Gấp ' + (solution.length === 6 ? 'sáu mép giấy, kể cả hai góc,' : 'bốn mép giấy') + ' để hoàn thành bưu thiếp.';
+    pattern(document.querySelector('#target-pattern'), solution, 'Dải tem mẫu');
+    for (const button of triggers) {
+      const edge = button.dataset.edge;
+      button.setAttribute('data-stamp', '');
+      button.style.setProperty('--stamp', stampInk[edge]);
+      button.querySelector('span').dataset.symbol = symbols[edge];
+    }
+  }
   const folds = [];
   let animation = 0;
   let busy = false;
@@ -278,11 +325,88 @@
     context.fill(polygon([[x,y-4],[x+1.3,y-1.3],[x+4,y],[x+1.3,y+1.3],[x,y+4],[x-1.3,y+1.3],[x-4,y],[x-1.3,y-1.3]]));
   }
 
+  function drawMotif(context, motif) {
+    const [dark, light, accent] = postcard.colors;
+    function shape(points, color) {
+      context.fillStyle = color;
+      context.fill(polygon(points));
+    }
+    function oval(x, y, rx, ry, color) {
+      context.fillStyle = color;
+      context.beginPath(); context.ellipse(x,y,rx,ry,0,0,Math.PI*2); context.fill();
+    }
+    if (motif === 'hat') {
+      shape([[18,100],[80,35],[145,100]], light);
+      oval(81,101,64,10,dark);
+      oval(81,99,55,5,light);
+      for (const x of [35,53,80,107,128]) stroke(context,[[80,35],[x,99]],dark,1.1);
+      stroke(context,[[56,104],[79,130],[105,104]],accent,3);
+    } else if (motif === 'lotus') {
+      oval(80,116,59,13,accent);
+      stroke(context,[[80,119],[80,78]],accent,3);
+      for (const [x,y] of [[36,75],[58,64],[102,64],[124,75],[80,50]]) {
+        shape([[80,105],[x-13,y+11],[x,y-13],[x+13,y+11]],light);
+        stroke(context,[[80,105],[x,y]],dark,2);
+      }
+      oval(80,87,14,12,dark);
+    } else if (motif === 'bridge') {
+      context.fillStyle=light; context.fillRect(14,102,132,26);
+      stroke(context,[[14,97],[146,97]],dark,5);
+      for (const x of [39,81,123]) {
+        context.strokeStyle=accent; context.lineWidth=3;
+        context.beginPath(); context.arc(x,92,20,Math.PI,0); context.stroke();
+        for (const dx of [-12,0,12]) stroke(context,[[x+dx,94],[x+dx,81]],accent,1.4);
+      }
+      stroke(context,[[22,117],[57,117],[70,113],[95,113],[137,117]],dark,2);
+    } else if (motif === 'cake') {
+      shape([[29,59],[80,35],[131,59],[131,112],[80,135],[29,112]],dark);
+      shape([[29,59],[80,35],[131,59],[80,84]],light);
+      shape([[80,84],[131,59],[131,112],[80,135]],'#31573c');
+      for (const y of [68,91]) stroke(context,[[29,y],[80,y+24],[131,y]],accent,4);
+      stroke(context,[[55,47],[105,71],[105,124]],accent,4);
+      stroke(context,[[105,47],[55,71],[55,124]],accent,4);
+    } else if (motif === 'market') {
+      context.fillStyle=light; context.fillRect(10,82,140,48);
+      for (const [x,y] of [[30,88],[93,106]]) {
+        shape([[x-21,y],[x+36,y],[x+19,y+21],[x-10,y+15]],dark);
+        stroke(context,[[x+7,y],[x+7,y-44]],dark,2);
+        for (const dx of [-9,3,15]) oval(x+dx,y+1,6,7,accent);
+        shape([[x+7,y-44],[x+26,y-35],[x+7,y-26]],accent);
+      }
+    } else if (motif === 'drum') {
+      oval(80,80,60,60,dark); oval(80,80,54,54,accent);
+      context.strokeStyle=dark; context.lineWidth=2;
+      for (const radius of [29,41,49]) { context.beginPath(); context.arc(80,80,radius,0,Math.PI*2); context.stroke(); }
+      for (let i=0;i<12;i++) {
+        const a=i*Math.PI/6, b=a+Math.PI/12;
+        shape([[80,80],[80+28*Math.cos(a),80+28*Math.sin(a)],[80+14*Math.cos(b),80+14*Math.sin(b)]],dark);
+        oval(80+46*Math.cos(a),80+46*Math.sin(a),3,3,light);
+      }
+    } else {
+      context.fillStyle=light; context.fillRect(10,75,140,58);
+      oval(118,38,12,12,accent);
+      for (const [x,y,w,h] of [[12,90,37,58],[44,94,36,77],[85,90,34,55],[113,104,32,43]]) {
+        shape([[x,y],[x+5,y-h/2],[x+w*.45,y-h],[x+w*.7,y-h*.8],[x+w,y]],dark);
+      }
+      shape([[55,109],[106,109],[95,123],[66,123]],accent);
+      stroke(context,[[82,109],[82,77]],dark,2); shape([[82,78],[101,105],[82,105]],accent);
+    }
+  }
+
   function foldedArt(context, edge) {
     context.fillStyle = cream;
     context.fillRect(0, 0, 160, 160);
     paperDetail(context);
     [ [22,58], [134,52], [130,111], [28,111], [108,28] ].forEach(([x, y]) => star(context, x, y));
+    if (postcard.motif) {
+      drawMotif(context, postcard.motif);
+      context.fillStyle = stampInk[edge];
+      context.globalAlpha = .08;
+      context.fillRect(0,0,160,160);
+      context.globalAlpha = 1;
+      context.fillRect(edge === 'right' || edge === 'southeast' ? 121 : 28, edge === 'top' || edge === 'northwest' ? 32 : 119, 10, 5);
+      return;
+    }
     stroke(context, [[80,11],[80,47]], ink, 1);
 
     context.save();
@@ -345,6 +469,15 @@
   }
 
   function transformFold(context, edge, amount) {
+    if (edge === 'northwest' || edge === 'southeast') {
+      const anchor = edge === 'northwest' ? 15 : 145;
+      context.translate(anchor, anchor);
+      context.rotate(Math.PI / 4);
+      context.scale(Math.max(.018, Math.abs(amount)) * Math.sign(amount || 1), 1);
+      context.rotate(-Math.PI / 4);
+      context.translate(-anchor, -anchor);
+      return;
+    }
     const horizontal = edge === 'left' || edge === 'right';
     const anchor = edge === 'right' || edge === 'bottom' ? 160 : 0;
     context.translate(horizontal ? anchor : 0, horizontal ? 0 : anchor);
@@ -392,7 +525,7 @@
     ctx.shadowBlur = 10;
     ctx.fillStyle = cream;
     ctx.fillRect(0, 0, 160, 160);
-    for (const edge of Object.keys(palette)) {
+    for (const edge of activeEdges) {
       if (folds.includes(edge) || edge === moving) continue;
       ctx.save();
       transformFold(ctx, edge, -1);
@@ -401,8 +534,8 @@
     }
     ctx.restore();
 
-    face(ctx);
-    for (const edge of Object.keys(palette)) {
+    face(ctx, !advanced);
+    for (const edge of activeEdges) {
       if (!folds.includes(edge) && edge !== moving) drawFlap(ctx, edge, -1);
     }
 
@@ -414,6 +547,8 @@
     for (const [edge, positions] of Object.entries(segments)) {
       if (!folds.includes(edge)) stroke(ctx, positions, '#52648d', 1);
     }
+    if (activeEdges.includes('northwest') && !folds.includes('northwest')) stroke(ctx, [[0,30],[30,0]], '#52648d', 1);
+    if (activeEdges.includes('southeast') && !folds.includes('southeast')) stroke(ctx, [[160,130],[130,160]], '#52648d', 1);
     ctx.setLineDash([]);
 
     for (const edge of folds) drawFlap(ctx, edge, 1);
@@ -436,25 +571,27 @@
   function sync(message, suggested) {
     const won = hasWon();
     const mismatch = folds.some((edge, index) => edge !== solution[index]);
+    const showMismatch = mismatch && (level < 6 || folds.length === solution.length);
     triggers.forEach(button => {
-      button.hidden = folds.includes(button.dataset.edge);
+      button.hidden = !activeEdges.includes(button.dataset.edge) || folds.includes(button.dataset.edge);
       button.disabled = busy;
       button.toggleAttribute('data-suggested', button.dataset.edge === suggested);
     });
     undo.toggleAttribute('data-suggested', suggested === 'undo');
     undo.disabled = reset.disabled = busy || folds.length === 0;
     hint.disabled = busy || won;
-    progress.textContent = 'Đã gấp ' + folds.length + '/4 mép';
+    progress.textContent = 'Đã gấp ' + folds.length + '/' + solution.length + ' mép';
+    pattern(document.querySelector('#current-pattern'), folds, 'Dải tem đang gấp');
     steps.forEach((step, index) => {
       step.classList.toggle('filled', index < folds.length);
       step.classList.toggle('won', won);
     });
-    sheet.setAttribute('aria-label', folds.length ? 'Tờ giấy có các mép đã gấp: ' + folds.map(edge => palette[edge].name).join(', ') : 'Tờ giấy mở với bốn mép gấp');
+    sheet.setAttribute('aria-label', folds.length ? 'Tờ giấy có các mép đã gấp: ' + folds.map(edge => palette[edge].name).join(', ') : 'Tờ giấy mở với ' + solution.length + ' mép gấp');
     feedback.classList.toggle('success', won);
-    feedback.classList.toggle('is-mismatch', mismatch && !busy);
-    if (won) feedback.textContent = 'Đèn lồng đã khớp! Bưu thiếp của bạn đã sẵn sàng.';
+    feedback.classList.toggle('is-mismatch', showMismatch && !busy);
+    if (won) feedback.textContent = postcard.motif ? 'Hình đã khớp! Bưu thiếp của bạn đã sẵn sàng.' : 'Đèn lồng đã khớp! Bưu thiếp của bạn đã sẵn sàng.';
     else if (message) feedback.textContent = message;
-    else if (mismatch) feedback.textContent = 'Thứ tự đang lệch mẫu. Hoàn tác hoặc dùng Gợi ý.';
+    else if (showMismatch) feedback.textContent = 'Thứ tự đang lệch mẫu. Hoàn tác hoặc dùng Gợi ý.';
     else if (folds.length) feedback.textContent = 'Đã gấp mép ' + palette[folds.at(-1)].name + '. So sánh các lớp giấy với hình mẫu.';
     else feedback.textContent = 'Chạm vào một mũi tên để gấp mép giấy.';
   }

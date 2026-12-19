@@ -73,6 +73,7 @@ export function PuzzleScreen({ game, onBack }: { game: PuzzleGameId; onBack: () 
         <button className="button secondary puzzle-back" onClick={onBack}>
           <Icon name="back" /> Khám phá
         </button>
+        <p className="puzzle-progress">{completed}/{levels.length} màn đã hoàn thành</p>
         <nav className="puzzle-levels" aria-label="Chọn màn">
           {levels.map((name, index) => (
             <button
@@ -103,7 +104,7 @@ export function PuzzleScreen({ game, onBack }: { game: PuzzleGameId; onBack: () 
       />
       {won && (
         <footer className="puzzle-result">
-          <p role="status">{completed === levels.length ? "Bạn đã hoàn thành cả ba màn!" : `Đã hoàn thành màn ${level}.`}</p>
+          <p role="status">{completed === levels.length ? `Bạn đã hoàn thành cả ${levels.length} màn!` : `Đã hoàn thành màn ${level}.`}</p>
           {level < levels.length && (
             <button className="button primary" onClick={() => chooseLevel(level + 1)}>
               Màn tiếp theo <Icon name="arrow" />

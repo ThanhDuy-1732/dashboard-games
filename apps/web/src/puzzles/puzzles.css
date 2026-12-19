@@ -15,7 +15,11 @@
 }
 
 .puzzle-back { justify-self: start; }
-.puzzle-levels { display: flex; gap: 6px; }
+.puzzle-progress { justify-self: end; margin: 0; color: #405347; font-size: .84rem; font-weight: 700; }
+.puzzle-levels { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 600px) {
+  .puzzle-levels { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
 .puzzle-levels button {
   min-width: 44px;
   min-height: 44px;

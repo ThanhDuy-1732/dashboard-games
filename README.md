@@ -1,6 +1,6 @@
 # Nhà Chơi
 
-**Rạp Bóng Giấy**, **Bưu Thiếp Gấp** và **Tiệm Băng Tua Ngược** có ba màn giải đố mỗi game. Mở từ trang Khám phá, chơi offline trên bản web/PWA sau lần tải đầu, và tiếp tục ở màn đầu tiên chưa hoàn thành trên thiết bị.
+**Rạp Bóng Giấy**, **Bưu Thiếp Gấp** và **Tiệm Băng Tua Ngược** có 10 màn giải đố mỗi game. Mở từ trang Khám phá, chơi offline trên bản web/PWA sau lần tải đầu, và tiếp tục ở màn đầu tiên chưa hoàn thành trên thiết bị.
 
 **Vườn Hoa** có Chơi nhanh, Hành trình 12 màn và **Vườn khóa bí ẩn**, với hoa phong cách 3D, kéo đổi chỗ ghép 3, combo và lưu riêng từng chế độ. Xem [hướng dẫn Vườn Hoa](docs/runbooks/flower.md).
 

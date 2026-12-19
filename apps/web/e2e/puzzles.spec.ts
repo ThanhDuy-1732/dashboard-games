@@ -46,7 +46,7 @@ test("the shadow puzzles unlock sequentially and resume after returning to Khám
   await nextLevel(page);
   const third = board(page, shadow, 3);
   await place(third, [[1, 1, 2], [1, 2, 3], [1, 3, 4], [2, 4, 1], [2, 2, 3], [2, 3, 4], [3, 2, 3]]);
-  await expect(page.getByText("Bạn đã hoàn thành cả ba màn!", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeVisible();
 });
 
 test("the postcard designs require distinct folds and allow an incorrect fold to be undone", async ({ page }) => {
@@ -72,13 +72,13 @@ test("the postcard designs require distinct folds and allow an incorrect fold to
     await expect(frame.getByRole("status")).toContainText("Đèn lồng đã khớp!");
     if (index < 2) await nextLevel(page);
   }
-  await expect(page.getByText("Bạn đã hoàn thành cả ba màn!", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeVisible();
   await board(page, fold, 3).getByRole("button", { name: "Hoàn tác" }).click();
-  await expect(page.getByText("Bạn đã hoàn thành cả ba màn!", { exact: true })).toBeHidden();
+  await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test("the cassette doors require a recording and the last room requires both plates", async ({ page }) => {
+test("the cassette doors require a recording and room three requires both plates", async ({ page }) => {
   await page.goto("/");
   const first = await enter(page, tape);
   await expect(page.locator(".puzzle-frame")).toBeFocused();
@@ -110,9 +110,9 @@ test("the cassette doors require a recording and the last room requires both pla
     await expect(frame.getByRole("heading", { name: "Lấy được cuộn băng!" })).toBeVisible();
     if (index < 2) await nextLevel(page);
   }
-  await expect(page.getByText("Bạn đã hoàn thành cả ba màn!", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeVisible();
   await board(page, tape, 3).getByRole("button", { name: "Chơi lại" }).click();
-  await expect(page.getByText("Bạn đã hoàn thành cả ba màn!", { exact: true })).toBeHidden();
+  await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeHidden();
 });
 
 test("all three games can open for the first time offline after PWA caching", async ({ page, context }) => {
@@ -122,6 +122,29 @@ test("all three games can open for the first time offline after PWA caching", as
   await page.reload();
   for (const game of [shadow, fold, tape]) {
     await enter(page, game);
+    await page.locator(".puzzle-back").click();
+  }
+});
+
+test("previous three-level saves unlock level four and show the ten-level campaign on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.evaluate(() => {
+    for (const game of ["shadow", "fold", "tape"]) {
+      localStorage.setItem("nha-choi:puzzle-progress:v1:" + game, "3");
+    }
+  });
+  for (const game of [shadow, fold, tape]) {
+    await enter(page, game, 4);
+    await expect(page.locator(".puzzle-progress")).toHaveText("3/10 màn đã hoàn thành");
+    const levels = page.getByRole("navigation", { name: "Chọn màn" });
+    await expect(levels.getByRole("button")).toHaveCount(10);
+    await expect(levels.getByRole("button", { name: /Màn 5:/ })).toBeDisabled();
+    await expect(levels.getByRole("button", { name: /Màn 10:/ })).toBeDisabled();
+    await expect(levels.getByRole("button", { name: /Màn 4:/ })).toHaveAttribute("aria-current", "step");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await levels.getByRole("button", { name: /Màn 1:/ }).click();
+    await expect(board(page, game, 1).getByRole("heading", { name: game, level: 1 })).toBeVisible();
     await page.locator(".puzzle-back").click();
   }
 });

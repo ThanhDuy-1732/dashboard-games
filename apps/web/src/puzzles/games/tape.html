@@ -159,6 +159,18 @@
     }
     .tile[data-goal="switch"][data-open="true"] .marker { background: #ffe2ab55; }
     .tile[data-switch="player"] .marker { border-color: var(--green); }
+    .tile[data-goal="stop"] .marker {
+      display: grid;
+      place-items: center;
+      width: 62%;
+      aspect-ratio: 1;
+      border: 2px dashed var(--pink);
+      border-radius: 3px;
+      color: var(--pink);
+      font-weight: 800;
+    }
+    .tile[data-goal="stop"] .marker::before { content: "■"; font-size: .7rem; }
+    .legend .legend-stop { background: transparent; border: 1px dashed var(--pink); }
     .tile[data-switch="player"][data-open="true"] .marker { background: #6ef2c357; }
     .tile[data-switch-number] .marker {
       display: grid;
@@ -310,6 +322,8 @@
       padding: 0;
     }
     .dpad button:hover:not(:disabled) { background: #624f77 }
+    .dpad button[data-dir="wait"] { grid-column: 3; grid-row: 1; font-size: .66rem; }
+    .dpad button[hidden] { display: none }
     .dpad button[data-dir="up"] { grid-column: 2; grid-row: 1 }
     .dpad button[data-dir="left"] { grid-column: 1; grid-row: 2 }
     .dpad button[data-dir="down"] { grid-column: 2; grid-row: 2 }
@@ -383,6 +397,7 @@
             <span class="legend"><i class="legend-echo"></i>Bản ghi</span>
             <span class="legend"><i class="legend-switch"></i><span id="switch-legend">Công tắc</span></span>
             <span class="legend" id="player-switch-legend" hidden><i class="legend-player-switch"></i>2 Bạn giữ</span>
+            <span class="legend" id="stop-legend" hidden><i class="legend-stop"></i>Điểm dừng ghi</span>
             <span class="legend"><i class="tape-icon"></i>Cuộn băng</span>
           </div>
         </div>
@@ -399,6 +414,7 @@
         </section>
         <div class="controls">
           <div class="dpad" role="group" aria-label="Điều khiển di chuyển">
+            <button type="button" data-dir="wait" aria-label="Đợi một bước" hidden>Đợi</button>
             <button type="button" data-dir="up" aria-label="Đi lên">↑</button>
             <button type="button" data-dir="left" aria-label="Đi trái">←</button>
             <button type="button" data-dir="down" aria-label="Đi xuống">↓</button>
@@ -418,6 +434,13 @@
       ["########", "#...#..#", "#S..D.T#", "#.P.#..#", "########"],
       ["########", "#S#.#.T#", "#..PD..#", "#...#..#", "########"],
       ["########", "#...#..#", "#S.AD.T#", "#.#P#..#", "########"],
+      ["########", "#S..#..#", "##.##..#", "#P..D.T#", "#...#..#", "########"],
+      ["########", "#S..#T.#", "#.#.#..#", "#.#AD..#", "#P..#..#", "########"],
+      ["########", "#S..#..#", "#.#AD.T#", "#...#..#", "#P..#..#", "########"],
+      ["########", "#R..#..#", "#S.PD.T#", "#...#..#", "########"],
+      ["########", "#R.P#..#", "#.#.D.T#", "#S..#..#", "########"],
+      ["########", "#R.P#T.#", "#.#AD..#", "#S..#..#", "########"],
+      ["########", "#R..#T.#", "#.#.#..#", "#..AD..#", "#SP.#..#", "########"],
     ];
     const layout = rooms[level - 1] ?? rooms[0];
     const width = layout[0].length;
@@ -426,6 +449,9 @@
     const start = map.indexOf("S");
     const plate = map.indexOf("P");
     const playerPlate = map.indexOf("A");
+    const stop = map.indexOf("R");
+    const timed = stop >= 0;
+    const recordLimit = timed ? (level === 10 ? 12 : 10) : Infinity;
     const door = map.indexOf("D");
     const cassette = map.indexOf("T");
     const walls = new Set(Array.from(map, (tile, index) => tile === "#" ? index : -1).filter((index) => index >= 0));
@@ -446,6 +472,12 @@
     const directions = { up: -width, left: -1, down: width, right: 1 };
     const keyDirections = { ArrowUp: "up", ArrowLeft: "left", ArrowDown: "down", ArrowRight: "right" };
     const directionButtons = [...document.querySelectorAll(".dpad button")];
+    const wait = document.querySelector('[data-dir="wait"]');
+    wait.hidden = !timed;
+    document.querySelector("#stop-legend").hidden = !timed;
+    if (timed) {
+      document.querySelector(".game-head p").textContent = "Đi qua nút vàng, kết thúc bản ghi tại ô tím rồi canh đúng bước để vượt cửa.";
+    }
     let position = start;
     let recording = [start];
     let playback = null;
@@ -466,6 +498,7 @@
           tile.dataset.goal = "switch";
           tile.dataset.switch = index === playerPlate ? "player" : "echo";
         }
+        if (index === stop) tile.dataset.goal = "stop";
         if (index === cassette) tile.dataset.goal = "tape";
         tile.innerHTML = '<span class="marker" aria-hidden="true"></span>' +
           '<span class="token echo" aria-hidden="true"></span><span class="token player" aria-hidden="true"></span>';
@@ -499,16 +532,22 @@
       return echo === plate && (playerPlate < 0 || position === playerPlate);
     }
 
-    function move(destination) {
+    function move(destination, waiting = false) {
       if (won) return;
-      if (!adjacent(position, destination) || walls.has(destination)) {
+      if (!playback && recording.length - 1 >= recordLimit) {
+        notice = "Đã hết bước ghi. Chơi lại để tìm đường ngắn hơn.";
+        render();
+        return;
+      }
+      if (waiting && (!timed || !playback)) return;
+      if (!waiting && (!adjacent(position, destination) || walls.has(destination))) {
         notice = "Chọn một ô trống ngay cạnh bạn.";
         render();
         return;
       }
       const nextFrame = upcomingFrame();
       if (destination === door && !canEnterDoor(playback?.[nextFrame])) {
-        notice = playerPlate < 0
+        notice = timed ? "Cửa chỉ mở tại bước kế tiếp khi bản ghi tới ô vàng." : playerPlate < 0
           ? "Cửa đang khóa. Để bản ghi dừng trên công tắc."
           : "Để mở cửa, bản ghi giữ ô 1 và bạn giữ ô 2.";
         render();
@@ -526,8 +565,8 @@
     function render() {
       const echo = playback?.[frame];
       const entryOpen = canEnterDoor(playback?.[upcomingFrame()]);
-      const doorOpen = canEnterDoor(echo) || (playerPlate < 0 && position === plate);
-      const doorLabel = doorOpen ? "Cửa mở" : entryOpen ? "Cửa mở ở bước tới" : "Cửa đóng";
+      const doorOpen = canEnterDoor(echo) || (!timed && playerPlate < 0 && position === plate);
+      const doorLabel = timed && doorOpen && !entryOpen ? "Cửa đóng ở bước tới" : doorOpen ? "Cửa mở" : entryOpen ? "Cửa mở ở bước tới" : "Cửa đóng";
       const path = playback ?? recording;
       const recorded = path.length - 1;
       const trackOffset = Math.max(0, (playback ? frame : recorded) - frames.length);
@@ -541,13 +580,14 @@
         tile.dataset.path = path.includes(index) && index !== position && index !== echo;
         const description = ["Ô " + (Math.floor(index / width) + 1) + ", " + (index % width + 1)];
         if (index === door) {
-          tile.dataset.open = doorOpen;
+          tile.dataset.open = timed && !entryOpen ? false : doorOpen;
           description.push(doorLabel);
         }
         if (index === plate || index === playerPlate) {
           tile.dataset.open = index === position || index === echo;
           description.push(playerPlate < 0 ? "công tắc" : index === playerPlate ? "công tắc 2 cho bạn" : "công tắc 1 cho bản ghi");
         }
+        if (index === stop) description.push("điểm dừng ghi");
         if (index === cassette) {
           tile.dataset.collected = won;
           description.push(won ? "đã lấy băng" : "cuộn băng");
@@ -563,23 +603,37 @@
       signal.dataset.stage = won ? "won" : playback ? "replay" : "record";
       signal.textContent = won ? "Đã lấy băng" : playback ? "Đang phát" : "Đang ghi";
       timelineLabel.textContent = playback ? "Đang phát bản ghi" : "Đường đã ghi";
-      counter.textContent = playback ? frame + "/" + recorded + " bước" : recorded + " bước";
+      counter.textContent = playback ? frame + "/" + recorded + " bước" : timed
+        ? recorded + "/" + recordLimit + " bước"
+        : recorded + " bước";
       frames.forEach((element, index) => {
         const moveNumber = trackOffset + index + 1;
         element.dataset.recorded = moveNumber <= recorded;
         element.dataset.past = Boolean(playback && moveNumber < frame);
         element.dataset.current = Boolean(playback && moveNumber === frame);
       });
-      rewind.disabled = Boolean(playback || position !== plate);
-      directionButtons.forEach((button) => { button.disabled = won; });
+      rewind.disabled = !canRewind();
+      directionButtons.forEach((button) => {
+        button.disabled = won || (button === wait && !playback);
+      });
       if (won) {
         step.textContent = "Lấy được cuộn băng!";
         hint.textContent = "Bản ghi giữ cửa cho bạn. Căn phòng đã hoàn thành.";
       } else if (playback) {
         step.textContent = "Băng đang phát lại";
         hint.textContent = notice || (entryOpen ? "Bước vào cửa để lấy cuộn băng."
+          : timed ? (frame === recorded && position % width < door % width
+            ? "Bản ghi đã hết. Chơi lại nếu bạn chưa vượt cửa."
+            : "Canh nút vàng được nhấn ở bước tới." + (playerPlate >= 0 ? " Đứng trên ô 2 cạnh cửa." : "") + " Có thể bấm Đợi để bản ghi tiến một bước.")
           : playerPlate >= 0 ? "Tiến đến ô 2. Khi bản ghi tới ô 1, hai công tắc sẽ mở cửa."
           : "Bản ghi tiến một bước khi bạn đi. Tiến về cửa để đón nó.");
+      } else if (timed) {
+        step.textContent = canRewind() ? "Tua lại tại đây" : "Ghi đường qua nút vàng";
+        hint.textContent = notice || (canRewind()
+          ? "Bản ghi sẽ đi qua nút vàng đúng nhịp. Tua lại để thực hiện hành trình của bạn."
+          : recording.includes(plate)
+            ? "Đã ghi nút vàng. Đi đến ô tím để kết thúc bản ghi."
+            : "Đi qua nút vàng, rồi đến ô tím. Bạn có tối đa " + recordLimit + " bước.");
       } else if (position === plate) {
         step.textContent = "Tua lại tại đây";
         hint.textContent = notice || (playerPlate >= 0
@@ -593,14 +647,18 @@
       }
     }
 
+    function canRewind() {
+      return !playback && (timed ? position === stop && recording.includes(plate) : position === plate);
+    }
+
     rewind.addEventListener("click", () => {
-      if (position !== plate || playback) return;
+      if (!canRewind()) return;
       playback = [...recording];
       frame = 0;
       position = start;
       notice = "";
       render();
-      directionButtons[3].focus({ preventScroll: true });
+      document.querySelector('[data-dir="right"]').focus({ preventScroll: true });
     });
     reset.addEventListener("click", () => {
       if (won) parent.postMessage({ type: "nha-choi-retry" }, "*");
@@ -613,9 +671,14 @@
       render();
     });
     directionButtons.forEach((button) => {
-      button.addEventListener("click", () => move(position + directions[button.dataset.dir]));
+      button.addEventListener("click", () => move(button === wait ? position : position + directions[button.dataset.dir], button === wait));
     });
     window.addEventListener("keydown", (event) => {
+      if (timed && playback && event.key === "." && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        move(position, true);
+        return;
+      }
       const direction = keyDirections[event.key];
       if (direction === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
