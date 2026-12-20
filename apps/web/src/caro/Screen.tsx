@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   CARO_DIFFICULTIES,
@@ -10,6 +10,7 @@ import {
 import type { CaroDifficulty, CaroMark } from "@nha-choi/game-core";
 import { Dialog } from "../components/Dialog.js";
 import { Icon } from "../components/Icon.js";
+import { trackEvent, trackPageView, useGameEnd } from "../lib/analytics.js";
 import { isNative } from "../platform.js";
 import { CaroBoard, caroCoordinate } from "./Board.js";
 import {
@@ -89,6 +90,26 @@ export function CaroScreen({
     return () => onInGame(false);
   }, [inGame, onInGame]);
 
+  const inRoom = Boolean(room);
+  useEffect(() => {
+    trackPageView(inRoom ? "/caro/room" : "/caro");
+  }, [inRoom]);
+
+  // 0 while waiting for the second player; null before the room is known.
+  const round = room ? (room.players.length === 2 ? room.round : 0) : null;
+  const seenRound = useRef<number | null>(null);
+  useEffect(() => {
+    const seen = seenRound.current;
+    seenRound.current = round;
+    if (!entry || round === null) return;
+    // Only a fresh entry has a name; a resumed seat is neither a join nor a start.
+    const fresh = seen === null && Boolean(entry.name);
+    if (fresh)
+      trackEvent(entry.code ? "room_join" : "room_create", { game: "caro" });
+    if (round > (seen ?? (fresh ? 0 : round)))
+      trackEvent("game_start", { game: "caro", mode: "friend" });
+  }, [entry, round]);
+
   function persist(save: CaroSave) {
     try {
       writeCaroSave(save);
@@ -130,6 +151,10 @@ export function CaroScreen({
 
   function start(mode: CaroLocalMode, firstMark: CaroMark = "X") {
     const save = { mode, firstMark, game: createCaro() };
+    trackEvent("game_start", {
+      game: "caro",
+      mode: mode === "local" ? "friend" : "bot",
+    });
     setLocal(save);
     setBoardKey((key) => key + 1);
     setSelected(null);
@@ -187,6 +212,19 @@ export function CaroScreen({
   const game =
     local?.game ?? (room?.players.length === 2 ? room.game : undefined);
   const ownMark = online.seat?.mark;
+  useGameEnd(
+    "caro",
+    game && (local ? `local-${boardKey}` : `online-${room?.round}`),
+    !game?.result
+      ? null
+      : !game.result.winner
+        ? "draw"
+        : local?.mode === "local"
+          ? "local_win" // Two people share this device, so there is no "you".
+          : game.result.winner === (local ? local.firstMark : ownMark)
+            ? "win"
+            : "lose",
+  );
   const allConnected = Boolean(
     online.connected &&
       room?.players.length === 2 &&

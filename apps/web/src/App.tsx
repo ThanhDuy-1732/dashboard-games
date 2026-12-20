@@ -16,6 +16,7 @@ import {
   attachAndroidBack,
 } from "./platform-lifecycle.js";
 import { getPlatform } from "./platform.js";
+import { trackEvent, trackPageView, useGameEnd } from "./lib/analytics.js";
 import { PwaStatus } from "./components/PwaStatus.js";
 import { CaroRules, CaroScreen, caroInviteCode } from "./caro/Screen.js";
 import { readCaroSave } from "./caro/save.js";
@@ -63,6 +64,42 @@ export function App() {
     setLobby(null);
     if (online) return online.subscribeLobby(setLobby);
   }, [online]);
+  const inLobby = Boolean(online && lobby && !lobby.started && !lobby.closed);
+  const screenPath =
+    page === "home"
+      ? "/"
+      : page === "setup"
+        ? "/monopoly"
+        : page === "game"
+          ? online && !lobby
+            ? null
+            : inLobby
+              ? "/monopoly/room"
+              : "/monopoly/play"
+          : page === "caro"
+            ? null // CaroScreen reports its own menu and room.
+            : `/${page}`;
+  useEffect(() => {
+    if (screenPath) trackPageView(screenPath);
+  }, [screenPath]);
+  const wasInLobby = useRef(false);
+  useEffect(() => {
+    if (wasInLobby.current && online && lobby?.started)
+      trackEvent("game_start", { game: "monopoly", mode: "friend" });
+    wasInLobby.current = inLobby;
+  }, [online, lobby?.started, inLobby]);
+  const view = update?.view;
+  useGameEnd(
+    "monopoly",
+    view?.gameId,
+    view && (view.phase === "finished" || (online && lobby?.closed))
+      ? !view.winner
+        ? "interrupted"
+        : view.winner === view.viewerId
+          ? "win"
+          : "lose"
+      : null,
+  );
   async function joinOnline(input?: {
     name: string;
     token: Token;
@@ -88,6 +125,10 @@ export function App() {
         : resumeOnlineRoom(controller.signal));
       setSession(created);
       setPage("game");
+      if (input)
+        trackEvent(input.code ? "room_join" : "room_create", {
+          game: "monopoly",
+        });
     } catch (reason) {
       if (!controller.signal.aborted)
         setError(
@@ -214,6 +255,7 @@ export function App() {
       await persistence.write(created, replace);
       created.resume();
       setSession(created);
+      if (!saved) trackEvent("game_start", { game: "monopoly", mode: "bot" });
       setNewGame(null);
       setPage("game");
       setError("");
