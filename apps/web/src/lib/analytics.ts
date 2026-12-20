@@ -19,6 +19,12 @@ export function initGA() {
     // eslint-disable-next-line prefer-rest-params
     dataLayer.push(arguments);
   };
+  // Must come before "js": the Google tag configures itself on "js" and ignores
+  // our later config, so it would send its own page_view with the raw URL (room code).
+  window.gtag("set", {
+    send_page_view: false,
+    page_location: location.origin + location.pathname,
+  });
   window.gtag("js", new Date());
   window.gtag("config", id, { send_page_view: false });
   const script = document.createElement("script");
