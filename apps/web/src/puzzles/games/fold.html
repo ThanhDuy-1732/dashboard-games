@@ -191,9 +191,11 @@
       <footer class="controls">
         <div class="progress-row">
           <span id="progress">Đã gấp 0/4 mép</span>
+          <span id="attempt-stars">Sao lượt này: 3/3</span>
           <div class="progress-track" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         </div>
         <div id="current-pattern" class="layer-pattern" role="img" hidden></div>
+        <p class="sample-note">Gợi ý hoặc hoàn tác sẽ giảm 1 sao, tối thiểu 1 sao.</p>
         <div class="actions">
           <button type="button" id="undo" disabled>Hoàn tác</button>
           <button type="button" id="reset" disabled>Gấp lại</button>
@@ -564,12 +566,15 @@
     preview.restore();
   }
 
+  let stars = 3;
+
   function hasWon() {
     return folds.length === solution.length && folds.every((edge, index) => edge === solution[index]);
   }
 
   function sync(message, suggested) {
     const won = hasWon();
+    document.getElementById("attempt-stars").textContent = "Sao lượt này: " + stars + "/3";
     const mismatch = folds.some((edge, index) => edge !== solution[index]);
     const showMismatch = mismatch && (level < 6 || folds.length === solution.length);
     triggers.forEach(button => {
@@ -603,7 +608,7 @@
       folds.push(edge);
       render();
       sync();
-      if (hasWon()) window.parent.postMessage({type: 'nha-choi-win', game: 'fold'}, '*');
+      if (hasWon()) window.parent.postMessage({type: 'nha-choi-win', game: 'fold', stars}, '*');
       if (preserveFocus) (triggers.find(button => !button.hidden) || undo).focus();
     };
 
@@ -625,6 +630,7 @@
 
   for (const button of triggers) button.addEventListener('click', event => fold(button.dataset.edge, event.detail === 0));
   undo.addEventListener('click', event => {
+    stars = Math.max(1, stars - 1);
     if (hasWon()) window.parent.postMessage({type: 'nha-choi-retry'}, '*');
     const edge = folds.pop();
     render();
@@ -632,6 +638,7 @@
     if (event.detail === 0 && undo.disabled) triggers.find(button => button.dataset.edge === edge).focus();
   });
   reset.addEventListener('click', event => {
+    stars = 3;
     if (hasWon()) window.parent.postMessage({type: 'nha-choi-retry'}, '*');
     cancelAnimationFrame(animation);
     folds.length = 0;
@@ -640,6 +647,7 @@
     if (event.detail === 0) triggers[0].focus();
   });
   hint.addEventListener('click', () => {
+    stars = Math.max(1, stars - 1);
     const firstWrong = folds.findIndex((edge, index) => edge !== solution[index]);
     if (firstWrong !== -1) {
       const moves = folds.length - firstWrong;

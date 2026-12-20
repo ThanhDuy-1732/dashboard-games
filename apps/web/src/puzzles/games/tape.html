@@ -409,6 +409,8 @@
           <p id="hint">Chạm ô kề bên hoặc dùng phím mũi tên. Ô viền vàng là công tắc.</p>
         </section>
         <section class="timeline" aria-label="Dòng thời gian">
+          <p id="attempt-stars" style="margin:0 0 4px; font-size:.85rem; font-weight:600">Sao lượt này: 3/3</p>
+          <p style="margin:0 0 8px; font-size:.75rem">Mỗi bước bị chặn sẽ giảm 1 sao, tối thiểu 1 sao.</p>
           <div class="timeline-head"><span id="timeline-label">Đường đã ghi</span><output id="counter">0 bước</output></div>
           <div class="tape-track" id="timeline" aria-hidden="true"></div>
         </section>
@@ -532,21 +534,26 @@
       return echo === plate && (playerPlate < 0 || position === playerPlate);
     }
 
+    let stars = 3;
+
     function move(destination, waiting = false) {
       if (won) return;
       if (!playback && recording.length - 1 >= recordLimit) {
+        stars = Math.max(1, stars - 1);
         notice = "Đã hết bước ghi. Chơi lại để tìm đường ngắn hơn.";
         render();
         return;
       }
       if (waiting && (!timed || !playback)) return;
       if (!waiting && (!adjacent(position, destination) || walls.has(destination))) {
+        stars = Math.max(1, stars - 1);
         notice = "Chọn một ô trống ngay cạnh bạn.";
         render();
         return;
       }
       const nextFrame = upcomingFrame();
       if (destination === door && !canEnterDoor(playback?.[nextFrame])) {
+        stars = Math.max(1, stars - 1);
         notice = timed ? "Cửa chỉ mở tại bước kế tiếp khi bản ghi tới ô vàng." : playerPlate < 0
           ? "Cửa đang khóa. Để bản ghi dừng trên công tắc."
           : "Để mở cửa, bản ghi giữ ô 1 và bạn giữ ô 2.";
@@ -559,10 +566,11 @@
       else recording.push(position);
       won = position === cassette;
       render();
-      if (won) parent.postMessage({ type: "nha-choi-win", game: "tape" }, "*");
+      if (won) parent.postMessage({ type: "nha-choi-win", game: "tape", stars }, "*");
     }
 
     function render() {
+      document.getElementById("attempt-stars").textContent = "Sao lượt này: " + stars + "/3";
       const echo = playback?.[frame];
       const entryOpen = canEnterDoor(playback?.[upcomingFrame()]);
       const doorOpen = canEnterDoor(echo) || (!timed && playerPlate < 0 && position === plate);
@@ -661,6 +669,7 @@
       document.querySelector('[data-dir="right"]').focus({ preventScroll: true });
     });
     reset.addEventListener("click", () => {
+      stars = 3;
       if (won) parent.postMessage({ type: "nha-choi-retry" }, "*");
       position = start;
       recording = [start];

@@ -365,6 +365,8 @@
       <div class="workbench__entry">
         <h2 id="bench-title">Bàn xếp</h2>
         <p class="instructions" id="instructions">Chọn tầng rồi chạm vào một ô để đặt hoặc nhấc khối.</p>
+        <p class="instructions" id="attempt-stars"></p>
+        <p class="instructions">Gợi ý, nhấc khối hoặc đặt bóng thừa sẽ giảm 1 sao, tối thiểu 1 sao.</p>
         <div class="controls" role="group" aria-label="Chọn tầng">
           <button class="layer" type="button" data-layer="0" aria-pressed="true">Tầng 1</button>
           <button class="layer" type="button" data-layer="1" aria-pressed="false">Tầng 2</button>
@@ -455,6 +457,7 @@
     let winning = false;
     let focusIndex = 0;
     let hintKey = null;
+    let stars = 3;
 
     const board = document.getElementById("board");
     const status = document.getElementById("status");
@@ -495,6 +498,7 @@
     }
 
     function render() {
+      document.getElementById("attempt-stars").textContent = "Sao lượt này: " + stars + "/3";
       layerButtons.forEach((button, level) => button.setAttribute("aria-pressed", String(level === activeLayer)));
       document.getElementById("board-label").textContent = "Tầng " + (activeLayer + 1) + " nhìn từ trên";
       document.getElementById("budget").textContent = blocks.size + " / " + budget + " khối";
@@ -531,7 +535,7 @@
       const won = masks.every((face) => face.matches);
       if (won && !winning) {
         announce(winMessage, "win");
-        if (window.parent !== window) window.parent.postMessage({ type: "nha-choi-win", game: "shadow" }, "*");
+        if (window.parent !== window) window.parent.postMessage({ type: "nha-choi-win", game: "shadow", stars }, "*");
       }
       if (!won && winning) window.parent.postMessage({ type: "nha-choi-retry" }, "*");
       winning = won;
@@ -547,6 +551,9 @@
         return;
       }
       if (!placed) blocks.add(position);
+      if (placed || faces.some((face) => [...getShadow(new Set([position]), face.side)].some((index) => !face.target.has(index)))) {
+        stars = Math.max(1, stars - 1);
+      }
       hintKey = null;
       const projections = currentData();
       const progress = projections.map((face) => face.overlap + "/" + face.target.size).join(" và ");
@@ -595,6 +602,7 @@
       const pickToRemove = blocks.size === budget && misplaced !== undefined;
       hintKey = pickToRemove ? misplaced : available;
       if (hintKey === undefined) return;
+      stars = Math.max(1, stars - 1);
       activeLayer = Math.floor(hintKey / (size * size));
       const row = Math.floor(hintKey / size) % size;
       const col = hintKey % size;
@@ -606,6 +614,7 @@
     document.getElementById("reset").addEventListener("click", reset);
 
     function reset() {
+      stars = 3;
       blocks.clear();
       blocks.add(startingBlock);
       activeLayer = 0;
