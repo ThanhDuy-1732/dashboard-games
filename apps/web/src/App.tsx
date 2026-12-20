@@ -16,6 +16,7 @@ import {
   attachAndroidBack,
 } from "./platform-lifecycle.js";
 import { getPlatform } from "./platform.js";
+import { trackEvent, trackPageView, useGameEnd } from "./lib/analytics.js";
 import { PwaStatus } from "./components/PwaStatus.js";
 import { CaroRules, CaroScreen, caroInviteCode } from "./caro/Screen.js";
 import { readCaroSave } from "./caro/save.js";
@@ -70,10 +71,47 @@ export function App() {
   const offline = session && "snapshot" in session ? session : null;
   const persistence = useOfflineSave(offline);
   const [lobby, setLobby] = useState<LobbyView | null>(null);
+  const joiningOnline = useRef<AbortController | null>(null);
   useEffect(() => {
     setLobby(null);
     if (online) return online.subscribeLobby(setLobby);
   }, [online]);
+  const inLobby = Boolean(online && lobby && !lobby.started && !lobby.closed);
+  const screenPath =
+    page === "home"
+      ? "/"
+      : page === "setup"
+        ? "/monopoly"
+        : page === "game"
+          ? online && !lobby
+            ? null
+            : inLobby
+              ? "/monopoly/room"
+              : "/monopoly/play"
+          : page === "caro"
+            ? null // CaroScreen reports its own menu and room.
+            : `/${page}`;
+  useEffect(() => {
+    if (screenPath) trackPageView(screenPath);
+  }, [screenPath]);
+  const wasInLobby = useRef(false);
+  useEffect(() => {
+    if (wasInLobby.current && online && lobby?.started)
+      trackEvent("game_start", { game: "monopoly", mode: "friend" });
+    wasInLobby.current = inLobby;
+  }, [online, lobby?.started, inLobby]);
+  const view = update?.view;
+  useGameEnd(
+    "monopoly",
+    view?.gameId,
+    view && (view.phase === "finished" || (online && lobby?.closed))
+      ? !view.winner
+        ? "interrupted"
+        : view.winner === view.viewerId
+          ? "win"
+          : "lose"
+      : null,
+  );
   async function joinOnline(input?: {
     name: string;
     token: Token;
@@ -82,6 +120,8 @@ export function App() {
   }) {
     if (operation.current) return;
     operation.current = true;
+    const controller = new AbortController();
+    joiningOnline.current = controller;
     setPending(true);
     setError("");
     try {
@@ -90,15 +130,24 @@ export function App() {
           "Bản mobile này chưa cấu hình máy chủ HTTPS. Bạn vẫn có thể chơi với máy khi offline.",
         );
       const created = await (input
-        ? connectOnlineRoom({ serverUrl: ONLINE_URL!, ...input })
-        : resumeOnlineRoom());
+        ? connectOnlineRoom(
+            { serverUrl: ONLINE_URL!, ...input },
+            controller.signal,
+          )
+        : resumeOnlineRoom(controller.signal));
       setSession(created);
       setPage("game");
+      if (input)
+        trackEvent(input.code ? "room_join" : "room_create", {
+          game: "monopoly",
+        });
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : "Không kết nối được phòng.",
-      );
+      if (!controller.signal.aborted)
+        setError(
+          reason instanceof Error ? reason.message : "Không kết nối được phòng.",
+        );
     } finally {
+      joiningOnline.current = null;
       operation.current = false;
       setPending(false);
     }
@@ -157,7 +206,8 @@ export function App() {
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
-    if (operation.current) return;
+    if (joiningOnline.current) joiningOnline.current.abort();
+    else if (operation.current) return;
     if (session) {
       setLeave(next);
       return;
@@ -220,6 +270,7 @@ export function App() {
       if (!saved) trackGame("ty-phu", created.snapshot().gameId, "game_started", "bot");
       created.resume();
       setSession(created);
+      if (!saved) trackEvent("game_start", { game: "monopoly", mode: "bot" });
       setNewGame(null);
       setPage("game");
       setError("");
@@ -577,6 +628,7 @@ export function App() {
             {page === "setup" && (
               <Setup
                 onOnline={(input) => void joinOnline(input)}
+                onCancelOnline={() => joiningOnline.current?.abort()}
                 onResumeOnline={
                   hasOnlineRoom() ? () => void joinOnline() : undefined
                 }
