@@ -52,7 +52,7 @@ const FlightScreen = lazy(async () => ({ default: (await import("./flight/Screen
 const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js")).DinoScreen }));
 const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
 const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
-type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flight" | "flower" | "market" | PuzzleGameId;
+type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flight" | "zephyr" | "flower" | "market" | PuzzleGameId;
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -203,7 +203,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (page !== "dino" && page !== "flight" && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "dino" && page !== "flight" && page !== "zephyr" && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -372,10 +372,10 @@ export function App() {
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
   const puzzle = isPuzzleGame(page) ? page : null;
-  const telemetryScreen = page === "flight" || page === "flower" || page === "market" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
+  const telemetryScreen = page === "flight" || page === "zephyr" || page === "flower" || page === "market" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
   useEffect(() => trackScreen(telemetryScreen), [telemetryScreen]);
   useEffect(startTelemetry, []);
-  const hubStyle = page === "dino" || page === "flight" || page === "market" || puzzle ? { display: "none" } : undefined;
+  const hubStyle = page === "dino" || page === "flight" || page === "zephyr" || page === "market" || puzzle ? { display: "none" } : undefined;
   return (
     <>
       <div className="app-shell" style={hubStyle}>
@@ -473,6 +473,11 @@ export function App() {
               <span>Phiêu Lưu Đảo Đèn<small>Bay khám phá · Offline</small></span>
               <span className="tiny-arrow" aria-hidden="true">↗</span>
             </button>
+            <button onClick={() => navigate("zephyr")} aria-current={page === "zephyr" ? "page" : undefined}>
+              <span className="mini-game" aria-hidden="true">✉</span>
+              <span>Bưu Điện Trên Không<small>Bay khám phá · Offline</small></span>
+              <span className="tiny-arrow" aria-hidden="true">↗</span>
+            </button>
           </div>
           <div className="sidebar-bottom">
             <div className="little-dice">⚄</div>
@@ -532,7 +537,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "flight" || page === "market" || Boolean(puzzle)} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "flight" || page === "zephyr" || page === "market" || Boolean(puzzle)} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -604,6 +609,7 @@ export function App() {
                 onKiln={() => navigate("kiln")}
                 onDino={() => navigate("dino")}
                 onFlight={() => navigate("flight")}
+                onZephyr={() => navigate("zephyr")}
                 onMarket={() => navigate("market")}
                 onPuzzle={navigate}
                 onCaro={() => openCaro()}
@@ -691,10 +697,10 @@ export function App() {
           Luật chơi
         </button>
       </nav>
-      {page === "flight" && (
+      {(page === "flight" || page === "zephyr") && (
         <main id="flight-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Phiêu Lưu Đảo Đèn…</p>}>
-            <FlightScreen onBack={() => navigate("home")} />
+          <Suspense fallback={<p className="empty-message" role="status">Đang mở trò chơi bay…</p>}>
+            <FlightScreen key={page} zephyr={page === "zephyr"} onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}

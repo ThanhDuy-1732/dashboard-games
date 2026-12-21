@@ -99,3 +99,6 @@
 
 .game-art-flight { background: url("/flightgame/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-flight { --hero-tint: #f2e0ce; --hero-medallion: #dfb98d; --hero-ink: #533652; }
+
+.game-art-zephyr { background: url("/zephyr/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-zephyr { --hero-tint: #e1ebe2; --hero-medallion: #a9cbbb; --hero-ink: #24534d; }

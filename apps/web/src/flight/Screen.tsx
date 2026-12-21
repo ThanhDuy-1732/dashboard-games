@@ -4,7 +4,8 @@ import { isNative } from "../platform.js";
 import { Icon } from "../components/Icon.js";
 import "./flight.css";
 
-export function FlightScreen({ onBack }: { onBack: () => void }) {
+export function FlightScreen({ onBack, zephyr = false }: { onBack: () => void; zephyr?: boolean }) {
+  const title = zephyr ? "Bưu Điện Trên Không" : "Phiêu Lưu Đảo Đèn";
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pause = () => frame.current?.contentWindow?.postMessage({ type: "flight-pause" }, location.protocol.startsWith("http") ? location.origin : "*");
@@ -17,12 +18,12 @@ export function FlightScreen({ onBack }: { onBack: () => void }) {
     };
   }, []);
   return (
-    <section className="flight-screen" aria-label="Phiêu Lưu Đảo Đèn">
+    <section className="flight-screen" aria-label={title}>
       <header className="flight-header">
         <button type="button" onClick={onBack}><Icon name="back" /> Nhà Chơi</button>
-        <h1>Phiêu Lưu Đảo Đèn</h1>
+        <h1>{title}</h1>
       </header>
-      <iframe ref={frame} title="Phiêu Lưu Đảo Đèn" src="/flightgame/index.html" allow="autoplay" />
+      <iframe ref={frame} title={title} src={zephyr ? "/zephyr/index.html" : "/flightgame/index.html"} allow="autoplay" />
     </section>
   );
 }

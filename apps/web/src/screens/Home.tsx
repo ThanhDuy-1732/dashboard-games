@@ -13,6 +13,7 @@ export function Home({
   onKiln,
   onDino,
   onFlight,
+  onZephyr,
   onMarket,
   onPuzzle,
   onCaro,
@@ -27,6 +28,7 @@ export function Home({
   onKiln: () => void;
   onDino: () => void;
   onFlight: () => void;
+  onZephyr: () => void;
   onMarket: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
@@ -81,6 +83,7 @@ export function Home({
       play: onMarket,
     },
     { id: "flight", title: "Phiêu Lưu Đảo Đèn", genre: "Bay khám phá", description: "Lái máy bay qua vòng sáng, thu thập đèn và hạ cánh an toàn.", play: onFlight },
+    { id: "zephyr", title: "Bưu Điện Trên Không", genre: "Bay đưa thư", description: "Vượt thung lũng, giông bão và đêm cực quang để giao thư an toàn.", play: onZephyr },
     ...puzzles,
   ] as const;
   const [activeGame, setActiveGame] = useState(0);
@@ -318,6 +321,15 @@ export function Home({
           <p>Bay qua ba hành trình, nhặt đèn và hạ cánh an toàn.</p>
         </div>
         <button className="button secondary" onClick={onFlight}>Chơi Phiêu Lưu Đảo Đèn<Icon name="arrow" /></button>
+      </article>
+      <article className="game-card hero-theme-zephyr">
+        <div className="game-cover puzzle-cover"><GameArt game="zephyr" /></div>
+        <div className="game-description">
+          <div className="tags"><span className="tag green">Bay đưa thư</span><span className="tag">Chơi offline</span></div>
+          <h3>Bưu Điện Trên Không</h3>
+          <p>Bay qua ba vùng trời, vượt bão và hạ cánh chính xác.</p>
+        </div>
+        <button className="button secondary" onClick={onZephyr}>Chơi Bưu Điện Trên Không<Icon name="arrow" /></button>
       </article>
       {puzzles.map(({ id, title, description, play }) => (
         <article className={`game-card hero-theme-${id}`} key={id}>
