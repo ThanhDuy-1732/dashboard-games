@@ -4,8 +4,17 @@ import { isNative } from "../platform.js";
 import { Icon } from "../components/Icon.js";
 import "./flight.css";
 
-export function FlightScreen({ onBack, zephyr = false }: { onBack: () => void; zephyr?: boolean }) {
-  const title = zephyr ? "Bưu Điện Trên Không" : "Phiêu Lưu Đảo Đèn";
+const games = {
+  flight: { title: "Phiêu Lưu Đảo Đèn", path: "flightgame" },
+  zephyr: { title: "Bưu Điện Trên Không", path: "zephyr" },
+  spark: { title: "Võ Đài Bến Đèn", path: "spark" },
+  gloam: { title: "Vịnh Câu Cá", path: "gloam" },
+  wick: { title: "Hành Trình Cứu Sao", path: "wick" },
+};
+export type EmbeddedGame = keyof typeof games;
+
+export function FlightScreen({ onBack, game = "flight" }: { onBack: () => void; game?: EmbeddedGame }) {
+  const { title, path } = games[game];
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const pause = () => frame.current?.contentWindow?.postMessage({ type: "flight-pause" }, location.protocol.startsWith("http") ? location.origin : "*");
@@ -23,7 +32,7 @@ export function FlightScreen({ onBack, zephyr = false }: { onBack: () => void; z
         <button type="button" onClick={onBack}><Icon name="back" /> Nhà Chơi</button>
         <h1>{title}</h1>
       </header>
-      <iframe ref={frame} title={title} src={zephyr ? "/zephyr/index.html" : "/flightgame/index.html"} allow="autoplay" />
+      <iframe ref={frame} title={title} src={`/${path}/index.html`} allow="autoplay" />
     </section>
   );
 }

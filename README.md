@@ -1,5 +1,7 @@
 # Nhà Chơi
 
+**Vịnh Câu Cá**, **Võ Đài Bến Đèn** và **Hành Trình Cứu Sao** bổ sung ba thể loại câu cá, đối kháng và phiêu lưu vũ trụ. Cả ba có điều khiển cảm ứng và chơi offline khi PWA đã tải dữ liệu; tiến độ câu cá và hành trình vũ trụ lưu trên thiết bị.
+
 **Bưu Điện Trên Không (Zephyr Post)** có ba chuyến bay đưa thư qua thung lũng, hẻm núi giông bão và vùng cực quang. Dùng phím mũi tên, Space/Shift tăng tốc, Z/X giảm tốc hoặc cần lái và nút cảm ứng trên điện thoại. Điểm cao, sao và âm thanh lưu riêng trên thiết bị, hỗ trợ offline sau khi PWA tải đủ dữ liệu.
 
 **Phiêu Lưu Đảo Đèn (Lanternwing)** có ba chuyến bay vượt vòng sáng, thu thập đèn và hạ cánh. Chọn trò chơi ở trang Khám phá. Máy tính dùng phím mũi tên, Space để tăng tốc và Z để giảm tốc. Điện thoại dùng cần lái cảm ứng, giữ nút tăng/giảm tốc và có thể xoay ngang. Điểm cao, sao và tùy chọn âm thanh được lưu trên thiết bị. Game chơi offline khi PWA đã tải đủ dữ liệu.

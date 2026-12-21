@@ -14,6 +14,7 @@ export function Home({
   onDino,
   onFlight,
   onZephyr,
+  onRestored,
   onMarket,
   onPuzzle,
   onCaro,
@@ -29,6 +30,7 @@ export function Home({
   onDino: () => void;
   onFlight: () => void;
   onZephyr: () => void;
+  onRestored: (game: "spark" | "gloam" | "wick") => void;
   onMarket: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
@@ -39,6 +41,11 @@ export function Home({
   busy?: boolean;
 }) {
   const puzzles = onPuzzle ? puzzleGameIds.map((id) => ({ id, ...puzzleGames[id], play: () => onPuzzle(id) })) : [];
+  const restored = [
+    { id: "gloam", title: "Vịnh Câu Cá", genre: "Câu cá", description: "Câu cá, bán cá và nâng cấp bộ đồ câu qua từng ngày.", play: () => onRestored("gloam") },
+    { id: "spark", title: "Võ Đài Bến Đèn", genre: "Đối kháng", description: "Đấu máy hoặc so tài cùng bạn với combo và tuyệt chiêu.", play: () => onRestored("spark") },
+    { id: "wick", title: "Hành Trình Cứu Sao", genre: "Khám phá vũ trụ", description: "Du hành, khai quật tàn lửa và hồi sinh ngôi sao đang tắt.", play: () => onRestored("wick") },
+  ] as const;
   const games = [
     {
       id: "ty-phu",
@@ -84,6 +91,7 @@ export function Home({
     },
     { id: "flight", title: "Phiêu Lưu Đảo Đèn", genre: "Bay khám phá", description: "Lái máy bay qua vòng sáng, thu thập đèn và hạ cánh an toàn.", play: onFlight },
     { id: "zephyr", title: "Bưu Điện Trên Không", genre: "Bay đưa thư", description: "Vượt thung lũng, giông bão và đêm cực quang để giao thư an toàn.", play: onZephyr },
+    ...restored,
     ...puzzles,
   ] as const;
   const [activeGame, setActiveGame] = useState(0);
@@ -331,6 +339,16 @@ export function Home({
         </div>
         <button className="button secondary" onClick={onZephyr}>Chơi Bưu Điện Trên Không<Icon name="arrow" /></button>
       </article>
+      {restored.map(({ id, title, genre, description, play }) => (
+        <article className={`game-card hero-theme-${id}`} key={id}>
+          <div className="game-cover puzzle-cover"><GameArt game={id} /></div>
+          <div className="game-description">
+            <div className="tags"><span className="tag green">{genre}</span><span className="tag">Chơi offline</span></div>
+            <h3>{title}</h3><p>{description}</p>
+          </div>
+          <button className="button secondary" onClick={play}>Chơi {title}<Icon name="arrow" /></button>
+        </article>
+      ))}
       {puzzles.map(({ id, title, description, play }) => (
         <article className={`game-card hero-theme-${id}`} key={id}>
           <div className="game-cover puzzle-cover"><GameArt game={id} /></div>

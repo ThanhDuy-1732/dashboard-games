@@ -17,7 +17,7 @@ registerRoute(
     }).catch(() => undefined);
     return latest?.ok ? latest : offlineNavigation(options);
   }, {
-    denylist: [/^\/(?:admin|api)(?:\/|$)/, /^\/socket\.io(?:\/|$)/, /^\/(?:flightgame|zephyr)\//],
+    denylist: [/^\/(?:admin|api)(?:\/|$)/, /^\/socket\.io(?:\/|$)/, /^\/(?:flightgame|zephyr|spark|gloam|wick)\//],
   }),
 );
 addRoute();

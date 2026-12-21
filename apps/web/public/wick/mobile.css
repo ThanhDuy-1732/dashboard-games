@@ -1,0 +1,36 @@
+#menu { overflow: auto; }
+#menu h1 { max-width: 12em; font-size: clamp(40px, 6vw, 80px); }
+@media (pointer: coarse), (max-width: 700px) {
+  :root { --book: 0px; }
+  body[data-mode="flight"] #sky, body[data-mode="flight"] #scene,
+  body[data-mode="ground"] #sky, body[data-mode="ground"] #scene { height: calc(100% - 112px); }
+  #scene { touch-action: none; }
+  #touch-controls .row button { font-size: 12px; min-width: 0; padding: 6px 3px; }
+  #gauges { left: 5px; bottom: 116px; width: min(50vw, 230px); height: auto; aspect-ratio: 720/410; }
+  #place { font-size: 20px; top: 8px; left: 10px; }
+  #place small { margin-top: 2px; font-size: 13px; }
+  #prompt { left: auto; right: 6px; bottom: 119px; max-width: 48%; white-space: normal; font-size: 14px; padding: 7px; }
+  #notice { top: 56px; left: 50%; width: 88%; font-size: 16px; }
+  #logbook { width: calc(100% - 16px); top: 8px; bottom: 118px; left: 8px; right: 8px; z-index: 4; padding: 12px 18px; }
+  #logbook h2 { font-size: 22px; }
+  #logbook .blank, #logbook .gain { font-size: 15px; }
+  #logbook h3 { font-size: 18px; }
+  #card { z-index: 6; left: 50%; top: 45%; max-width: calc(100% - 24px); max-height: 85%; overflow: auto; padding: 10px 16px; }
+  #card h2 { font-size: 26px; }
+  #card p { font-size: 17px; }
+  #card button { font-size: 15px; white-space: normal; }
+  #menu { overflow: auto; justify-content: flex-start; padding: 16px; gap: 9px; }
+  #menu h1 { font-size: clamp(36px, 10vw, 64px); max-width: 100%; }
+  #menu p { font-size: 17px; }
+  #menu dl { font-size: 14px; gap: 5px 8px; }
+  #menu .choices { flex-wrap: wrap; }
+  #menu button { font-size: 17px; min-height: 44px; white-space: normal; }
+  @media (orientation: landscape) and (min-width: 650px) {
+    #touch-controls:not([hidden]) { grid-template-columns: 1.1fr 1fr; }
+    body[data-mode="flight"] #sky, body[data-mode="flight"] #scene,
+    body[data-mode="ground"] #sky, body[data-mode="ground"] #scene { height: calc(100% - 60px); }
+    #gauges { bottom: 64px; width: 185px; }
+    #prompt { bottom: 66px; }
+    #logbook { width: 50%; bottom: 64px; left: auto; }
+  }
+}
