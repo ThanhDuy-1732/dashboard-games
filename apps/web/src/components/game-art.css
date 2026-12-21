@@ -96,3 +96,6 @@
   font-size: clamp(0.8rem, 1.6vw, 0.98rem);
   line-height: 1.45;
 }
+
+.game-art-flight { background: url("/flightgame/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-flight { --hero-tint: #f2e0ce; --hero-medallion: #dfb98d; --hero-ink: #533652; }

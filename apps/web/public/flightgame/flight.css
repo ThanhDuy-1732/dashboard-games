@@ -1,0 +1,61 @@
+:root { color-scheme: dark; font: 16px/1.4 system-ui, sans-serif; color: #fff1d8; background: #10132e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+body { background: radial-gradient(ellipse at 50% 40%, #352951, #10132e 70%); }
+[hidden] { display: none !important; }
+#stage { position: absolute; inset: 0; display: grid; place-items: center; }
+#game { display: block; border-radius: 10px; background: #080a20; touch-action: none; user-select: none; }
+#game:focus-visible, button:focus-visible, #joystick:focus-visible { outline: 3px solid #ffd27a; outline-offset: -3px; }
+#status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#loading { position: absolute; inset: 35% 0 auto; text-align: center; }
+#mobile-menu, #mobile-flight { display: none; }
+button { color: #fff1d8; background: #292747; border: 1px solid #b99c68; border-radius: 12px; font: inherit; font-weight: 700; min-height: 44px; padding: 8px 14px; cursor: pointer; }
+button:active, button.held { background: #e7b76a; color: #16152b; }
+button.primary { background: #ffd27a; color: #27172d; border-color: #ffd27a; }
+@media (pointer: coarse), (max-width: 700px) {
+  #game { border-radius: 0; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  #stage { overflow: hidden; }
+  body:not([data-screen="flight"]) #stage { display: none; }
+  body[data-screen="flight"] #stage { inset: 52px 0 158px; }
+  #mobile-menu { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; padding: 16px; gap: 12px; }
+  .mobile-cover { width: 100%; max-height: 30vh; object-fit: cover; border-radius: 15px; }
+  #mobile-menu h1, #mobile-menu h2, #mobile-menu p { margin: 0; }
+  #mobile-menu h1 { font: 700 clamp(24px, 6vw, 36px)/1.1 Georgia, serif; color: #ffd27a; }
+  .route-list { display: grid; gap: 8px; }
+  .route-list button { text-align: left; display: grid; gap: 3px; }
+  .route-list small { font-weight: 400; color: #fff1d8c9; }
+  .menu-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .menu-actions button { flex: 1; }
+  #mobile-flight { display: contents; }
+  .flight-instruments { position: absolute; top: 0; inset-inline: 0; z-index: 1; display: grid; gap: 2px; text-align: center; background: #10132e; font-size: 12px; padding: 5px 8px; color: #ffe2a4; }
+  #mobile-objective { font-weight: 800; }
+  .flight-controls { position: absolute; bottom: 0; left: 0; right: 0; padding: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .joystick { position: relative; width: 132px; height: 132px; flex: none; border: 2px solid #a98b65; border-radius: 50%; background: #211f3d; touch-action: none; user-select: none; display: grid; place-items: center; }
+  .joystick-arrows { text-align: center; font-size: 23px; line-height: 1.35; color: #ffd27a; }
+  #stick { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border: 2px solid #ffd27a; border-radius: 50%; background: #a8794f; margin: -24px 0 0 -24px; pointer-events: none; }
+  .throttle, .flight-actions { display: grid; gap: 7px; }
+  .throttle button { touch-action: none; user-select: none; padding-inline: 9px; }
+  .flight-actions button { font-size: 12px; padding-inline: 7px; }
+  @media (orientation: landscape) {
+    body[data-screen="flight"] #stage { inset: 40px 125px 0; }
+    .flight-controls { top: 46px; bottom: 0; display: grid; grid-template-columns: 120px 108px; justify-content: space-between; pointer-events: none; align-items: end; padding: 4px; }
+    .joystick { width: 120px; height: 120px; pointer-events: auto; }
+    .joystick-arrows { font-size: 20px; }
+    #stick { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+    .throttle, .flight-actions { pointer-events: auto; }
+    .flight-actions { grid-column: 2; grid-row: 1; align-self: start; }
+    .throttle { grid-row: 2; grid-column: 2; }
+    .joystick { grid-row: 2; grid-column: 1; }
+    #mobile-menu { display: grid; grid-template-columns: minmax(140px, 36%) 1fr; align-content: start; }
+    .mobile-cover { grid-row: span 3; height: 100%; max-height: 170px; }
+    .route-list, .menu-actions { grid-column: 2; }
+  }
+}
+@media (max-width: 355px) { .joystick { width: 112px; height: 112px; } button { font-size: 13px; } }
+
+@media (orientation: portrait) and (max-width: 700px) {
+  body[data-screen="flight"] #stage { inset: 65px 0 158px; }
+  .flight-instruments { font-size: 13px; padding-block: 7px; }
+  .joystick { width: 144px; height: 144px; }
+}
+@media (orientation: portrait) and (max-width: 355px) { .joystick { width: 112px; height: 112px; } }

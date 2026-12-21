@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phiêu Lưu Đảo Đèn</title>
+<link rel="stylesheet" href="./flight.css">
+</head>
+<body data-screen="loading">
+  <div id="stage">
+    <canvas id="game" width="1280" height="800" tabindex="0" role="application" aria-label="Phiêu Lưu Đảo Đèn. Dùng phím mũi tên để lái, Space tăng tốc, Z giảm tốc."></canvas>
+  </div>
+  <section id="mobile-menu" aria-label="Phiêu Lưu Đảo Đèn" hidden></section>
+  <div id="mobile-flight" hidden>
+    <div class="flight-instruments" aria-label="Thông số chuyến bay">
+      <span id="mobile-objective"></span><span id="mobile-stats"></span>
+    </div>
+    <div class="flight-controls">
+      <div id="joystick" tabindex="0" role="group" aria-label="Cần lái: kéo sang trái, phải, lên hoặc xuống" class="joystick">
+        <span aria-hidden="true" class="joystick-arrows">↑<br>←　→<br>↓</span><span id="stick" aria-hidden="true"></span>
+      </div>
+      <div class="throttle">
+        <button type="button" data-hold="boost">Tăng tốc</button>
+        <button type="button" data-hold="brake">Giảm tốc</button>
+      </div>
+      <div class="flight-actions">
+        <button type="button" data-action="pause">Tạm dừng</button>
+        <button type="button" data-action="mute">Âm thanh</button>
+      </div>
+    </div>
+  </div>
+  <p id="loading" role="status">Đang chuẩn bị chuyến bay…</p>
+  <p id="status" role="status" aria-live="polite"></p>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

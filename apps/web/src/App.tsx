@@ -48,10 +48,11 @@ const ERROR_TEXT: Record<string, string> = {
     "Hành động không còn hợp lệ. Hãy kiểm tra tiền, tài sản và lượt hiện tại.",
   PAUSED: "Ván đang tạm dừng. Hãy đợi kết nối hoặc thử mở lại ván đã lưu.",
 };
+const FlightScreen = lazy(async () => ({ default: (await import("./flight/Screen.js")).FlightScreen }));
 const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js")).DinoScreen }));
 const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
 const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
-type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flower" | "market" | PuzzleGameId;
+type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | "flight" | "flower" | "market" | PuzzleGameId;
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -202,7 +203,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (page !== "dino" && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "dino" && page !== "flight" && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -371,10 +372,10 @@ export function App() {
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
   const puzzle = isPuzzleGame(page) ? page : null;
-  const telemetryScreen = page === "flower" || page === "market" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
+  const telemetryScreen = page === "flight" || page === "flower" || page === "market" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
   useEffect(() => trackScreen(telemetryScreen), [telemetryScreen]);
   useEffect(startTelemetry, []);
-  const hubStyle = page === "dino" || page === "market" || puzzle ? { display: "none" } : undefined;
+  const hubStyle = page === "dino" || page === "flight" || page === "market" || puzzle ? { display: "none" } : undefined;
   return (
     <>
       <div className="app-shell" style={hubStyle}>
@@ -467,6 +468,11 @@ export function App() {
               <span>Thằn Lằn Núi Lửa<small>Chạy 3D · Offline</small></span>
               <span className="tiny-arrow" aria-hidden="true">↗</span>
             </button>
+            <button onClick={() => navigate("flight")} aria-current={page === "flight" ? "page" : undefined}>
+              <span className="mini-game" aria-hidden="true">✈</span>
+              <span>Phiêu Lưu Đảo Đèn<small>Bay khám phá · Offline</small></span>
+              <span className="tiny-arrow" aria-hidden="true">↗</span>
+            </button>
           </div>
           <div className="sidebar-bottom">
             <div className="little-dice">⚄</div>
@@ -526,7 +532,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "market" || Boolean(puzzle)} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "flight" || page === "market" || Boolean(puzzle)} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -597,6 +603,7 @@ export function App() {
                 onFlower={() => navigate("flower")}
                 onKiln={() => navigate("kiln")}
                 onDino={() => navigate("dino")}
+                onFlight={() => navigate("flight")}
                 onMarket={() => navigate("market")}
                 onPuzzle={navigate}
                 onCaro={() => openCaro()}
@@ -684,6 +691,13 @@ export function App() {
           Luật chơi
         </button>
       </nav>
+      {page === "flight" && (
+        <main id="flight-main">
+          <Suspense fallback={<p className="empty-message" role="status">Đang mở Phiêu Lưu Đảo Đèn…</p>}>
+            <FlightScreen onBack={() => navigate("home")} />
+          </Suspense>
+        </main>
+      )}
       {page === "dino" && (
         <main id="dino-main">
           <Suspense fallback={<p className="empty-message" role="status">Đang mở Thằn Lằn Núi Lửa…</p>}>

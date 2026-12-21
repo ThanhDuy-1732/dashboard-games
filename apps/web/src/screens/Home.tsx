@@ -12,6 +12,7 @@ export function Home({
   onFlower,
   onKiln,
   onDino,
+  onFlight,
   onMarket,
   onPuzzle,
   onCaro,
@@ -25,6 +26,7 @@ export function Home({
   onFlower: () => void;
   onKiln: () => void;
   onDino: () => void;
+  onFlight: () => void;
   onMarket: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
@@ -78,6 +80,7 @@ export function Home({
       description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
       play: onMarket,
     },
+    { id: "flight", title: "Phiêu Lưu Đảo Đèn", genre: "Bay khám phá", description: "Lái máy bay qua vòng sáng, thu thập đèn và hạ cánh an toàn.", play: onFlight },
     ...puzzles,
   ] as const;
   const [activeGame, setActiveGame] = useState(0);
@@ -306,6 +309,15 @@ export function Home({
           <p>Kéo đổi chỗ, ghép ba hoa cùng màu.<br />Chơi một ván nhanh hoặc khám phá 12 khu vườn.</p>
         </div>
         <button className="button secondary" onClick={onFlower}>Chơi Vườn Hoa<Icon name="arrow" /></button>
+      </article>
+      <article className="game-card hero-theme-flight">
+        <div className="game-cover puzzle-cover"><GameArt game="flight" /></div>
+        <div className="game-description">
+          <div className="tags"><span className="tag green">Bay khám phá</span><span className="tag">Chơi offline</span></div>
+          <h3>Phiêu Lưu Đảo Đèn</h3>
+          <p>Bay qua ba hành trình, nhặt đèn và hạ cánh an toàn.</p>
+        </div>
+        <button className="button secondary" onClick={onFlight}>Chơi Phiêu Lưu Đảo Đèn<Icon name="arrow" /></button>
       </article>
       {puzzles.map(({ id, title, description, play }) => (
         <article className={`game-card hero-theme-${id}`} key={id}>
