@@ -6,3 +6,6 @@
 .flight-screen iframe { width: 100%; flex: 1; min-height: 0; border: 0; display: block; }
 
 @media (pointer: coarse) and (orientation: portrait) { .flight-header button { min-height: 44px; } }
+
+.flight-loading { flex: 1; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; }
+.flight-loading button { background: #ffd27a; color: #191a36; border: 0; border-radius: 9px; padding: 12px 20px; font-weight: 700; }

@@ -126,7 +126,7 @@ test("mobile Wickfall works with the 2D sky fallback and continues a saved voyag
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   try {
     await context.addInitScript(() => {
-      if (!location.pathname.startsWith("/wick/")) return;
+      if (window === window.top) return;
       const getContext = HTMLCanvasElement.prototype.getContext;
       Object.defineProperty(HTMLCanvasElement.prototype, "getContext", { value: function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
         if (type === "webgl2") return null;
@@ -138,6 +138,7 @@ test("mobile Wickfall works with the 2D sky fallback and continues a saved voyag
     const frame = await open(page, titles.wick);
     await frame.getByRole("button", { name: "Khởi hành", exact: true }).tap();
     await expect(frame.locator("body")).toHaveAttribute("data-mode", "flight");
+    expect(await frame.locator("body").evaluate(() => document.createElement("canvas").getContext("webgl2") === null)).toBe(true);
     await frame.getByRole("button", { name: "Quét", exact: true }).tap();
     await frame.getByRole("button", { name: "Nhật ký", exact: true }).tap();
     await expect(frame.getByRole("heading", { name: "Nhật ký tàu Moth" })).toBeVisible();
@@ -153,15 +154,21 @@ test("mobile Wickfall works with the 2D sky fallback and continues a saved voyag
       const { worldById } = await import(modulePath);
       const { wickfall: game } = window as unknown as { wickfall: { arrive: (choice: { world: unknown; slow: boolean }) => void; ground: { expedition: { rover: { x: number } } } } };
       game.arrive({ world: worldById.marrow, slow: true });
-      game.ground.expedition.rover.x = 321;
     });
     await expect(reopened.locator("body")).toHaveAttribute("data-mode", "ground");
-    await reopened.getByRole("button", { name: "Dừng", exact: true }).tap();
+    await reopened.getByRole("button", { name: "Dừng", exact: true }).evaluate(button => {
+      const { wickfall: game } = window as unknown as { wickfall: { ground: { expedition: { rover: { x: number } } } } };
+      game.ground.expedition.rover.x = 321;
+      (button as HTMLButtonElement).click();
+    });
     await home(page);
     const rover = await open(page, titles.wick);
-    await rover.getByRole("button", { name: "Tiếp tục hành trình", exact: true }).tap();
+    // Read the restored coordinate before the next physics frame can move the rover.
+    const x = await rover.getByRole("button", { name: "Tiếp tục hành trình", exact: true }).evaluate(button => {
+      (button as HTMLButtonElement).click();
+      return (window as unknown as { wickfall: { ground: { expedition: { rover: { x: number } } } } }).wickfall.ground.expedition.rover.x;
+    });
     await expect(rover.locator("body")).toHaveAttribute("data-mode", "ground");
-    const x = await rover.locator("body").evaluate(() => (window as unknown as { wickfall: { ground: { expedition: { rover: { x: number } } } } }).wickfall.ground.expedition.rover.x);
     expect(x).toBeCloseTo(321, 0);
   } finally { await context.close(); }
 });
