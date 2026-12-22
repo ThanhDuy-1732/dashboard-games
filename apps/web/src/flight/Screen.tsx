@@ -9,6 +9,7 @@ const games = {
   zephyr: { title: "Bưu Điện Trên Không", path: "zephyr" },
   spark: { title: "Võ Đài Bến Đèn", path: "spark" },
   gloam: { title: "Vịnh Câu Cá", path: "gloam" },
+  glasswing: { title: "Bí Ẩn Nhà Kính", path: "glasswing" },
   wick: { title: "Hành Trình Cứu Sao", path: "wick" },
 };
 export type EmbeddedGame = keyof typeof games;

@@ -109,3 +109,6 @@
 .hero-theme-spark { --hero-tint: #e9dfe9; --hero-medallion: #c7abc8; --hero-ink: #52334d; }
 .hero-theme-gloam { --hero-tint: #dcece8; --hero-medallion: #a4cdc6; --hero-ink: #33534f; }
 .hero-theme-wick { --hero-tint: #e5e0f3; --hero-medallion: #b9b0e2; --hero-ink: #413975; }
+
+.game-art-glasswing { background: url("/glasswing/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-glasswing { --hero-tint: #dcebe3; --hero-medallion: #9fc9ba; --hero-ink: #18534b; }

@@ -30,7 +30,7 @@ export function Home({
   onDino: () => void;
   onFlight: () => void;
   onZephyr: () => void;
-  onRestored: (game: "spark" | "gloam" | "wick") => void;
+  onRestored: (game: "spark" | "gloam" | "wick" | "glasswing") => void;
   onMarket: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
@@ -45,6 +45,7 @@ export function Home({
     { id: "gloam", title: "Vịnh Câu Cá", genre: "Câu cá", description: "Câu cá, bán cá và nâng cấp bộ đồ câu qua từng ngày.", play: () => onRestored("gloam") },
     { id: "spark", title: "Võ Đài Bến Đèn", genre: "Đối kháng", description: "Đấu máy hoặc so tài cùng bạn với combo và tuyệt chiêu.", play: () => onRestored("spark") },
     { id: "wick", title: "Hành Trình Cứu Sao", genre: "Khám phá vũ trụ", description: "Du hành, khai quật tàn lửa và hồi sinh ngôi sao đang tắt.", play: () => onRestored("wick") },
+    { id: "glasswing", title: "Bí Ẩn Nhà Kính", genre: "Giải đố thoát phòng", description: "Khám phá nhà kính lúc nửa đêm, giải ba ổ khóa và thoát ra trước khi trăng lặn.", play: () => onRestored("glasswing") },
   ] as const;
   const games = [
     {

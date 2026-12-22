@@ -55,7 +55,7 @@ const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen
 const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
 type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | EmbeddedGame | "flower" | "market" | PuzzleGameId;
 
-const isEmbeddedGame = (page: string): page is EmbeddedGame => ["flight", "zephyr", "spark", "gloam", "wick"].includes(page);
+const isEmbeddedGame = (page: string): page is EmbeddedGame => ["flight", "zephyr", "spark", "gloam", "wick", "glasswing"].includes(page);
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
