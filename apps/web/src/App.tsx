@@ -29,6 +29,7 @@ import { Game } from "./screens/Game.js";
 import { Results } from "./screens/Results.js";
 import { Icon } from "./components/Icon.js";
 import { Dialog } from "./components/Dialog.js";
+import { GameLoading } from "./components/GameLoading.js";
 import { createOfflineSession } from "./session/offline.js";
 import type { OfflineSession } from "./session/offline.js";
 import { useGameSession } from "./session/useGameSession.js";
@@ -36,7 +37,7 @@ import { useOfflineSave, saveErrorMessage } from "./storage/useOfflineSave.js";
 import { SaveError } from "./storage/save.js";
 import type { SavedGame } from "./storage/save-schema.js";
 import { startTelemetry, trackGame, trackScreen } from "./telemetry.js";
-import { isPuzzleGame, type PuzzleGameId } from "./puzzles/catalog.js";
+import { isPuzzleGame, puzzleGames, type PuzzleGameId } from "./puzzles/catalog.js";
 const ERROR_TEXT: Record<string, string> = {
   STORAGE_UNAVAILABLE:
     "Máy chủ chưa xác nhận lưu được hành động. Hãy đợi đồng bộ lại trước khi tiếp tục.",
@@ -48,7 +49,8 @@ const ERROR_TEXT: Record<string, string> = {
     "Hành động không còn hợp lệ. Hãy kiểm tra tiền, tài sản và lượt hiện tại.",
   PAUSED: "Ván đang tạm dừng. Hãy đợi kết nối hoặc thử mở lại ván đã lưu.",
 };
-import type { EmbeddedGame } from "./flight/Screen.js";
+import { embeddedGames, isEmbeddedGame } from "./flight/catalog.js";
+import type { EmbeddedGame } from "./flight/catalog.js";
 const FlightScreen = lazy(async () => ({ default: (await import("./flight/Screen.js")).FlightScreen }));
 const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js")).DinoScreen }));
 const DeliveryScreen = lazy(async () => ({ default: (await import("./delivery/Screen.js")).DeliveryScreen }));
@@ -57,8 +59,6 @@ const ToheScreen = lazy(async () => ({ default: (await import("./tohe/Screen.js"
 const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
 const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
 type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | EmbeddedGame | "flower" | "market" | "delivery" | "football" | "tohe" | PuzzleGameId;
-
-const isEmbeddedGame = (page: string): page is EmbeddedGame => ["flight", "zephyr", "spark", "gloam", "wick", "glasswing"].includes(page);
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -723,49 +723,49 @@ export function App() {
       </nav>
       {(isEmbeddedGame(page)) && (
         <main id="flight-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở trò chơi bay…</p>}>
+          <Suspense fallback={<GameLoading title={embeddedGames[page].title} />}>
             <FlightScreen key={page} game={page} onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
       {page === "dino" && (
         <main id="dino-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Thằn Lằn Núi Lửa…</p>}>
+          <Suspense fallback={<GameLoading title="Thằn Lằn Núi Lửa" />}>
             <DinoScreen onBack={() => navigate("home")} onInGameChange={setDinoInGame} />
           </Suspense>
         </main>
       )}
       {page === "delivery" && (
         <main id="delivery-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Giao Hàng Phố Đèn…</p>}>
+          <Suspense fallback={<GameLoading title="Giao Hàng Phố Đèn" />}>
             <DeliveryScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
       {page === "football" && (
         <main id="football-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Sân Bóng Đèn Lồng…</p>}>
+          <Suspense fallback={<GameLoading title="Sân Bóng Đèn Lồng" />}>
             <FootballScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
       {page === "tohe" && (
         <main id="tohe-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Võ Đài Tò He…</p>}>
+          <Suspense fallback={<GameLoading title="Võ Đài Tò He" />}>
             <ToheScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
       {page === "market" && (
         <main id="market-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở Chợ Nổi Cuối Ngày…</p>}>
+          <Suspense fallback={<GameLoading title="Chợ Nổi Cuối Ngày" />}>
             <MarketScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
       {puzzle && (
         <main className="puzzle-main">
-          <Suspense fallback={<p className="empty-message" role="status">Đang mở trò chơi…</p>}>
+          <Suspense fallback={<GameLoading title={puzzleGames[puzzle].title} />}>
             <PuzzleScreen key={puzzle} game={puzzle} onBack={() => navigate("home")} />
           </Suspense>
         </main>

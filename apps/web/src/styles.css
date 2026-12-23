@@ -2551,6 +2551,42 @@ dialog .location-figure + .tag + h2 {
 .app-error svg {
   width: 16px;
 }
+.game-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 20px;
+  padding: 24px;
+  background: var(--paper);
+  text-align: center;
+}
+.game-loading[data-inline="true"] {
+  position: absolute;
+  background: #10132e;
+}
+.game-loading p {
+  margin: 0;
+  font: 700 20px/1.3 var(--display-font);
+}
+.game-loading-lantern {
+  width: 80px;
+  height: 112px;
+  transform-origin: top;
+  animation: lantern-swing 1.4s ease-in-out infinite alternate;
+}
+.game-loading-glow {
+  animation: lantern-glow 0.7s ease-in-out infinite alternate;
+}
+@keyframes lantern-swing {
+  from { transform: rotate(-11deg); }
+  to { transform: rotate(11deg); }
+}
+@keyframes lantern-glow {
+  from { opacity: 0.45; }
+}
 .empty-message {
   font-size: 13px;
   color: var(--muted);
