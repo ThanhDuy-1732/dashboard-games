@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMatch, passTarget, shot, stepMatch } from "../src/football/game.js";
+import { createMatch, keeperChance, passTarget, shot, stepMatch, winner } from "../src/football/game.js";
 import { HALF_LENGTH, HALF_WIDTH, RIVALS, STEP } from "../src/football/pitch.js";
 import type { Input, Match } from "../src/football/pitch.js";
 
@@ -145,5 +145,161 @@ describe("chuyền, sút và đèn lồng", () => {
     stepMatch(match, still);
     expect(match.ball.owner).toBeNull();
     expect(match.ball.vx).toBeGreaterThan(15);
+  });
+});
+
+describe("phòng ngự và thủ môn", () => {
+  it("sút càng mạnh thủ môn càng khó cản, đá vàng càng lâu càng yếu", () => {
+    expect(keeperChance(14, 1, null)).toBeCloseTo(0.95);
+    expect(keeperChance(28.8, 1, null)).toBeCloseTo(0.432);
+    expect(keeperChance(28.8, 1, 60)).toBeLessThan(0.2);
+  });
+
+  it("thủ môn phản ứng đúng một lần và cản được phần lớn cú sút nhẹ", () => {
+    let saved = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const match = arena([5]);
+      match.rng = seed;
+      put(match, 5, 19, 0);
+      Object.assign(match.ball, { x: 13, z: 0, vx: 18, lastTouch: 4 });
+      run(match, 1);
+      if (match.score[0] === 0) saved++;
+      expect(match.counts.save).toBeLessThanOrEqual(1);
+    }
+    expect(saved).toBeGreaterThan(45); // 0.95 - 4 * 0.035 rồi nhân 0.75 của đội Dễ
+    expect(saved).toBeLessThan(80);
+  });
+
+  /** Cầu thủ 4 đứng cạnh cầu thủ 9 đang giữ bóng. */
+  function duel(seed: number) {
+    const match = arena([4, 9], 9);
+    match.rng = seed;
+    match.active = 4;
+    put(match, 9, 0, 0); put(match, 4, -1.2, 0);
+    match.held = 1;
+    return match;
+  }
+  it("cướp bóng làm bóng rời chân hoặc người cướp khựng lại 0,6 giây", () => {
+    let won = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      const match = duel(seed);
+      stepMatch(match, { ...still, shoot: true });
+      expect(match.counts.tackle).toBe(1);
+      if (match.ball.owner === null) won++;
+      else expect(match.players[4]!.stun).toBeCloseTo(0.6);
+    }
+    expect(won).toBeGreaterThan(35);
+    expect(won).toBeLessThan(85);
+  });
+  it("người vừa đoạt bóng không bị cướp ngay, đứng xa thì không cướp được", () => {
+    const fresh = duel(1);
+    fresh.held = 0.1;
+    stepMatch(fresh, { ...still, shoot: true });
+    expect(fresh.ball.owner).toBe(9);
+    expect(fresh.players[4]!.stun).toBe(0);
+    const far = duel(1);
+    put(far, 4, -4, 0);
+    stepMatch(far, { ...still, shoot: true });
+    expect(far.counts.tackle).toBe(0);
+  });
+
+  it("đổi người chọn đồng đội gần bóng tiếp theo, không chọn thủ môn", () => {
+    const match = arena([1, 2, 3, 4, 9], 9);
+    match.active = 4;
+    put(match, 9, 0, 0); put(match, 4, -4, 0); put(match, 0, -2, 3); put(match, 2, -6, 0); put(match, 3, -10, 0);
+    tap(match, { pass: true });
+    expect(match.active).toBe(2);
+    tap(match, { pass: true });
+    expect(match.active).toBe(4);
+  });
+
+  it("giữ nút từ lúc phòng ngự, có bóng rồi thả tay thì không sút", () => {
+    const match = arena([4]);
+    match.active = 4;
+    put(match, 4, 0, 0);
+    Object.assign(match.ball, { x: 3, z: 0, vx: -6 });
+    run(match, 1.2, { shoot: true });
+    expect(match.ball.owner).toBe(4);
+    stepMatch(match, still);
+    expect(match.ball.owner).toBe(4);
+    expect(match.counts.kick).toBe(0);
+  });
+
+  it("mất bóng khi đang lấy đà thì huỷ cú sút", () => {
+    const match = arena([4, 9], 4);
+    put(match, 4, 0, 0); put(match, 9, 1.2, 0);
+    run(match, 0.6, { shoot: true });
+    expect(match.charge).toBeGreaterThan(0);
+    for (let step = 0; step < 600 && match.ball.owner === 4; step++) {
+      match.players[9]!.stun = 0;
+      match.orders[9] = { x: 0, z: 0, sprint: false, act: "tackle" };
+      stepMatch(match, { ...still, shoot: true });
+    }
+    expect(match.ball.owner).not.toBe(4);
+    expect(match.charge).toBeNull();
+    stepMatch(match, still);
+    expect(match.counts.kick).toBe(0);
+  });
+
+  it("thủ môn giữ bóng tối đa 3 giây rồi phát lên", () => {
+    const match = arena([0, 1, 2, 3, 4], 0);
+    run(match, 2.9);
+    expect(match.ball.owner).toBe(0);
+    run(match, 0.2);
+    expect(match.counts.kick).toBe(1);
+  });
+});
+
+describe("bàn thắng và hết trận", () => {
+  const shootAt = (match: Match, z: number, y = 0.5) => Object.assign(match.ball, { x: 18, y, z, vx: 25, vy: 0, vz: 0, owner: null, lastTouch: 4 });
+
+  it("bóng qua vạch giữa hai cột, dưới xà thì tính bàn", () => {
+    const inside = arena([]);
+    shootAt(inside, 2.3);
+    run(inside, 0.2);
+    expect(inside.score).toEqual([1, 0]);
+    expect(inside.phase).toBe("goal");
+    const wide = arena([]);
+    shootAt(wide, 3);
+    run(wide, 0.2);
+    expect(wide.score).toEqual([0, 0]);
+    const high = arena([]);
+    shootAt(high, 0, 3);
+    run(high, 0.15);
+    expect(high.score).toEqual([0, 0]);
+    expect(high.ball.vx).toBeLessThan(0);
+  });
+
+  it("sau bàn thắng, đội thủng lưới giao bóng và đèn tắt hết", () => {
+    const match = arena([]);
+    match.lights = [4, 0];
+    shootAt(match, 0);
+    run(match, 0.2);
+    expect(match.lights).toEqual([0, 0]);
+    const clock = match.timeLeft;
+    run(match, 2);
+    expect(match.phase).toBe("kickoff");
+    expect(match.ball.owner).toBe(9);
+    expect(match.timeLeft).toBe(clock);
+  });
+
+  it("hết giờ có tỉ số thì kết thúc, hoà thì đá bàn thắng vàng", () => {
+    const won = arena([]);
+    won.score = [2, 1];
+    won.timeLeft = 0.05;
+    run(won, 0.1);
+    expect(won.phase).toBe("over");
+    expect(winner(won)).toBe(0);
+
+    const level = arena([]);
+    level.timeLeft = 0.05;
+    run(level, 1);
+    expect(level.phase).toBe("play");
+    expect(level.golden).toBeGreaterThan(0.8);
+    expect(winner(level)).toBeNull();
+    Object.assign(level.ball, { x: -18, y: 0.5, z: 0, vx: -25, owner: null });
+    run(level, 0.2);
+    expect(level.phase).toBe("over");
+    expect(winner(level)).toBe(1);
   });
 });

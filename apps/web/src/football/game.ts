@@ -1,5 +1,5 @@
 import {
-  GOAL_HALF, HALF_LENGTH, HALF_WIDTH, MATCH_SECONDS, MAX_LIGHTS, STEP, TIRED, attack, clamp, isKeeper, teamOf,
+  GOAL_HALF, GOAL_HEIGHT, HALF_LENGTH, HALF_WIDTH, MATCH_SECONDS, MAX_LIGHTS, STEP, TIRED, attack, clamp, isKeeper, teamOf,
 } from "./pitch.js";
 import type { Ball, Input, Match, Order, Player, Rival, Team } from "./pitch.js";
 
@@ -14,6 +14,10 @@ const TOUCH = 0.9;
 const CONTROL_SPEED = 17;
 const LIGHT_PASS = 5;
 const LIGHT_SECONDS = 4;
+const TACKLE_RANGE = 1.5;
+const KEEPER_REACH = 1.3;
+const KEEPER_HOLD = 3;
+const HOME_KEEPER = 0.9;
 
 /** Vị trí giao bóng của đội 0; đội 1 đối xứng qua tâm sân. */
 const START = [[-19, 0], [-11, 0], [-5, -6], [-5, 6], [-3.5, 0]] as const;
@@ -66,6 +70,14 @@ export function shot(charge: number, lights: number, stamina: number) {
     speed: (14 + 10 * charge) * (1 + 0.04 * lights),
     spread: 0.14 * (1 - 0.12 * lights) + (stamina < TIRED ? 0.04 : 0),
   };
+}
+
+export function keeperChance(speed: number, factor: number, golden: number | null) {
+  return clamp(0.95 - (speed - 14) * 0.035, 0.25, 0.95) * factor * Math.max(0.4, 1 - (golden ?? 0) * 0.01);
+}
+
+export function winner(match: Match): Team | null {
+  return match.phase === "over" ? (match.score[0] > match.score[1] ? 0 : 1) : null;
 }
 
 /** Đồng đội hợp hướng ngắm nhất; không có hướng thì dùng hướng đang nhìn. */
@@ -143,6 +155,58 @@ function take(match: Match, index: number) {
   match.active = team === 0 ? index : nearest(match, 0);
 }
 
+/** Bóng bật ra khỏi chân người giữ; người chơi được chuyển sang cầu thủ gần nhất. */
+function knockLoose(match: Match, by: number, vx: number, vz: number) {
+  Object.assign(match.ball, { owner: null, lastTouch: by, free: 0, pass: null, vx, vz });
+  match.held = 0;
+  match.charge = null;
+  match.active = nearest(match, 0);
+}
+
+function tackle(match: Match, index: number) {
+  const { ball, players } = match;
+  const { owner } = ball;
+  const player = players[index]!;
+  if (owner === null || teamOf(owner) === teamOf(index) || isKeeper(owner) || player.stun > 0 || match.held < 0.5) return;
+  const rival = players[owner]!;
+  const dx = player.x - rival.x;
+  const dz = player.z - rival.z;
+  const distance = Math.hypot(dx, dz) || 1;
+  if (distance > TACKLE_RANGE) return;
+  match.counts.tackle++;
+  const facing = dx * Math.sin(rival.heading) + dz * Math.cos(rival.heading) > 0.5 * distance;
+  const chance = 0.55 + (facing ? 0.15 : 0) - (player.stamina < TIRED ? 0.2 : 0);
+  if (random(match) >= chance) { player.stun = 0.6; return; }
+  rival.stun = 0.4;
+  knockLoose(match, owner, dx / distance * 5, dz / distance * 5);
+}
+
+/** Thủ môn phản ứng một lần với mỗi cú sút tới tầm tay. */
+function keep(match: Match, keeper: number) {
+  const { ball, players } = match;
+  const team = teamOf(keeper);
+  const player = players[keeper]!;
+  const speed = Math.hypot(ball.vx, ball.vz);
+  if (ball.owner !== null || ball.judged || speed < 10 || ball.y > GOAL_HEIGHT || teamOf(ball.lastTouch) === team
+    || ball.vx * attack(team) > 0 || Math.hypot(player.x - ball.x, player.z - ball.z) > KEEPER_REACH) return;
+  ball.judged = true;
+  if (random(match) >= keeperChance(speed, team === 0 ? HOME_KEEPER : match.rival.keeper, match.golden)) return;
+  match.counts.save++;
+  if (speed < 20) take(match, keeper);
+  else {
+    knockLoose(match, keeper, -ball.vx * 0.35, (random(match) * 2 - 1) * 7);
+    ball.vy = 2;
+  }
+}
+
+function concede(match: Match, scorer: Team) {
+  match.score[scorer]++;
+  match.lights = [0, 0];
+  match.charge = null;
+  match.phase = match.golden === null ? "goal" : "over";
+  match.phaseTime = 0;
+}
+
 function movePlayer(match: Match, index: number, order: Pick<Order, "x" | "z" | "sprint">) {
   const player = match.players[index]!;
   player.stun = Math.max(0, player.stun - STEP);
@@ -195,7 +259,13 @@ function rollBall(match: Match, ball: Ball) {
     ball.vz *= -BOUNCE;
     match.counts.bounce++;
   }
-  if (Math.abs(ball.x) > HALF_LENGTH) {
+  const side = Math.sign(ball.x);
+  if (match.phase === "goal") {
+    // Bóng nằm lại trong lưới.
+    if (Math.abs(ball.x) > HALF_LENGTH + 1.2) { ball.x = side * (HALF_LENGTH + 1.2); ball.vx = 0; ball.vz = 0; }
+  } else if (Math.abs(ball.x) > HALF_LENGTH) {
+    if (Math.abs(ball.z) < GOAL_HALF && ball.y < GOAL_HEIGHT) { concede(match, side > 0 ? 0 : 1); return; }
+    ball.judged = false;
     ball.x = Math.sign(ball.x) * HALF_LENGTH;
     ball.vx *= -BOUNCE;
     match.counts.bounce++;
@@ -208,11 +278,35 @@ function touchBall(match: Match) {
   let taker = -1;
   let least = TOUCH;
   players.forEach((player: Player, index) => {
-    if (player.stun > 0 || (index === ball.lastTouch && ball.free < 0.3)) return;
+    if (player.stun > 0 || (isKeeper(index) && ball.judged) || (index === ball.lastTouch && ball.free < 0.3)) return;
     const distance = Math.hypot(player.x - ball.x, player.z - ball.z);
     if (distance < least) { least = distance; taker = index; }
   });
   if (taker >= 0) take(match, taker);
+}
+
+/** Việc cầu thủ do máy điều khiển đã quyết định; mỗi quyết định chỉ làm một lần. */
+function act(match: Match, index: number) {
+  const order = match.orders[index]!;
+  const { act: action } = order;
+  order.act = "none";
+  if (action === "tackle") tackle(match, index);
+  else if (match.ball.owner !== index) return;
+  else if (action === "pass") passBall(match, index, passTarget(match, index, order.x, order.z));
+  else if (action === "shoot") shootBall(match, index, 0.5 + random(match) * 0.5, order.z);
+}
+
+function control(match: Match, input: Input, passed: boolean, shootDown: boolean) {
+  const { active, ball } = match;
+  if (ball.owner === active) {
+    if (passed) passBall(match, active, passTarget(match, active, input.x, input.z));
+    else if (shootDown) match.charge = 0;
+    else if (match.charge !== null) {
+      if (input.shoot) match.charge = Math.min(1, match.charge + STEP / CHARGE_SECONDS);
+      else shootBall(match, active, match.charge, clamp(input.z, -1, 1));
+    }
+  } else if (passed) match.active = nearest(match, 0, active);
+  else if (shootDown) tackle(match, active);
 }
 
 /** Tiến trận đấu một bước. `input` null nghĩa là máy đá cả hai đội. */
@@ -227,25 +321,40 @@ export function stepMatch(match: Match, input: Input | null): void {
     if (match.phaseTime < 1) return;
     match.phase = "play";
   }
+  if (match.phase === "goal") {
+    if (match.phaseTime >= 2) kickOff(match, ball.x > 0 ? 1 : 0);
+    else rollBall(match, ball);
+    return;
+  }
 
   match.tick++;
-  match.timeLeft = Math.max(0, match.timeLeft - STEP);
-  match.players.forEach((_, index) => {
-    movePlayer(match, index, input && index === match.active ? input : match.orders[index]!);
-  });
-
-  if (input && ball.owner === match.active) {
-    if (passed) passBall(match, match.active, passTarget(match, match.active, input.x, input.z));
-    else if (shootDown) match.charge = 0;
-    else if (match.charge !== null) {
-      if (input.shoot) match.charge = Math.min(1, match.charge + STEP / CHARGE_SECONDS);
-      else shootBall(match, match.active, match.charge, clamp(input.z, -1, 1));
+  if (match.golden !== null) match.golden += STEP;
+  else {
+    match.timeLeft = Math.max(0, match.timeLeft - STEP);
+    if (match.timeLeft === 0) {
+      if (match.score[0] !== match.score[1]) { match.phase = "over"; return; }
+      match.golden = 0;
     }
   }
 
-  if (ball.owner !== null) holdBall(match, ball.owner);
-  else {
-    rollBall(match, ball);
-    touchBall(match);
+  match.players.forEach((_, index) => {
+    movePlayer(match, index, input && index === match.active ? input : match.orders[index]!);
+  });
+  if (input) control(match, input, passed, shootDown);
+  match.players.forEach((_, index) => {
+    if (!input || index !== match.active) act(match, index);
+  });
+
+  const { owner } = match.ball;
+  if (owner !== null) {
+    holdBall(match, owner);
+    if (isKeeper(owner) && match.held >= KEEPER_HOLD) passBall(match, owner, passTarget(match, owner, attack(teamOf(owner)), 0));
+  } else {
+    rollBall(match, match.ball);
+    // rollBall có thể vừa đổi pha sang bàn thắng.
+    if ((match.phase as Match["phase"]) !== "play") return;
+    keep(match, 0);
+    keep(match, 5);
+    if (match.ball.owner === null) touchBall(match);
   }
 }
