@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App.js";
 import { CaroScreen } from "../src/caro/Screen.js";
@@ -113,8 +113,9 @@ it("ends a resumed Monopoly game without counting it as a new start", async () =
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "Tiếp tục ván" }));
   await screen.findByText("Ván đấu kết thúc");
-  expect(sent(gtag, "game_start")).toEqual([]);
-  expect(sent(gtag, "game_end")).toEqual([
+  // The result is on screen before React runs the effect that sends game_end.
+  await waitFor(() => expect(sent(gtag, "game_end")).toEqual([
     { game: "monopoly", result: "win", duration_sec: expect.any(Number) },
-  ]);
+  ]));
+  expect(sent(gtag, "game_start")).toEqual([]);
 });
