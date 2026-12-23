@@ -9,17 +9,38 @@ async function openGame(page: Page) {
   await page.getByRole("button", { name: "Chơi Thằn Lằn Núi Lửa" }).click();
 }
 
+/** Watches the whole stage, so it can be set up before the run starts. */
 async function keyAtDistance(page: Page, meters: number, code: string) {
-  await score(page).evaluate((meter, input) => {
+  await game(page).evaluate((stage, input) => {
     const press = () => {
-      if (Number.parseInt(meter.textContent ?? "", 10) < input.meters) return;
-      meter.dispatchEvent(new KeyboardEvent("keydown", { code: input.code, bubbles: true }));
+      const meter = stage.querySelector(".dino-score strong");
+      if (!meter || Number.parseInt(meter.textContent ?? "", 10) < input.meters) return;
       watch.disconnect();
+      meter.dispatchEvent(new KeyboardEvent("keydown", { code: input.code, bubbles: true }));
     };
     const watch = new MutationObserver(press);
-    watch.observe(meter, { childList: true, characterData: true, subtree: true });
+    watch.observe(stage, { childList: true, characterData: true, subtree: true });
     press();
   }, { meters, code });
+}
+
+/** Logs every fire and armor state in order: some last under a second, too short to poll for. */
+async function recordPowers(page: Page) {
+  await game(page).evaluate((stage) => {
+    const seen: string[] = [];
+    const last: Record<string, string | null | undefined> = {};
+    const note = (name: string, value: string | null | undefined) => {
+      if (value == null || value === last[name]) return;
+      last[name] = value;
+      seen.push(`${name}:${value}`);
+      stage.setAttribute("data-test-powers", seen.join(" "));
+    };
+    new MutationObserver(() => {
+      const fire = stage.querySelector(".dino-fire-action")?.getAttribute("aria-disabled");
+      note("fire", fire && (fire === "true" ? "empty" : "ready"));
+      note("armor", stage.getAttribute("data-armor"));
+    }).observe(stage, { attributes: true, attributeFilter: ["aria-disabled", "data-armor"], childList: true, subtree: true });
+  });
 }
 
 test("a held jump and a camera switch share one desktop run", async ({ page, browserName }) => {
@@ -118,28 +139,16 @@ test("offline fire needs a pickup and armor absorbs one collision", async ({ pag
   await context.setOffline(true);
   await page.reload();
   await openGame(page);
-  await play(page).click();
-  const fire = page.getByRole("button", { name: "Phun lửa" });
-  await expect(fire).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("f");
-  await page.keyboard.press("v");
-  await expect(game(page)).toHaveAttribute("data-view", "first");
+  // The run does not wait for the test, so every key and check is ready before it starts.
+  await recordPowers(page);
+  await keyAtDistance(page, 1, "KeyF");
+  await keyAtDistance(page, 1, "KeyV");
   await keyAtDistance(page, 18, "KeyF");
   await keyAtDistance(page, 46, "Space");
-  await expect(fire).toHaveAttribute("aria-disabled", "false");
-  await expect(fire).toHaveAttribute("aria-disabled", "true");
-  await expect.poll(async () => Number.parseInt(await score(page).innerText(), 10)).toBeGreaterThan(25);
-  await expect(game(page)).toHaveAttribute("data-armor", "ready");
-  await game(page).evaluate((stage) => {
-    const watch = new MutationObserver(() => {
-      if (stage.getAttribute("data-armor") !== "absorbed") return;
-      stage.setAttribute("data-test-armor-absorbed", "true");
-      watch.disconnect();
-    });
-    watch.observe(stage, { attributes: true, attributeFilter: ["data-armor"] });
-  });
-  await expect(game(page)).toHaveAttribute("data-test-armor-absorbed", "true", { timeout: 12000 });
-  await expect(game(page).getByRole("heading", { name: "Kết thúc lượt" })).toBeVisible();
+  await play(page).click();
+  await expect(game(page)).toHaveAttribute("data-view", "first");
+  await expect(game(page).getByRole("heading", { name: "Kết thúc lượt" })).toBeVisible({ timeout: 20000 });
+  await expect(game(page)).toHaveAttribute("data-test-powers", "fire:empty fire:ready fire:empty armor:ready armor:absorbed");
   await expect(game(page).getByText("98 m", { exact: true })).toHaveCount(2);
 });
 

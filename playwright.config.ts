@@ -4,6 +4,7 @@ const testSalt = "00000000000000000000000000000000";
 export default defineConfig({
   testDir: "./apps/web/e2e",
   fullyParallel: false,
+  // Keep at 1: pwa.spec.ts rebuilds dist, so tests running beside it get a missing or mixed site.
   workers: 1,
   timeout: 30000,
   use: { baseURL: "http://127.0.0.1:5173", trace: "retain-on-failure" },
