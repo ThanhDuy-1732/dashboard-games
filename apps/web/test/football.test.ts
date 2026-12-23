@@ -367,6 +367,21 @@ describe("điều khiển", () => {
     expect(controls.read().pass).toBe(true);
     expect(controls.read().pass).toBe(false);
   });
+  it("nhả rồi bấm lại giữa hai lần đọc vẫn là hai lần bấm", () => {
+    const controls = createControls();
+    controls.press("KeyJ", "pass");
+    expect(controls.read().pass).toBe(true);
+    controls.release("KeyJ");
+    controls.press("KeyJ", "pass");
+    expect([controls.read().pass, controls.read().pass, controls.read().pass]).toEqual([false, true, true]);
+  });
+  it("đang giữ mà bấm thêm bằng nguồn khác thì không bị coi là nhả", () => {
+    const controls = createControls();
+    controls.press("p1", "shoot");
+    controls.read();
+    controls.press("KeyK", "shoot");
+    expect(controls.read().shoot).toBe(true);
+  });
   it("hai nguồn cùng giữ một nút, thả một nguồn thì nút vẫn giữ", () => {
     const controls = createControls();
     controls.press("p1", "shoot");
