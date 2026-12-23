@@ -63,10 +63,20 @@ export const attack = (team: Team) => (team === 0 ? 1 : -1);
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export const RIVALS: readonly Rival[] = [
-  { id: "de", name: "Đội Dễ", color: 0x4a90c2, pace: 0.86, reaction: 0.5, keeper: 0.75, press: 1, line: 0, passing: 0.4 },
-  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: 0.94, reaction: 0.3, keeper: 0.88, press: 1, line: 1, passing: 0.5 },
-  { id: "kho", name: "Đội Khó", color: 0x4a90c2, pace: 1, reaction: 0.18, keeper: 1, press: 2, line: 2, passing: 0.6 },
-  { id: "xom-chai", name: "Xóm Chài", color: 0x2f9c95, pace: 0.9, reaction: 0.4, keeper: 0.85, press: 1, line: -4, passing: 0.3 },
-  { id: "pho-co", name: "Phố Cổ", color: 0xe0b23c, pace: 0.94, reaction: 0.28, keeper: 0.92, press: 1, line: 1, passing: 0.85 },
-  { id: "ben-xe", name: "Bến Xe", color: 0x7a5cc0, pace: 1, reaction: 0.18, keeper: 0.96, press: 3, line: 5, passing: 0.5 },
+  { id: "de", name: "Đội Dễ", color: 0x4a90c2, pace: 0.97, reaction: 0.36, keeper: 0.8, press: 1, line: 0, passing: 0.4 },
+  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: 1, reaction: 0.31, keeper: 0.9, press: 1, line: 1, passing: 0.5 },
+  { id: "kho", name: "Đội Khó", color: 0x4a90c2, pace: 0.98, reaction: 0.29, keeper: 0.98, press: 2, line: 2, passing: 0.6 },
+  { id: "xom-chai", name: "Xóm Chài", color: 0x2f9c95, pace: 0.98, reaction: 0.31, keeper: 0.85, press: 1, line: -3, passing: 0.3 },
+  { id: "pho-co", name: "Phố Cổ", color: 0xe0b23c, pace: 1, reaction: 0.3, keeper: 0.92, press: 1, line: 1, passing: 0.85 },
+  { id: "ben-xe", name: "Bến Xe", color: 0x7a5cc0, pace: 0.98, reaction: 0.3, keeper: 0.95, press: 3, line: 4, passing: 0.5 },
 ];
+export const FRIENDLY = [RIVALS[0]!, RIVALS[1]!, RIVALS[2]!] as const;
+export const CUP = [RIVALS[3]!, RIVALS[4]!, RIVALS[5]!] as const;
+
+/** Số ngẫu nhiên 0..1 theo seed của trận. */
+export function random(match: Match): number {
+  match.rng = (match.rng + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(match.rng ^ (match.rng >>> 15), 1 | match.rng);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}

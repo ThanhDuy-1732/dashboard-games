@@ -1,6 +1,7 @@
 import {
-  GOAL_HALF, GOAL_HEIGHT, HALF_LENGTH, HALF_WIDTH, MATCH_SECONDS, MAX_LIGHTS, STEP, TIRED, attack, clamp, isKeeper, teamOf,
+  GOAL_HALF, GOAL_HEIGHT, HALF_LENGTH, HALF_WIDTH, MATCH_SECONDS, MAX_LIGHTS, RIVALS, STEP, TIRED, attack, clamp, isKeeper, random, teamOf,
 } from "./pitch.js";
+import { decide } from "./ai.js";
 import type { Ball, Input, Match, Order, Player, Rival, Team } from "./pitch.js";
 
 const JOG = 5.5;
@@ -15,23 +16,17 @@ const CONTROL_SPEED = 17;
 const LIGHT_PASS = 5;
 const LIGHT_SECONDS = 4;
 const TACKLE_RANGE = 1.5;
-const KEEPER_REACH = 1.3;
+const KEEPER_REACH = 1.6;
 const KEEPER_HOLD = 3;
 const HOME_KEEPER = 0.9;
+/** Đồng đội của người chơi suy nghĩ như Đội Vừa. */
+const HOME = RIVALS[1]!;
 
 /** Vị trí giao bóng của đội 0; đội 1 đối xứng qua tâm sân. */
 const START = [[-19, 0], [-11, 0], [-5, -6], [-5, 6], [-3.5, 0]] as const;
 const idle = (): Order => ({ x: 0, z: 0, sprint: false, act: "none" });
 const wrap = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const toward = (value: number, goal: number, step: number) => value < goal ? Math.min(goal, value + step) : Math.max(goal, value - step);
-
-/** Số ngẫu nhiên 0..1 theo seed của trận. */
-export function random(match: Match): number {
-  match.rng = (match.rng + 0x6d2b79f5) >>> 0;
-  let t = Math.imul(match.rng ^ (match.rng >>> 15), 1 | match.rng);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
 
 function kickOff(match: Match, team: Team) {
   match.players.forEach((player, index) => {
@@ -116,10 +111,12 @@ export function passBall(match: Match, from: number, to: number) {
   ball.pass = { from, to, ...start };
 }
 
-/** Sút về khung thành; `corner` -1..1 chọn góc. */
+/** Sút về khung thành; `corner` -1..1 chọn góc, không ngắm thì tìm góc xa thủ môn. */
 export function shootBall(match: Match, index: number, charge: number, corner: number) {
   const { ball } = match;
   const team = teamOf(index);
+  const keeper = match.players[team === 0 ? 5 : 0]!;
+  if (Math.abs(corner) < 0.3) corner = keeper.z > 0 ? -1 : 1;
   const { speed, spread } = shot(charge, match.lights[team], match.players[index]!.stamina);
   const angle = Math.atan2(HALF_LENGTH * attack(team) - ball.x, corner * (GOAL_HALF - 0.4) - ball.z) + (random(match) * 2 - 1) * spread;
   match.players[index]!.heading = angle;
@@ -263,6 +260,7 @@ function rollBall(match: Match, ball: Ball) {
   if (match.phase === "goal") {
     // Bóng nằm lại trong lưới.
     if (Math.abs(ball.x) > HALF_LENGTH + 1.2) { ball.x = side * (HALF_LENGTH + 1.2); ball.vx = 0; ball.vz = 0; }
+    if (Math.abs(ball.x) > HALF_LENGTH) ball.z = clamp(ball.z, 0.1 - GOAL_HALF, GOAL_HALF - 0.1);
   } else if (Math.abs(ball.x) > HALF_LENGTH) {
     if (Math.abs(ball.z) < GOAL_HALF && ball.y < GOAL_HEIGHT) { concede(match, side > 0 ? 0 : 1); return; }
     ball.judged = false;
@@ -293,7 +291,7 @@ function act(match: Match, index: number) {
   if (action === "tackle") tackle(match, index);
   else if (match.ball.owner !== index) return;
   else if (action === "pass") passBall(match, index, passTarget(match, index, order.x, order.z));
-  else if (action === "shoot") shootBall(match, index, 0.5 + random(match) * 0.5, order.z);
+  else if (action === "shoot") shootBall(match, index, 0.2 + random(match) * 0.6, order.z);
 }
 
 function control(match: Match, input: Input, passed: boolean, shootDown: boolean) {
@@ -338,6 +336,9 @@ export function stepMatch(match: Match, input: Input | null): void {
   }
 
   match.players.forEach((_, index) => {
+    const mind = teamOf(index) === 0 ? HOME : match.rival;
+    // Lệch nhịp nhau để cả đội không đổi hướng cùng lúc.
+    if ((match.tick + index * 7) % Math.max(1, Math.round(mind.reaction / STEP)) === 0) match.orders[index] = decide(match, index, mind);
     movePlayer(match, index, input && index === match.active ? input : match.orders[index]!);
   });
   if (input) control(match, input, passed, shootDown);

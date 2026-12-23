@@ -303,3 +303,23 @@ describe("bàn thắng và hết trận", () => {
     expect(winner(level)).toBe(1);
   });
 });
+
+describe("đèn lồng trong trận", () => {
+  it("cùng vị trí sút, năm đèn ghi nhiều bàn hơn hẳn không đèn", () => {
+    const goals = (lights: number) => {
+      let total = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        const match = arena([4, 5], 4);
+        match.rng = seed * 7919;
+        match.lights = [lights, 0];
+        put(match, 4, 10, 0); put(match, 5, 18.5, 0);
+        run(match, 0.5, { shoot: true, z: 1 });
+        run(match, 1.2);
+        total += match.score[0];
+      }
+      return total;
+    };
+    const dark = goals(0), lit = goals(5);
+    expect(lit).toBeGreaterThan(dark + 30);
+  });
+});
