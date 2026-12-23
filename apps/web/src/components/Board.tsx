@@ -71,10 +71,17 @@ export function Board({
   useLayoutEffect(() => {
     const root = board.current!;
     const tile = root.querySelector(".board-cell")!;
+    let side = 0;
     const measure = () => {
       const { width, height } = tile.getBoundingClientRect();
-      if (width && height)
-        root.style.setProperty("--tile-side", `${Math.min(width, height)}px`);
+      const next = Math.min(width, height);
+      if (!next || next === side) return;
+      // Đường đi tính bằng pixel của cỡ bàn cũ, nên đổi cỡ thì đưa quân về thẳng ô đích.
+      if (side)
+        for (const pawn of root.querySelectorAll(".board-pawn"))
+          pawn.getAnimations?.().forEach((animation) => animation.cancel());
+      side = next;
+      root.style.setProperty("--tile-side", `${side}px`);
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
