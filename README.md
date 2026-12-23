@@ -24,6 +24,8 @@ Triển khai theo `docs/superpowers/plans/2026-11-17-game-hub-implementation.md`
 
 **Giao Hàng Phố Đèn** là trò lái xe máy 3D giao hàng qua khu phố, có ba ca (Chiều vàng, Giờ tan tầm, Đêm mưa). Mỗi đơn giao xong thắp sáng đèn lồng của một khu nhà. Xe tự chạy; dùng ← → để lái, Space để phanh, ↑ để tăng tốc, hoặc nút cảm ứng trên điện thoại. Âm thanh tổng hợp bằng Web Audio, tắt bằng phím M hoặc nút loa. Kỷ lục lưu trên thiết bị, chơi offline khi PWA đã tải đủ dữ liệu. Luật nằm ở `apps/web/src/delivery/game.ts`.
 
+**Sân Bóng Đèn Lồng** là trò bóng đá đường phố 3D, 5 đấu 5, mỗi trận 3 phút. Mỗi đường chuyền từ 5 m trở lên thắp một đèn lồng (tối đa năm); càng nhiều đèn, cú sút càng nhanh và chính xác, mất bóng thì đèn tắt. Có Giao hữu với ba độ khó và Cúp Phố Đèn ba trận. Bàn phím: WASD hoặc phím mũi tên để chạy, J chuyền hoặc đổi người, giữ K để sút hoặc bấm K để cướp bóng, Shift tăng tốc, M tắt tiếng; điện thoại dùng cần ảo và ba nút. Tiến độ lưu trên thiết bị, chơi offline khi PWA đã tải đủ dữ liệu. Luật nằm ở `apps/web/src/football/game.ts`, máy đá ở `ai.ts`, số cân bằng ở `pitch.ts`.
+
 ## Phát triển
 
 Node 24, npm workspaces. Sau khi checkout: `npm ci`.
