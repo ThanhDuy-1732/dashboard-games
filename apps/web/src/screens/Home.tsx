@@ -16,6 +16,7 @@ export function Home({
   onZephyr,
   onRestored,
   onMarket,
+  onDelivery,
   onPuzzle,
   onCaro,
   onResumeCaro,
@@ -32,6 +33,7 @@ export function Home({
   onZephyr: () => void;
   onRestored: (game: "spark" | "gloam" | "wick" | "glasswing") => void;
   onMarket: () => void;
+  onDelivery: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
@@ -90,6 +92,7 @@ export function Home({
       description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
       play: onMarket,
     },
+    { id: "delivery", title: "Giao Hàng Phố Đèn", genre: "Lái xe 3D", description: "Lái xe máy giao hàng qua khu phố và thắp sáng đèn lồng sau mỗi đơn.", play: onDelivery },
     { id: "flight", title: "Phiêu Lưu Đảo Đèn", genre: "Bay khám phá", description: "Lái máy bay qua vòng sáng, thu thập đèn và hạ cánh an toàn.", play: onFlight },
     { id: "zephyr", title: "Bưu Điện Trên Không", genre: "Bay đưa thư", description: "Vượt thung lũng, giông bão và đêm cực quang để giao thư an toàn.", play: onZephyr },
     ...restored,
