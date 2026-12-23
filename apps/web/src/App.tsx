@@ -1,5 +1,5 @@
 import rulebook from "../../../docs/rules/classic-v1.md?raw";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { LobbyView } from "@nha-choi/protocol";
 import {
   connectOnlineRoom,
@@ -43,7 +43,8 @@ const ERROR_TEXT: Record<string, string> = {
     "Hành động không còn hợp lệ. Hãy kiểm tra tiền, tài sản và lượt hiện tại.",
   PAUSED: "Ván đang tạm dừng. Hãy đợi kết nối hoặc thử mở lại ván đã lưu.",
 };
-type Destination = "home" | "setup" | "caro";
+type Destination = "home" | "setup" | "caro" | "delivery";
+const DeliveryScreen = lazy(async () => ({ default: (await import("./delivery/Screen.js")).DeliveryScreen }));
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -190,7 +191,7 @@ export function App() {
   );
 
   useEffect(() => {
-    document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "delivery") document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -423,6 +424,13 @@ export function App() {
               </span>
               <span className="tiny-arrow">↗</span>
             </button>
+            <button onClick={() => navigate("delivery")} aria-current={page === "delivery" ? "page" : undefined}>
+              <span className="mini-game" aria-hidden="true">🛵</span>
+              <span>
+                Giao Hàng Phố Đèn<small>Lái xe 3D · Offline</small>
+              </span>
+              <span className="tiny-arrow" aria-hidden="true">↗</span>
+            </button>
           </div>
           <div className="sidebar-bottom">
             <div className="little-dice">⚄</div>
@@ -478,7 +486,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || page === "delivery"} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -544,8 +552,14 @@ export function App() {
                 onInGame={setCaroInGame}
               />
             )}
+            {page === "delivery" && (
+              <Suspense fallback={<p role="status">Đang mở Giao Hàng Phố Đèn…</p>}>
+                <DeliveryScreen onBack={() => navigate("home")} />
+              </Suspense>
+            )}
             {page === "home" && (
               <Home
+                onDelivery={() => navigate("delivery")}
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
                 onPlay={() => navigate("setup")}
@@ -600,7 +614,7 @@ export function App() {
           </footer>
         </div>
       </div>
-      <nav className="mobile-nav" aria-label="Điều hướng điện thoại">
+      <nav className="mobile-nav" aria-label="Điều hướng điện thoại" style={page === "delivery" ? { display: "none" } : undefined}>
         <button onClick={() => navigate("home")}>
           <Icon name="grid" />
           Khám phá

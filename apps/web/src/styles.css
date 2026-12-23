@@ -589,6 +589,15 @@ h1 > span {
   --hero-icon-position: right bottom;
   --hero-icon-width: 276%;
 }
+.hero-theme-delivery {
+  --hero-tint: #f8dfbd;
+  --hero-medallion: #eeb46d;
+  --hero-ink: #8a3323;
+}
+.hero-theme-delivery .hero-game-icon {
+  border-radius: 50%;
+  background: url("/delivery/cover.jpg") 38% center / cover no-repeat;
+}
 @media (max-width: 1050px) {
   .hero-choice {
     justify-content: center;

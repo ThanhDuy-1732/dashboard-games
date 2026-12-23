@@ -10,6 +10,7 @@ export function Home({
   onKiln,
   onDino,
   onMarket,
+  onDelivery,
   onCaro,
   onResumeCaro,
   onRules,
@@ -22,6 +23,7 @@ export function Home({
   onKiln?: () => void;
   onDino?: () => void;
   onMarket?: () => void;
+  onDelivery?: () => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
   onRules: () => void;
@@ -71,6 +73,13 @@ export function Home({
       genre: "Giải đố đường ghe",
       description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
       play: onMarket,
+    },
+    {
+      id: "delivery",
+      title: "Giao Hàng Phố Đèn",
+      genre: "Lái xe 3D",
+      description: "Lái xe máy giao hàng qua khu phố và thắp sáng đèn lồng sau mỗi đơn.",
+      play: onDelivery,
     },
   ].filter((game) => game.play !== undefined);
   const [activeGame, setActiveGame] = useState(0);
