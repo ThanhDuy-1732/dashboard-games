@@ -199,10 +199,10 @@
   .football-board { left: var(--edge-l); right: calc(var(--edge-r) + 58px); min-width: 0; padding: 6px 10px 9px; transform: none; }
 }
 @media (max-height: 480px) {
-  .football-board { left: var(--edge-l); transform: none; }
+  .football-board { left: var(--edge-l); width: 256px; transform: none; }
   .football-stick { height: 68%; }
   .football-panel { gap: 8px; width: min(100%, 620px); padding: 14px 20px; }
-  .football-hint { top: var(--edge-t); left: calc(var(--edge-l) + 232px); right: calc(var(--edge-r) + 60px); width: auto; max-width: none; transform: none; }
+  .football-hint { top: var(--edge-t); left: calc(var(--edge-l) + 268px); right: calc(var(--edge-r) + 60px); width: auto; max-width: none; transform: none; }
   .football-levels, .football-cup { grid-template-columns: repeat(3, 1fr); }
   .football-levels label { padding: 6px 10px; }
 }

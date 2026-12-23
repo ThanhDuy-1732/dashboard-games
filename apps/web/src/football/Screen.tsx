@@ -338,7 +338,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
               <path d={muted ? "M15.5 9.5l5 5M20.5 9.5l-5 5" : "M15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.8 7.8 0 0 1 0 11"} />
             </svg>
           </button>
-          {tip && state.phase !== "goal" && <p className="football-hint" role="status">{tip}</p>}
+          {tip && state.phase !== "goal" && <p className="football-hint" data-hud="hint" role="status">{tip}</p>}
           {state.phase === "goal" && <p className="football-shout" role="status">{match.current.ball.x > 0 ? "Vàooo!" : "Thủng lưới"}</p>}
           <div className="football-stick" data-hud="stick" {...stick}><span className="football-base"><i /></span></div>
           <div className="football-buttons">

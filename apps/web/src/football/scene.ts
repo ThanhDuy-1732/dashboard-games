@@ -342,8 +342,8 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
       const { owner, y, vx, vz } = match.ball;
       const holder = owner === null ? undefined : players[owner]!;
       // Vẽ bóng lệch sang chân phải để người giữ bóng không che mất.
-      const x = match.ball.x + (holder ? -Math.cos(holder.heading) * 0.32 : 0);
-      const z = match.ball.z + (holder ? Math.sin(holder.heading) * 0.32 : 0);
+      const x = match.ball.x + (holder ? -Math.cos(holder.heading) * 0.42 : 0);
+      const z = match.ball.z + (holder ? Math.sin(holder.heading) * 0.42 : 0);
       ball.position.set(x, y + 0.24, z);
       const [rollX, rollZ] = holder ? [Math.sin(holder.heading) * holder.speed, Math.cos(holder.heading) * holder.speed] : [vx, vz];
       ball.rotation.z -= rollX * passed * 3;

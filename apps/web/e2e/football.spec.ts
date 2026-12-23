@@ -81,18 +81,19 @@ test("chạm rất nhanh nút Chuyền vẫn chuyền", async ({ browser, baseUR
 for (const [width, height] of [[390, 844], [844, 390]] as const) {
   test(`${width}×${height}: các nút và bảng tỉ số nằm gọn, không đè nhau`, async ({ browser, baseURL }) => {
     await phone(browser, baseURL, width, height, async (page) => {
+      await expect(game(page).locator(".football-hint")).toBeVisible();
       const parts = game(page).locator("[data-hud]");
       const boxes = await parts.evaluateAll((nodes) => nodes.map((node) => {
         const { left, top, right, bottom } = node.getBoundingClientRect();
         return { name: node.getAttribute("data-hud"), left, top, right, bottom };
       }));
-      expect(boxes.map(({ name }) => name).sort()).toEqual(["pass", "pause", "score", "shoot", "sound", "sprint", "stick"]);
+      expect(boxes.map(({ name }) => name).sort()).toEqual(["hint", "pass", "pause", "score", "shoot", "sound", "sprint", "stick"]);
       for (const [index, a] of boxes.entries()) {
         expect(a.left, a.name!).toBeGreaterThanOrEqual(0);
         expect(a.top, a.name!).toBeGreaterThanOrEqual(0);
         expect(a.right, a.name!).toBeLessThanOrEqual(width);
         expect(a.bottom, a.name!).toBeLessThanOrEqual(height);
-        if (a.name !== "score") expect(Math.min(a.right - a.left, a.bottom - a.top), a.name!).toBeGreaterThanOrEqual(48);
+        if (a.name !== "score" && a.name !== "hint") expect(Math.min(a.right - a.left, a.bottom - a.top), a.name!).toBeGreaterThanOrEqual(48);
         for (const b of boxes.slice(index + 1)) {
           const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
           expect(apart, `${a.name} đè ${b.name}`).toBe(true);
