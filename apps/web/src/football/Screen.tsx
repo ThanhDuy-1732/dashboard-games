@@ -71,6 +71,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
   const [saveFailed, setSaveFailed] = useState(false);
   const tips = useRef<typeof TIPS>([]);
   const [tip, setTip] = useState("");
+  const tipUntil = useRef(0);
   const [muted, setMuted] = useState(readMuted);
   const quiet = useRef(muted);
   const sound = useRef<FootballSound | null>(null);
@@ -101,6 +102,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     tips.current = cups + cupStage + wins[0] + wins[1] + wins[2] === 0 ? [...TIPS] : [];
     match.current = createMatch((modeChoice === "cup" ? CUP : FRIENDLY)[index], newSeed());
     setTip("");
+    tipUntil.current = 0;
     setState(hud(match.current));
     changePhase("running");
   }
@@ -139,7 +141,6 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     let clock = 0;
     let shown = "";
     let drawn: Match | undefined;
-    let tipUntil = 0;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function finish() {
@@ -152,11 +153,11 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     }
 
     function remind(game: Match) {
-      if (clock < tipUntil) return;
+      if (clock < tipUntil.current) return;
       const found = game.phase === "play" ? tips.current.findIndex(({ when }) => when(game)) : -1;
-      if (found < 0) { if (tipUntil) { tipUntil = 0; setTip(""); } return; }
+      if (found < 0) { if (tipUntil.current) { tipUntil.current = 0; setTip(""); } return; }
       const [{ text, key }] = tips.current.splice(found, 1) as [typeof TIPS[number]];
-      tipUntil = clock + TIP_SECONDS;
+      tipUntil.current = clock + TIP_SECONDS;
       setTip(window.matchMedia("(pointer: coarse)").matches ? text : `${text} (Phím ${key})`);
     }
 
@@ -322,7 +323,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     >
       <canvas className="football-canvas" ref={canvas} aria-hidden="true" />
       {playing && (
-        <>
+        <div className="football-hud" inert={phase === "paused"}>
           <div className="football-board" data-hud="score">
             <div className="football-score">
               <span>Bạn</span>
@@ -353,7 +354,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
             <button {...hold("shoot")} className="football-shoot">{state.ours ? "Sút" : "Cướp bóng"}</button>
           </div>
           <span className="football-power" aria-hidden="true" />
-        </>
+        </div>
       )}
       {phase !== "running" && (
         <div className="football-overlay">

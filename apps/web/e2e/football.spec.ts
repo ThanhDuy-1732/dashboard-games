@@ -198,3 +198,25 @@ test("tạm dừng khi đang lấy đà thì không tự sút, bấm trong lúc 
   await expect(game(page)).toHaveAttribute("data-match", "play");
   await expect(game(page)).not.toHaveAttribute("data-kicks", "0", { timeout: 600 });
 });
+
+test("khi tạm dừng, phím Tab chỉ đi trong bảng tạm nghỉ", async ({ page }) => {
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await page.keyboard.press("Escape");
+  await expect(game(page).getByRole("button", { name: "Tiếp tục" })).toBeFocused();
+  for (let press = 0; press < 8; press++) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await page.evaluate(() => document.activeElement?.closest("[data-hud]")?.getAttribute("data-hud") ?? null)).toBeNull();
+  }
+});
+
+test("bỏ trận khi đang có câu nhắc rồi đá lại thì câu nhắc hiện ngay", async ({ page }) => {
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page).locator(".football-hint")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await game(page).getByRole("button", { name: "Bỏ trận này" }).click();
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page)).toHaveAttribute("data-match", "play");
+  await expect(game(page).locator(".football-hint")).toBeVisible({ timeout: 1_000 });
+});
