@@ -188,3 +188,27 @@ test("tiếng dừng khi tạm nghỉ, tắt được và nhớ lựa chọn", a
   await choice(page).click();
   await expect(button(page, "Âm thanh: đang tắt")).toBeVisible();
 });
+
+test("viền của nút chính không che chữ nằm ngay dưới", async ({ page }) => {
+  await open(page);
+  /** Phần viền kem quanh nút lấn vào dòng ngay dưới bao nhiêu điểm ảnh khi đã cuộn hết bảng. */
+  const covered = () => game(page).locator(".tohe-action").evaluate((action) => {
+    const panel = action.parentElement!;
+    panel.scrollTop = panel.scrollHeight;
+    const below = [...panel.children].slice([...panel.children].indexOf(action) + 1).find((item) => item.getClientRects().length)!;
+    const reach = getComputedStyle(action).boxShadow.split(/,(?![^(]*\))/).map((shadow) => {
+      const [, y = 0, blur = 0, spread = 0] = (shadow.match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+      return y + blur + spread;
+    });
+    return Math.max(0, ...reach) - (below.getBoundingClientRect().top - action.getBoundingClientRect().bottom);
+  });
+  for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 700 }, { width: 800, height: 380 }]) {
+    await page.setViewportSize(size);
+    expect(await covered()).toBeLessThanOrEqual(0);
+    await button(page, "Vào đấu").click();
+    await page.keyboard.press("Escape");
+    await expect(button(page, "Tiếp tục")).toBeVisible();
+    expect(await covered()).toBeLessThanOrEqual(0);
+    await button(page, "Bỏ trận, chọn lại").click();
+  }
+});

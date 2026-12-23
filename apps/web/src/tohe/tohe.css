@@ -108,7 +108,7 @@
 .tohe-stage .tohe-pad button:active { filter: brightness(1.18); transform: scale(0.95); }
 
 .tohe-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l); background: #1d102080; }
-.tohe-panel { display: grid; gap: 12px; width: min(100%, 440px); max-height: 100%; overflow: auto; padding: clamp(16px, 3vw, 28px); border-radius: 20px; color: #3b2230; background: #fff5df; }
+.tohe-panel { --pad: clamp(16px, 3vw, 28px); display: grid; gap: 12px; width: min(100%, 440px); max-height: 100%; overflow: auto; padding: var(--pad); border-radius: 20px; color: #3b2230; background: #fff5df; }
 .tohe-panel[data-wide="true"] { width: min(100%, 760px); }
 .tohe-panel h1 { margin: 0; color: #a5301f; font: 700 clamp(27px, 5vw, 38px) / 1.1 var(--display-font); }
 .tohe-panel p { margin: 0; line-height: 1.5; }
@@ -129,7 +129,8 @@
 .tohe-choice label:has(:checked) { border-color: #a5301f; color: #fff8ea; background: #a5301f; }
 .tohe-row { display: flex; flex-wrap: wrap; gap: 12px 28px; }
 .tohe-floor { padding: 10px 14px; border-radius: 12px; background: #ffe9bd; }
-.tohe-stage .tohe-action { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 8px #fff5df, 0 24px 0 8px #fff5df; min-height: 52px; padding: 10px 22px; border-radius: 14px; color: #fff8ea; background: #a5301f; font-size: 18px; font-weight: 750; }
+/* Dính sát mép dưới của bảng: viền 8px vừa đủ che chữ trôi qua mà không lấn sang dòng kế tiếp. */
+.tohe-stage .tohe-action { position: sticky; bottom: calc(8px - var(--pad)); z-index: 1; box-shadow: 0 0 0 8px #fff5df; min-height: 52px; padding: 10px 22px; border-radius: 14px; color: #fff8ea; background: #a5301f; font-size: 18px; font-weight: 750; }
 .tohe-stage .tohe-action:hover { background: #8a2517; }
 .tohe-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .tohe-stage .tohe-link { min-height: 40px; padding: 0; color: #7b3327; background: none; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
@@ -157,7 +158,7 @@
   .tohe-picker canvas { width: 62px; }
   .tohe-picker legend span { display: block; }
   .tohe-choice label { padding: 0 11px; font-size: 14px; }
-  .tohe-panel { padding: 16px; }
+  .tohe-panel { --pad: 16px; }
   .tohe-callout { top: 24%; }
 }
 @media (max-height: 480px) {
@@ -168,7 +169,7 @@
   .tohe-picker { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .tohe-lesson { top: calc(var(--edge-t) + 88px); }
   .tohe-lesson ul { grid-template-columns: auto auto; }
-  .tohe-panel { gap: 8px; width: min(100%, 640px); padding: 14px 18px; }
+  .tohe-panel { gap: 8px; width: min(100%, 640px); --pad: 14px; padding-inline: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tohe-callout > div, .tohe-bar[data-low="true"] b { animation: none; }

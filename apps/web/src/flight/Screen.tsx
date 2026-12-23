@@ -2,23 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { App as CapacitorApp } from "@capacitor/app";
 import { isNative } from "../platform.js";
 import { Icon } from "../components/Icon.js";
+import { GameLoading } from "../components/GameLoading.js";
+import { embeddedGames, type EmbeddedGame } from "./catalog.js";
 import "./flight.css";
 
-const games = {
-  flight: { title: "Phiêu Lưu Đảo Đèn", path: "flightgame" },
-  zephyr: { title: "Bưu Điện Trên Không", path: "zephyr" },
-  spark: { title: "Võ Đài Bến Đèn", path: "spark" },
-  gloam: { title: "Vịnh Câu Cá", path: "gloam" },
-  glasswing: { title: "Bí Ẩn Nhà Kính", path: "glasswing" },
-  wick: { title: "Hành Trình Cứu Sao", path: "wick" },
-};
-export type EmbeddedGame = keyof typeof games;
-
 export function FlightScreen({ onBack, game = "flight" }: { onBack: () => void; game?: EmbeddedGame }) {
-  const { title, path } = games[game];
+  const { title, path } = embeddedGames[game];
   const frame = useRef<HTMLIFrameElement>(null);
   const native = isNative();
   const [html, setHtml] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -59,6 +52,7 @@ export function FlightScreen({ onBack, game = "flight" }: { onBack: () => void; 
   }, []);
   const retry = () => {
     setHtml(null);
+    setLoaded(false);
     setFailed(false);
     setAttempt((value) => value + 1);
   };
@@ -73,12 +67,17 @@ export function FlightScreen({ onBack, game = "flight" }: { onBack: () => void; 
           <p>Không tải được trò chơi. Hãy kết nối mạng và thử lại.</p>
           <button type="button" onClick={retry}>Thử lại</button>
         </div>
-      ) : native || html !== null ? (
-        <iframe key={attempt} ref={frame} title={title} src={native ? `/${path}/index.html` : undefined} srcDoc={html ?? undefined} allow="autoplay" onLoad={() => {
-          const doc = frame.current?.contentDocument;
-          if (doc && doc.URL !== "about:blank" && (doc.title !== title || !doc.querySelector("canvas"))) setFailed(true);
-        }} />
-      ) : <div className="flight-loading" role="status">Đang tải trò chơi…</div>}
+      ) : (
+        <div className="flight-frame">
+          {(native || html !== null) && <iframe key={attempt} ref={frame} title={title} src={native ? `/${path}/index.html` : undefined} srcDoc={html ?? undefined} allow="autoplay" onLoad={() => {
+            const doc = frame.current?.contentDocument;
+            if (doc?.URL === "about:blank") return;
+            setLoaded(true);
+            if (doc && (doc.title !== title || !doc.querySelector("canvas"))) setFailed(true);
+          }} />}
+          {!loaded && <GameLoading title={title} inline />}
+        </div>
+      )}
     </section>
   );
 }
