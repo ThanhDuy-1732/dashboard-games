@@ -14,7 +14,7 @@ async function mark(page: Page, coordinate: string) {
     .click();
 }
 
-test("Caro local shows the winning line, resumes after reload and swaps first player", async ({
+test("Caro local shows a blocked winning line, resumes after reload and swaps first player", async ({
   page,
 }) => {
   await page.goto("/");
@@ -24,19 +24,19 @@ test("Caro local shows the winning line, resumes after reload and swaps first pl
     .click();
   await expect(page.locator(".caro-cell")).toHaveCount(225);
   const first = caro(page).getByRole("button", {
-    name: "A1 trống",
+    name: "B1 trống",
     exact: true,
   });
   await first.click();
   await expect(first).toHaveAttribute("aria-pressed", "true");
   await caro(page)
-    .getByRole("button", { name: "Đánh ô A1", exact: true })
+    .getByRole("button", { name: "Đánh ô B1", exact: true })
     .click();
   for (const [o, x] of [
-    ["A3", "B1"],
-    ["B3", "C1"],
-    ["C3", "D1"],
-    ["D3", "E1"],
+    ["A1", "C1"],
+    ["G1", "D1"],
+    ["C3", "E1"],
+    ["D3", "F1"],
   ]) {
     await mark(page, o!);
     await mark(page, x!);
@@ -112,4 +112,26 @@ test("Caro online shares an invite and resumes the same board after reloading", 
   } finally {
     await guest.close();
   }
+});
+
+test("a legacy Caro game completed offline from Home syncs just its completion", async ({ page, context }) => {
+  const events: { id: string; kind: string; game?: string }[] = [];
+  await page.route("**/api/telemetry", async (route) => {
+    const { events: batch } = route.request().postDataJSON();
+    events.push(...batch);
+    await route.fulfill({ json: { accepted: batch.map(({ id }: { id: string }) => id), expired: [] } });
+  });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("nha-choi-caro-offline-v1", JSON.stringify({
+    version: 1, mode: "local", firstMark: "X", moves: [0, 30, 1, 31, 2, 32, 3, 33],
+  })));
+  await page.reload();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Mở ván Caro đã lưu" }).click();
+  await mark(page, "E1");
+  await expect(matchHeading(page)).toHaveText("Người chơi 1 thắng!");
+  expect(events.filter(({ game }) => game === "caro")).toHaveLength(0);
+  await context.setOffline(false);
+  await expect.poll(() => events.filter(({ game }) => game === "caro").map(({ kind }) => kind)).toEqual(["game_completed"]);
+  expect(new Set(events.filter(({ kind }) => kind === "session_started").map(({ id }) => id)).size).toBe(1);
 });

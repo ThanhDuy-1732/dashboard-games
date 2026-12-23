@@ -1,3 +1,4 @@
+import { trackGame } from "../telemetry.js";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -8,6 +9,7 @@ import {
   playCaro,
 } from "@nha-choi/game-core";
 import type { CaroDifficulty, CaroMark } from "@nha-choi/game-core";
+import { GameArt } from "../components/GameArt.js";
 import { Dialog } from "../components/Dialog.js";
 import { Icon } from "../components/Icon.js";
 import { trackEvent, trackPageView, useGameEnd } from "../lib/analytics.js";
@@ -36,11 +38,11 @@ export function CaroRules() {
     <ol className="rules-list">
       <li>X đi trước. Hai bên lần lượt đánh vào ô trống.</li>
       <li>
-        Tạo đúng 5 quân liên tiếp theo hàng ngang, dọc hoặc chéo để thắng. Chuỗi
-        bị đối thủ chặn cả hai đầu hoặc dài từ 6 quân trở lên không tính thắng.
+        Tạo đúng 5 quân liên tiếp theo hàng ngang, dọc hoặc chéo để thắng, kể cả
+        khi đối thủ chặn cả hai đầu. Chuỗi từ 6 quân trở lên không tính thắng.
       </li>
       <li>
-        Mép bàn không tính là quân chặn. Bàn đầy mà chưa ai thắng thì hòa.
+        Bàn đầy mà chưa ai thắng thì hòa.
       </li>
       <li>Khi tái đấu, hai bên đổi X/O.</li>
     </ol>
@@ -66,9 +68,10 @@ export function CaroScreen({
   onInGame: (active: boolean) => void;
 }) {
   const [saved, setSaved] = useState(readCaroSave);
-  const [local, setLocal] = useState<CaroSave | null>(() =>
-    startSaved ? readCaroSave() : null,
-  );
+  const [local, setLocal] = useState<CaroSave | null>(() => {
+    const initial = startSaved ? readCaroSave() : null;
+    return initial && !initial.id ? { ...initial, id: crypto.randomUUID() } : initial;
+  });
   const [replace, setReplace] = useState<CaroLocalMode | null>(null);
   const [difficulty, setDifficulty] = useState<CaroDifficulty>("normal");
   const [name, setName] = useState("");
@@ -110,7 +113,8 @@ export function CaroScreen({
       trackEvent("game_start", { game: "caro", mode: "friend" });
   }, [entry, round]);
 
-  function persist(save: CaroSave) {
+  function persist(save: CaroSave, moved = false) {
+    if (moved && save.game.moves.length === 1) save.startedAt ??= Date.now();
     try {
       writeCaroSave(save);
       setSaved(save);
@@ -120,7 +124,23 @@ export function CaroScreen({
         "Thiết bị chưa lưu được ván này. Bạn vẫn có thể tiếp tục chơi trên trang hiện tại.",
       );
     }
+    if (moved && save.id) {
+      const playMode = save.mode === "local" ? "same-device" : "bot";
+      if (save.game.moves.length === 1) trackGame("caro", save.id, "game_started", playMode);
+      if (save.game.result) trackGame("caro", save.id, "game_completed", playMode, save.startedAt);
+    }
   }
+
+  useEffect(() => {
+    if (local?.id && saved && !saved.id && startSaved) {
+      try {
+        writeCaroSave(local);
+        setSaved(local);
+      } catch {
+        setNotice("Thiết bị chưa lưu được ván này.");
+      }
+    }
+  }, [local, saved, startSaved]);
 
   useEffect(() => {
     const mode = local?.mode;
@@ -137,7 +157,7 @@ export function CaroScreen({
       const game = move === null ? null : playCaro(local.game, move);
       if (game) {
         const next = { ...local, game };
-        persist(next);
+        persist(next, true);
         setLocal(next);
       }
     }, 330);
@@ -150,7 +170,7 @@ export function CaroScreen({
   }, [room?.revision]);
 
   function start(mode: CaroLocalMode, firstMark: CaroMark = "X") {
-    const save = { mode, firstMark, game: createCaro() };
+    const save = { id: crypto.randomUUID(), mode, firstMark, game: createCaro() };
     trackEvent("game_start", {
       game: "caro",
       mode: mode === "local" ? "friend" : "bot",
@@ -258,7 +278,7 @@ export function CaroScreen({
       const nextGame = playCaro(local.game, selected);
       if (!nextGame) return;
       const next = { ...local, game: nextGame };
-      persist(next);
+      persist(next, true);
       setLocal(next);
     } else online.send("caro:move", selected);
     setSelected(null);
@@ -266,19 +286,25 @@ export function CaroScreen({
 
   return (
     <section className="screen caro-screen">
-      <header className={`caro-heading${game ? " in-match" : ""}`}>
-        <div>
+      <header className="caro-heading game-banner">
+        <div className="game-banner-title">
+          <GameArt game="caro" />
+          <div>
+            <h1>Cờ Caro</h1>
+            <p>Xếp đúng năm quân liên tiếp.</p>
+          </div>
+        </div>
+        <div className="caro-heading-actions">
           <button
             className="text-button"
             onClick={local || entry ? backToModes : onHome}
           >
             {local || entry ? "Chọn chế độ" : "Về trang chủ"}
           </button>
-          <h1>Cờ Caro</h1>
+          <button className="button secondary" onClick={onRules}>
+            <Icon name="book" /> Cách chơi
+          </button>
         </div>
-        <button className="button secondary" onClick={onRules}>
-          <Icon name="book" /> Cách chơi
-        </button>
       </header>
       {notice && (
         <p className="app-error" role="alert">
@@ -293,7 +319,9 @@ export function CaroScreen({
                 className="button primary"
                 onClick={() => {
                   setSelected(null);
-                  setLocal(saved);
+                  const resumed = saved.id ? saved : { ...saved, id: crypto.randomUUID() };
+                  if (!saved.id) persist(resumed);
+                  setLocal(resumed);
                 }}
               >
                 {saved.game.result ? "Xem kết quả Caro" : "Tiếp tục ván Caro"}{" "}
@@ -445,6 +473,15 @@ export function CaroScreen({
             onSelect={setSelected}
           />
           <div className="caro-match-panel">
+            <h2 aria-live="polite" aria-atomic="true">
+              {game.result
+                ? game.result.winner
+                  ? `${playerNames[game.result.winner]} thắng!`
+                  : "Ván hòa"
+                : !local && !allConnected
+                  ? "Đang chờ kết nối"
+                  : `Lượt ${game.turn} · ${playerNames[game.turn]}`}
+            </h2>
             <p className="caro-match-mode">
               {local
                 ? local.mode === "local"
@@ -471,17 +508,8 @@ export function CaroScreen({
                 </div>
               ))}
             </div>
-            <h2 aria-live="polite" aria-atomic="true">
-              {game.result
-                ? game.result.winner
-                  ? `${playerNames[game.result.winner]} thắng!`
-                  : "Ván hòa"
-                : !local && !allConnected
-                  ? "Đang chờ kết nối"
-                  : `Lượt ${game.turn} · ${playerNames[game.turn]}`}
-            </h2>
             {game.moves.length > 0 && (
-              <p>
+              <p className="caro-last-move">
                 Nước vừa đánh ở ô{" "}
                 {caroCoordinate(game.moves[game.moves.length - 1]!)}
               </p>

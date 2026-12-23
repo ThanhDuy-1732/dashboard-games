@@ -1,0 +1,8 @@
+@media (pointer: coarse), (max-width: 700px) {
+  body[data-screen="flight"] #stage { inset: 78px 0 158px; }
+  #mobile-landing { color: #ffd27a; }
+  @media (orientation: landscape) {
+    body[data-screen="flight"] #stage { inset: 58px 125px 0; }
+    .flight-controls { top: 58px; }
+  }
+}

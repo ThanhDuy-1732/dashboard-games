@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, it } from "vitest";
 import type { Server, Socket } from "socket.io";
-import type { CaroRoomReply, CaroRoomView } from "@nha-choi/protocol";
+import type { CaroRoomReply, CaroRoomView, TelemetryEvent } from "@nha-choi/protocol";
 import { CaroRooms } from "../src/caro-rooms.js";
 
 class TestSocket {
@@ -41,9 +41,11 @@ function harness() {
     sockets: { sockets },
     to: (id: string) => sockets.get(id),
   } as unknown as Server;
-  const rooms = new CaroRooms(io, () => now);
+  const events: TelemetryEvent[] = [];
+  const rooms = new CaroRooms(io, () => now, (event) => events.push(event));
   return {
     rooms,
+    events,
     advance: (milliseconds: number) => {
       now += milliseconds;
     },
@@ -66,7 +68,7 @@ function accepted(result: CaroRoomReply) {
 }
 
 it("authorizes turns, restores a disconnected seat and swaps marks on mutual rematch", () => {
-  const { connect } = harness();
+  const { connect, events } = harness();
   const host = connect("host");
   const guest = connect("guest");
   const stranger = connect("stranger");
@@ -88,7 +90,7 @@ it("authorizes turns, restores a disconnected seat and swaps marks on mutual rem
   expect(move(host, 0, room.revision - 1)).toMatchObject({
     code: "STALE_REVISION",
   });
-  ({ room } = accepted(move(host, 0)));
+  ({ room } = accepted(move(host, 1)));
 
   guest.disconnect();
   room = host.view!;
@@ -99,13 +101,16 @@ it("authorizes turns, restores a disconnected seat and swaps marks on mutual rem
     returned.send("resume", { resumeToken: guestEntry.resumeToken }),
   );
   expect(resumed.mark).toBe("O");
-  expect(resumed.room.game.moves).toEqual([0]);
+  expect(resumed.room.game.moves).toEqual([1]);
   room = resumed.room;
-  for (let i = 0; i < 4; i++) {
-    ({ room } = accepted(move(returned, 30 + i)));
-    ({ room } = accepted(move(host, i + 1)));
+  for (const [o, x] of [[0, 2], [6, 3], [20, 4], [40, 5]] as const) {
+    ({ room } = accepted(move(returned, o)));
+    ({ room } = accepted(move(host, x)));
   }
-  expect(room.game.result).toMatchObject({ winner: "X" });
+  const result = { winner: "X", line: [1, 2, 3, 4, 5] };
+  expect(room.game.result).toEqual(result);
+  expect(returned.view?.game.result).toEqual(result);
+  expect(events.filter((event) => event.kind !== "latency").map((event) => event.kind)).toEqual(["game_started", "game_completed"]);
 
   accepted(host.send("rematch", { round: 1 }));
   const next = accepted(returned.send("rematch", { round: 1 })).room;

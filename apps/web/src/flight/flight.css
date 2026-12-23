@@ -1,0 +1,11 @@
+.flight-screen { position: fixed; inset: 0; z-index: 100; background: #10132e; display: flex; flex-direction: column; color: #fff1d8; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.flight-header { flex: none; display: flex; align-items: center; gap: 14px; padding: 5px 10px; background: #191a36; }
+.flight-header button { display: flex; align-items: center; gap: 6px; background: transparent; color: #ffd27a; border: 1px solid #a98b65; border-radius: 9px; padding: 6px 10px; min-height: 36px; flex: none; }
+.flight-header button svg { width: 17px; height: 17px; }
+.flight-header h1 { font: 700 clamp(14px, 3vw, 20px)/1.2 Georgia, serif; margin: 0; }
+.flight-screen iframe { width: 100%; flex: 1; min-height: 0; border: 0; display: block; }
+
+@media (pointer: coarse) and (orientation: portrait) { .flight-header button { min-height: 44px; } }
+
+.flight-loading { flex: 1; display: grid; place-content: center; justify-items: center; padding: 24px; text-align: center; }
+.flight-loading button { background: #ffd27a; color: #191a36; border: 0; border-radius: 9px; padding: 12px 20px; font-weight: 700; }

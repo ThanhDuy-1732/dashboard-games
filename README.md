@@ -1,5 +1,19 @@
 # Nhà Chơi
 
+**Vịnh Câu Cá**, **Võ Đài Bến Đèn** và **Hành Trình Cứu Sao** bổ sung ba thể loại câu cá, đối kháng và phiêu lưu vũ trụ. Cả ba có điều khiển cảm ứng và chơi offline khi PWA đã tải dữ liệu; tiến độ câu cá và hành trình vũ trụ lưu trên thiết bị.
+
+**Bí Ẩn Nhà Kính** (Glasswing Hour) là trò giải đố thoát phòng với ba ổ khóa, điều khiển cảm ứng, giao diện tiếng Việt, lưu tiến độ cục bộ và chơi offline sau khi PWA tải dữ liệu.
+
+**Bưu Điện Trên Không (Zephyr Post)** có ba chuyến bay đưa thư qua thung lũng, hẻm núi giông bão và vùng cực quang. Dùng phím mũi tên, Space/Shift tăng tốc, Z/X giảm tốc hoặc cần lái và nút cảm ứng trên điện thoại. Điểm cao, sao và âm thanh lưu riêng trên thiết bị, hỗ trợ offline sau khi PWA tải đủ dữ liệu.
+
+**Phiêu Lưu Đảo Đèn (Lanternwing)** có ba chuyến bay vượt vòng sáng, thu thập đèn và hạ cánh. Chọn trò chơi ở trang Khám phá. Máy tính dùng phím mũi tên, Space để tăng tốc và Z để giảm tốc. Điện thoại dùng cần lái cảm ứng, giữ nút tăng/giảm tốc và có thể xoay ngang. Điểm cao, sao và tùy chọn âm thanh được lưu trên thiết bị. Game chơi offline khi PWA đã tải đủ dữ liệu.
+
+**Rạp Bóng Giấy**, **Bưu Thiếp Gấp** và **Tiệm Băng Tua Ngược** có 10 màn giải đố mỗi game. Mở từ trang Khám phá, chơi offline trên bản web/PWA sau lần tải đầu, và tiếp tục ở màn đầu tiên chưa hoàn thành trên thiết bị. Mỗi màn có 1–3 sao tùy số lỗi hoặc gợi ý, lưu kỷ lục tốt nhất. Thử thách hằng ngày đổi theo giờ Việt Nam (UTC+7), chơi độc lập với hành trình; sáu thành tích mỗi game được lưu cùng tiến độ.
+
+**Vườn Hoa** có Chơi nhanh, Hành trình 12 màn và **Vườn khóa bí ẩn**, với hoa phong cách 3D, kéo đổi chỗ ghép 3, combo và lưu riêng từng chế độ. Xem [hướng dẫn Vườn Hoa](docs/runbooks/flower.md).
+
+**Lò Gốm** có ba màn xếp khối và chế độ **Vô tận** với bàn 8 × 8, 9 × 9 hoặc 10 × 10. Trong Vô tận, hoàn thành các đơn hàng luân phiên để nhận điểm thưởng. **Lò Khóa** dùng bàn 8 × 8 với năm ô mở theo lượt đặt hoặc số hàng, cột đã xóa. Tiến độ mỗi chế độ được lưu riêng. Chọn **Chơi Lò Gốm** ở trang Khám phá để bắt đầu hoặc tiếp tục. Bản PWA chơi offline sau khi đã tải đủ dữ liệu lần đầu.
+
 Dashboard game với Cờ tỷ phú truyền thống, web/PWA trước rồi Android/iOS dùng chung lõi luật và giao diện.
 
 Web/PWA đã đạt WEB-PASS (A1–A10): luật truyền thống đầy đủ, offline với 1–5 máy, tự lưu/tiếp tục, phòng online 2–6 người và cài PWA. Android/iOS đã dựng và chạy thử trên giả lập (B1), có lưu/tiếp tục, xử lý Back và chuyển nền. Bluetooth và chơi online mobile qua HTTPS chưa nghiệm thu.

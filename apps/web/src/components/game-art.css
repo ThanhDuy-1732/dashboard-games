@@ -1,0 +1,117 @@
+.game-art {
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("/game-art/home-game-icons.webp") var(--game-art-position) /
+    var(--game-art-width, 300%) 200% no-repeat;
+}
+.game-art-ty-phu { --game-art-position: left top; }
+.game-art-caro { --game-art-position: center top; }
+.game-art-flower { --game-art-position: right top; }
+.game-art-kiln { --game-art-position: left bottom; }
+.game-art-dino { --game-art-position: 48.2% bottom; --game-art-width: 324%; }
+.game-art-market { --game-art-position: right bottom; --game-art-width: 276%; }
+
+.game-art-shadow, .game-art-fold, .game-art-tape { position: relative; background: none; }
+.game-art-shadow::before, .game-art-shadow::after,
+.game-art-fold::before, .game-art-fold::after,
+.game-art-tape::before, .game-art-tape::after {
+  position: absolute;
+  box-sizing: border-box;
+  content: "";
+}
+.game-art-shadow::before, .game-art-shadow::after {
+  top: 24%;
+  width: 42%;
+  height: 51%;
+  border: max(1px, .13em) solid #a96442;
+  border-radius: 9%;
+  background:
+    linear-gradient(#422940 0 0) center 55% / 20% 48% no-repeat,
+    linear-gradient(#422940 0 0) center 75% / 58% 21% no-repeat,
+    linear-gradient(135deg, #ffe5ad, #f5ae70);
+  box-shadow: 0 .12em .25em #56294160;
+}
+.game-art-shadow::before { left: 7%; transform: skewY(-12deg); }
+.game-art-shadow::after { right: 7%; transform: skewY(12deg); }
+.game-art-fold::before {
+  inset: 20% 11%;
+  border-radius: 7%;
+  transform: rotate(-13deg);
+  background:
+    linear-gradient(#ab3040 0 0) center 60% / 10% 35% no-repeat,
+    radial-gradient(ellipse, #fa976e 0 48%, #be4350 51% 69%, transparent 71%) center 49% / 46% 61% no-repeat,
+    repeating-linear-gradient(125deg, #526ec6 0 12%, #fff1d4 12% 24%, #d96964 24% 36%, #fff1d4 36% 48%);
+  box-shadow: .2em .24em 0 #354c93;
+}
+.game-art-fold::after {
+  inset: 26% 18%;
+  transform: rotate(-13deg);
+  border-radius: 4%;
+  background: radial-gradient(ellipse, #ffce88 0 19%, #ef6f64 21% 35%, transparent 37%) center / 79% 89% no-repeat, #fff1d4;
+}
+.game-art-tape::before {
+  inset: 23% 7%;
+  border: max(1px, .16em) solid #224944;
+  border-radius: 13%;
+  transform: rotate(-10deg);
+  background: linear-gradient(#ade1c3 62%, #74b8a5 62%);
+  box-shadow: .18em .22em 0 #224944;
+}
+.game-art-tape::after {
+  inset: 40% 21% 43%;
+  transform: rotate(-10deg);
+  border-radius: 999px;
+  background: radial-gradient(circle, #f2b96f 28%, transparent 35%) left / 38% 100% no-repeat,
+    radial-gradient(circle, #f2b96f 28%, transparent 35%) right / 38% 100% no-repeat, #224944;
+}
+
+.game-banner {
+  padding: clamp(12px, 2.5vw, 26px);
+  border: 1px solid var(--game-banner-line);
+  border-radius: 18px;
+  color: var(--game-banner-ink);
+  background: var(--game-banner-paper);
+}
+.game-banner-title {
+  display: flex;
+  align-items: center;
+  gap: clamp(9px, 2vw, 20px);
+  min-width: 0;
+}
+.game-banner-title .game-art {
+  width: clamp(58px, 9vw, 102px);
+  filter: drop-shadow(0 4px 3px #43230e30);
+}
+.game-banner-title h1 {
+  margin: 0;
+  color: inherit;
+  font: 700 clamp(1.65rem, 4.7vw, 3.6rem) / 1.08 var(--display-font);
+  letter-spacing: -0.045em;
+}
+.game-banner-title p {
+  margin: 5px 0 0;
+  color: inherit;
+  font-size: clamp(0.8rem, 1.6vw, 0.98rem);
+  line-height: 1.45;
+}
+
+.game-art-flight { background: url("/flightgame/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-flight { --hero-tint: #f2e0ce; --hero-medallion: #dfb98d; --hero-ink: #533652; }
+
+.game-art-zephyr { background: url("/zephyr/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-zephyr { --hero-tint: #e1ebe2; --hero-medallion: #a9cbbb; --hero-ink: #24534d; }
+
+.game-art-spark { background: url("/spark/cover.png") center / cover no-repeat; border-radius: 12%; }
+.game-art-gloam { background: url("/gloam/cover.png") center / cover no-repeat; border-radius: 12%; }
+.game-art-wick { background: url("/wick/cover.png") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-spark { --hero-tint: #e9dfe9; --hero-medallion: #c7abc8; --hero-ink: #52334d; }
+.hero-theme-gloam { --hero-tint: #dcece8; --hero-medallion: #a4cdc6; --hero-ink: #33534f; }
+.hero-theme-wick { --hero-tint: #e5e0f3; --hero-medallion: #b9b0e2; --hero-ink: #413975; }
+
+.game-art-glasswing { background: url("/glasswing/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-glasswing { --hero-tint: #dcebe3; --hero-medallion: #9fc9ba; --hero-ink: #18534b; }
+
+.game-art-delivery { background: url("/delivery/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-delivery { --hero-tint: #f8dfbd; --hero-medallion: #eeb46d; --hero-ink: #8a3323; }

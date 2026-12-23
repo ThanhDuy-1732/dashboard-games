@@ -1,0 +1,28 @@
+:root { color-scheme: dark; font: 15px/1.4 system-ui, sans-serif; color: #f9eddb; background: #121425; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+#touch-controls, #touch-menu, #mobile-status { display: none; }
+#touch-controls button, #touch-menu button { font: 700 14px/1.15 system-ui, sans-serif; min-height: 44px; color: #fff4df; background: #29334d; border: 1px solid #967955; border-radius: 10px; padding: 8px; touch-action: none; user-select: none; }
+#touch-controls button.held, #touch-controls button:active, #touch-menu button.primary { color: #20172a; background: #ffd27a; }
+#touch-controls button:disabled, #touch-menu button:disabled { opacity: .55; }
+#touch-controls button:focus-visible, #touch-menu button:focus-visible { outline: 3px solid #ffd27a; }
+@media (pointer: coarse), (max-width: 700px) {
+  #touch-controls:not([hidden]) { position: fixed; z-index: 5; inset: auto 0 0; display: grid; gap: 6px; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); background: #141626; }
+  #touch-controls .row { display: flex; gap: 6px; align-items: center; justify-content: center; }
+  #touch-controls .row button { flex: 1 1 0; min-width: 38px; }
+  #touch-controls .row span { flex: none; font-size: 12px; font-weight: 700; }
+  #mobile-status:not([hidden]) { display: grid; position: fixed; z-index: 4; top: 0; inset-inline: 0; padding: 7px 8px; background: #141626; text-align: center; font-weight: 700; font-size: 13px; }
+  #touch-menu:not([hidden]) { display: flex; position: fixed; inset: 0; z-index: 8; overflow: auto; flex-direction: column; align-items: stretch; padding: 16px; gap: 10px; background: linear-gradient(160deg,#28304c,#141626); }
+  #touch-menu h1,#touch-menu h2,#touch-menu p { margin: 0; }
+  #touch-menu h1 { font: 700 26px/1.2 Georgia,serif; color: #ffd27a; }
+  #touch-menu img { width: 100%; max-height: 29vh; object-fit: cover; border-radius: 12px; }
+  #touch-menu button { text-align: left; min-height: 44px; }
+  #touch-menu .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  #touch-menu .choices button { flex: 1; }
+  #touch-menu .item { padding: 10px; border: 1px solid #87775a; border-radius: 10px; }
+  @media (orientation: landscape) {
+    #touch-menu:not([hidden]) { display: grid; grid-template-columns: minmax(130px, 30%) 1fr; align-content: start; }
+    #touch-menu img { grid-row: span 6; max-height: 52vh; }
+    #touch-menu > :not(img) { grid-column: 2; }
+  }
+}

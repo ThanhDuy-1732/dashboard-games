@@ -8,10 +8,9 @@ test.use({ launchOptions: async ({ browserName, launchOptions }, use) => {
 } });
 
 const game = (page: Page) => page.getByRole("region", { name: "Giao Hàng Phố Đèn" });
-const choice = (page: Page) => page.getByRole("button", { name: "Xem Giao Hàng Phố Đèn", exact: true });
+const choice = (page: Page) => page.getByRole("button", { name: "Chơi Giao Hàng Phố Đèn", exact: true });
 const open = async (page: Page) => {
   await choice(page).click();
-  await page.getByRole("button", { name: "Giao Hàng Phố Đèn", exact: true }).click();
 };
 
 /** Lái bằng phím thật, chỉ đọc những gì người chơi thấy trên bản đồ nhỏ. */

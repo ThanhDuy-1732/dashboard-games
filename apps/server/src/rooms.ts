@@ -1,3 +1,5 @@
+import { gameDurationMs } from "@nha-choi/protocol";
+import type { TelemetryEvent } from "@nha-choi/protocol";
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { createGame } from "@nha-choi/game-core";
 import type { BoardSize, RandomSource, Token } from "@nha-choi/game-core";
@@ -32,6 +34,7 @@ interface Room {
   members: Member[];
   authority: GameAuthority | null;
   lastActivity: number;
+  startedAt?: number;
   closedAt: number | null;
   reason: string;
   publishedCanEnd: boolean;
@@ -39,6 +42,20 @@ interface Room {
 const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export class Rooms {
+  private milestones: TelemetryEvent[] | null = null;
+
+  get activeGames() {
+    return (this.pendingCheckpoint ?? this.checkpoint()).filter((room) =>
+      room.closedAt === null && room.authority && room.authority.state.phase !== "finished").length;
+  }
+
+  private milestone(room: Room, kind: "game_started" | "game_completed") {
+    const now = this.now();
+    const durationMs = kind === "game_completed" ? gameDurationMs(room.startedAt, now) : undefined;
+    this.milestones?.push({ id: room.id + ":" + kind, kind, occurredAt: new Date(now).toISOString(), game: "ty-phu", mode: "online",
+      ...(durationMs === undefined ? {} : { durationMs }) });
+  }
+
   private pendingCheckpoint: RoomCheckpoint[] | null = null;
   private effects: (() => void)[] | null = null;
   private draining = false;
@@ -138,15 +155,16 @@ export class Rooms {
   }
   async durable<T>(
     work: () => T,
-    save: (records: RoomCheckpoint[]) => Promise<void>,
+    save: (records: RoomCheckpoint[], events: TelemetryEvent[]) => Promise<void>,
   ): Promise<T> {
     const before = this.checkpoint();
     this.pendingCheckpoint = before;
     this.effects = [];
+    this.milestones = [];
     let committed = false;
     try {
       const result = work();
-      await save(this.checkpoint());
+      await save(this.checkpoint(), this.milestones);
       committed = true;
       this.pendingCheckpoint = null;
       const effects = this.effects;
@@ -158,6 +176,7 @@ export class Rooms {
       this.effects = null;
       throw error;
     } finally {
+      this.milestones = null;
       this.pendingCheckpoint = null;
     }
   }
@@ -367,6 +386,8 @@ export class Rooms {
       this.random,
     );
     room.lastActivity = this.now();
+    room.startedAt = room.lastActivity;
+    this.milestone(room, "game_started");
     this.publish(room);
     return this.reply(room, member);
   }
@@ -443,6 +464,7 @@ export class Rooms {
     if (room.authority.snapshot().phase === "finished") {
       room.closedAt = this.now();
       room.reason = "Ván đấu đã kết thúc.";
+      if (reply.ok) this.milestone(room, "game_completed");
     }
     this.publish(room);
     return reply;

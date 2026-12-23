@@ -5,8 +5,10 @@ import type {
   RoomReply,
   CommandReply,
   SessionUpdate,
+  TelemetryEvent,
 } from "@nha-choi/protocol";
 import type { RoomCheckpoint } from "../src/room-checkpoint.js";
+import { RoomStoreError } from "../src/database.js";
 import type { RoomStore } from "../src/database.js";
 import { createGameServer } from "../src/server.js";
 class MemoryStore implements RoomStore {
@@ -15,19 +17,21 @@ class MemoryStore implements RoomStore {
     return this.reload;
   }
   records: RoomCheckpoint[] = [];
+  events: TelemetryEvent[] = [];
   fail: "before" | "after" | null = null;
   gate: Promise<void> | null = null;
   async load() {
     this.reload = false;
     return structuredClone(this.records);
   }
-  async save(records: RoomCheckpoint[]) {
+  async save(records: RoomCheckpoint[], events: TelemetryEvent[] = []) {
     if (this.gate) await this.gate;
     if (this.fail === "before") {
       this.fail = null;
       throw new Error("database down");
     }
     this.records = structuredClone(records);
+    this.events.push(...events);
     if (this.fail === "after") {
       this.fail = null;
       throw new Error("commit acknowledgement lost");
@@ -83,6 +87,38 @@ async function pair(store: MemoryStore) {
   await ack(host, "room:start", {});
   return { app, close, host, guest, a, b, updates };
 }
+it("waits for the old Render writer before admitting clients or writing checkpoints", async () => {
+  const store = new MemoryStore();
+  const old = await pair(store);
+  let oldOwnsWriter = true;
+  const save = vi.fn(store.save.bind(store));
+  const replacement: RoomStore = {
+    needsReload: () => store.needsReload(),
+    async load() {
+      if (oldOwnsWriter) throw new RoomStoreError("BACKEND_ALREADY_RUNNING");
+      return store.load();
+    },
+    save,
+    async close() {},
+  };
+  const app = await createGameServer({ port: 0, store: replacement, allowWriterHandoff: true });
+  cleanup.push(app.close);
+  const health = await fetch(app.url + "/health");
+  expect(health.status).toBe(200);
+  expect(await health.json()).toEqual({ ok: false, status: "WAITING_FOR_WRITER" });
+  expect((await fetch(app.url + "/socket.io/?EIO=4&transport=polling")).status).toBe(403);
+  expect(save).not.toHaveBeenCalled();
+
+  await old.close();
+  oldOwnsWriter = false;
+  await vi.waitFor(async () => {
+    expect(await (await fetch(app.url + "/health")).json()).toEqual({ ok: true });
+  }, { timeout: 4000 });
+  const client = await connect(app.url);
+  expect(await ack(client, "room:resume", { resumeToken: old.a.resumeToken }))
+    .toMatchObject({ ok: true, selfId: old.a.selfId });
+});
+
 it("persists_room_before_ack_and_does_not_publish_an_uncommitted_room", async () => {
   const store = new MemoryStore(),
     app = await createGameServer({ port: 0, store });
@@ -313,4 +349,12 @@ it("removes the checkpoint only when every player chooses to discard on exit", a
   expect(
     await ack(hostAgain, "room:resume", { resumeToken: a.resumeToken }),
   ).toEqual({ ok: false, code: "INVALID_ROOM" });
+});
+
+it("stores one start milestone together with the durable room", async () => {
+  const store = new MemoryStore();
+  const { host } = await pair(store);
+  expect(store.events).toMatchObject([{ kind: "game_started", game: "ty-phu", mode: "online" }]);
+  expect((await ack(host, "room:start", {})).ok).toBe(false);
+  expect(store.events).toHaveLength(1);
 });

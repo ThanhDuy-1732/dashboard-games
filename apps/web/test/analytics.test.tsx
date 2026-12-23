@@ -46,8 +46,14 @@ it("loads gtag once and hides the room code in the URL", () => {
     [...document.head.querySelectorAll("script")].map((s) => s.src),
   ).toEqual(["https://www.googletagmanager.com/gtag/js?id=G-TEST"]);
   const queue = window.dataLayer!.map((args) => [...(args as IArguments)]);
-  expect(queue[1]).toEqual(["config", "G-TEST", { send_page_view: false }]);
-  expect(queue[2]).toEqual([
+  // "set" has to precede "js", or Google's tag sends its own page_view with the raw URL.
+  expect(queue[0]).toEqual([
+    "set",
+    { send_page_view: false, page_location: `${location.origin}/` },
+  ]);
+  expect(queue[1]![0]).toBe("js");
+  expect(queue[2]).toEqual(["config", "G-TEST", { send_page_view: false }]);
+  expect(queue[3]).toEqual([
     "set",
     { page_location: `${location.origin}/caro` },
   ]);

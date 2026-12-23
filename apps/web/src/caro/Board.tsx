@@ -62,7 +62,7 @@ export function CaroBoard({
     <div className="caro-paper">
       <div className="caro-paper-tools">
         <span>
-          {CARO_SIZE} × {CARO_SIZE}
+          Bàn cờ {CARO_SIZE} × {CARO_SIZE}
         </span>
         <button
           type="button"

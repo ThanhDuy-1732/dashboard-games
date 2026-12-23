@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="vi" data-level="__LEVEL__">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tiệm Băng Tua Ngược — Nhà Chơi</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Trebuchet MS", ui-sans-serif, system-ui, sans-serif;
+      --ink: #f1ebff;
+      --muted: #c2b7d4;
+      --case: #261e32;
+      --case-light: #41334b;
+      --screen: #101926;
+      --green: #82fbd2;
+      --gold: #ffd58a;
+      --pink: #dd8bff;
+    }
+    *, *::before, *::after { box-sizing: border-box }
+    body { margin: 0; color: var(--ink); background: var(--case) }
+    button { font: inherit; cursor: pointer }
+    button:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+      z-index: 2;
+    }
+    button:disabled { cursor: default }
+    .game {
+      padding: clamp(16px, 4vw, 42px);
+      background: radial-gradient(ellipse at 85% 0%, #493854, transparent 58%), var(--case);
+    }
+    .game-head { margin-bottom: clamp(18px, 3vw, 30px) }
+    .game-head h1 {
+      margin: 0 0 7px;
+      font-size: clamp(1.85rem, 5vw, 3rem);
+      line-height: 1.08;
+      letter-spacing: -.055em;
+      font-weight: 800;
+    }
+    .game-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(.86rem, 1.7vw, 1rem);
+      line-height: 1.5;
+    }
+    .deck { display: grid; gap: clamp(14px, 3vw, 26px); align-items: start }
+    .monitor {
+      min-width: 0;
+      padding: clamp(8px, 1.6vw, 15px);
+      border: 1px solid #5e4e69;
+      border-bottom: 4px solid #150f1d;
+      border-radius: 22px;
+      background: linear-gradient(150deg, #514159, #302637 75%);
+      box-shadow: 0 5px 18px #110b19a0, inset 0 1px 0 #8e789459;
+    }
+    .screen {
+      position: relative;
+      padding: clamp(8px, 1.5vw, 16px);
+      border: 1px solid #0b141d;
+      border-radius: 15px;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 3px, #7fc9ff0c 3px 4px),
+        radial-gradient(ellipse at 50% 40%, #22354a, var(--screen) 70%);
+      box-shadow: inset 0 0 24px #020715;
+    }
+    .screen-head, .screen-foot, .timeline-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .screen-head {
+      margin-bottom: 8px;
+      font: .69rem/1.25 ui-monospace, "Courier New", monospace;
+      color: #d9d0e7;
+    }
+    .signal {
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .signal::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .signal[data-stage="replay"] { color: var(--pink) }
+    .signal[data-stage="won"] { color: var(--green) }
+    .room {
+      max-width: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 2px;
+      padding: 2px;
+      background: #090d1b;
+      border: 1px solid #7793a948;
+      border-radius: 6px;
+    }
+    .tile {
+      position: relative;
+      aspect-ratio: 1.02;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 3px;
+      background:
+        linear-gradient(0deg, #9cc7d40a 1px, transparent 1px) 0 0 / 6px 6px,
+        linear-gradient(90deg, #9cc7d40a 1px, transparent 1px) 0 0 / 6px 6px,
+        #203242;
+      color: inherit;
+    }
+    .tile[data-side="vault"] { background-color: #2a2640 }
+    .tile.wall {
+      border: 1px solid #635170;
+      background:
+        linear-gradient(0deg, #19142352, #68567248),
+        repeating-linear-gradient(90deg, #514059 0 3px, #3e314b 3px 6px);
+      box-shadow: inset 0 -4px 0 #1e162a77;
+    }
+    .tile.door {
+      border: 1px solid #a56d67;
+      background: repeating-linear-gradient(135deg, #6e484e 0 4px, #352737 4px 8px);
+    }
+    .tile.door[data-open="true"] {
+      border-color: var(--green);
+      background: repeating-linear-gradient(135deg, #305553 0 4px, #203442 4px 8px);
+    }
+    .tile[data-next="true"] {
+      box-shadow: inset 0 0 0 1px #87c1b17d;
+      background-color: #2f4c55;
+    }
+    .tile[data-next="true"]:hover { background-color: #456c66 }
+    .tile[data-path="true"]::before {
+      content: "";
+      width: 11%;
+      min-width: 4px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #e6adff;
+      box-shadow: 0 0 6px #dd8bff;
+    }
+    .marker { position: absolute; pointer-events: none }
+    .tile[data-goal="switch"] .marker {
+      width: 70%;
+      height: 56%;
+      border: 2px solid var(--gold);
+      border-radius: 4px;
+      background: #8f654c4d;
+      box-shadow: inset 0 -3px #a26e52, 0 0 12px #fdca7233;
+    }
+    .tile[data-goal="switch"][data-open="true"] .marker { background: #ffe2ab55; }
+    .tile[data-switch="player"] .marker { border-color: var(--green); }
+    .tile[data-goal="stop"] .marker {
+      display: grid;
+      place-items: center;
+      width: 62%;
+      aspect-ratio: 1;
+      border: 2px dashed var(--pink);
+      border-radius: 3px;
+      color: var(--pink);
+      font-weight: 800;
+    }
+    .tile[data-goal="stop"] .marker::before { content: "■"; font-size: .7rem; }
+    .legend .legend-stop { background: transparent; border: 1px dashed var(--pink); }
+    .tile[data-switch="player"][data-open="true"] .marker { background: #6ef2c357; }
+    .tile[data-switch-number] .marker {
+      display: grid;
+      place-items: center;
+      color: #fff3d8;
+      font: 700 clamp(.59rem, 2vw, .83rem)/1 system-ui, sans-serif;
+    }
+    .tile[data-switch-number] .marker::before { content: attr(data-number); }
+    .tape-icon {
+      display: inline-block;
+      position: relative;
+      width: 16px;
+      aspect-ratio: 1.55;
+      border-radius: 2px;
+      background: var(--gold);
+      flex: 0 0 auto;
+    }
+    .tape-icon::before, .tape-icon::after {
+      position: absolute;
+      top: 30%;
+      content: "";
+      width: 19%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #422d58;
+    }
+    .tape-icon::before { left: 19% }
+    .tape-icon::after { right: 19% }
+    .tile .tape-icon {
+      width: 72%;
+      box-shadow: inset 0 -3px 0 #e58c98, 0 0 13px #eeaac878;
+    }
+    .tile[data-goal="tape"][data-collected="true"] .tape-icon { visibility: hidden }
+    .token {
+      position: absolute;
+      display: none;
+      width: 52%;
+      aspect-ratio: 1;
+      border: 2px solid currentColor;
+      border-radius: 32%;
+    }
+    .token::before, .token::after {
+      position: absolute;
+      top: 34%;
+      content: "";
+      width: 15%;
+      height: 22%;
+      border-radius: 50%;
+      background: #194137;
+    }
+    .token::before { left: 24% }
+    .token::after { right: 24% }
+    .player {
+      color: #d3ffea;
+      background: #75f1c4;
+      box-shadow: 0 0 12px #76f1c45c, inset 0 -3px #3d9f86;
+    }
+    .echo {
+      color: #f7ceff;
+      background: #a359c6;
+      box-shadow: 0 0 11px #dd8bff83;
+    }
+    .echo::before, .echo::after { background: #412451 }
+    .tile[data-player="true"] .player, .tile[data-echo="true"] .echo { display: block }
+    .tile[data-player="true"][data-echo="true"] .echo { transform: translate(23%, -23%) }
+    .screen-foot {
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      gap: 6px 12px;
+      color: #e3d7ef;
+      font-size: .68rem;
+    }
+    .legend { display: inline-flex; gap: 4px; align-items: center }
+    .legend i { width: 9px; height: 9px; border-radius: 3px; background: var(--green) }
+    .legend .legend-echo { background: var(--pink) }
+    .legend .legend-switch { background: transparent; border: 1px solid var(--gold) }
+    .legend .legend-player-switch { background: transparent; border: 1px solid var(--green) }
+    .legend[hidden] { display: none; }
+    .legend .tape-icon { width: 13px; height: auto; background: var(--gold) }
+    .monitor-foot {
+      display: flex;
+      justify-content: flex-end;
+      margin: 9px 4px 0;
+    }
+    .vents {
+      display: block;
+      width: 46px;
+      height: 9px;
+      background: repeating-linear-gradient(90deg, #1a1322 0 3px, transparent 3px 6px);
+    }
+    .console { display: grid; gap: 12px; min-width: 0 }
+    .instruction {
+      padding: 12px 13px;
+      border-block: 1px solid #715981;
+      background: #1d142978;
+    }
+    .instruction h2 { margin: 0 0 4px; color: var(--green); font-size: 1rem }
+    .instruction p {
+      margin: 0;
+      min-height: 2.65em;
+      color: #ebdff3;
+      font-size: .82rem;
+      line-height: 1.4;
+    }
+    .timeline {
+      border: 1px solid #67546f;
+      border-radius: 7px;
+      background: #201829;
+      padding: 9px 10px;
+    }
+    .timeline-head {
+      color: var(--muted);
+      font-size: .74rem;
+      margin-bottom: 8px;
+    }
+    .timeline-head output { color: var(--gold); font-family: ui-monospace, monospace }
+    .tape-track {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .frame {
+      height: 9px;
+      border: 1px solid #624e72;
+      border-radius: 2px;
+      background: #342844;
+    }
+    .frame[data-recorded="true"] { background: #a66c75; border-color: #f0ab8b }
+    .frame[data-past="true"] { background: #ae6dde; border-color: #d697ff }
+    .frame[data-current="true"] { background: #f1cbff; border-color: white }
+    .controls { display: flex; gap: 10px; align-items: stretch; justify-content: space-between }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 3px;
+    }
+    .dpad button, .rewind {
+      border: 1px solid #7f6b91;
+      color: var(--ink);
+      background: linear-gradient(#554464, #392c48);
+      box-shadow: inset 0 -3px #1c1427a6;
+    }
+    .dpad button {
+      border-radius: 8px;
+      line-height: 1;
+      font-size: 1.25rem;
+      padding: 0;
+    }
+    .dpad button:hover:not(:disabled) { background: #624f77 }
+    .dpad button[data-dir="wait"] { grid-column: 3; grid-row: 1; font-size: .66rem; }
+    .dpad button[hidden] { display: none }
+    .dpad button[data-dir="up"] { grid-column: 2; grid-row: 1 }
+    .dpad button[data-dir="left"] { grid-column: 1; grid-row: 2 }
+    .dpad button[data-dir="down"] { grid-column: 2; grid-row: 2 }
+    .dpad button[data-dir="right"] { grid-column: 3; grid-row: 2 }
+    .transport { display: grid; flex: 1; gap: 2px; align-items: center }
+    .rewind {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 45px;
+      width: 100%;
+      padding: 5px 7px;
+      border-radius: 8px;
+      border-color: #8ff6d4;
+      color: #142f26;
+      background: var(--green);
+      box-shadow: inset 0 -3px #45a58f;
+      font-weight: 800;
+      font-size: .86rem;
+    }
+    .rewind:hover:not(:disabled) { background: #adffe5 }
+    .rewind:disabled {
+      color: #d4c9dc;
+      background: #453750;
+      border-color: #715f83;
+      box-shadow: inset 0 -3px #30253d;
+    }
+    .reset {
+      justify-self: stretch;
+      padding: 5px;
+      min-height: 44px;
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      font-size: .78rem;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .reset:hover { color: var(--ink) }
+    @media (min-width: 700px) {
+      .deck { grid-template-columns: minmax(0, 1.85fr) minmax(240px, 1fr); align-items: center }
+      .screen-head { font-size: .77rem }
+      .screen-foot { font-size: .74rem }
+      .instruction { padding: 14px }
+      .instruction h2 { font-size: 1.13rem }
+      .instruction p { font-size: .9rem }
+      .console { gap: 15px }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .tile, .rewind { transition: background-color 120ms, border-color 120ms }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="game-head">
+      <h1>Tiệm Băng Tua Ngược</h1>
+      <p>Nhờ bản ghi của chính bạn giữ cửa, rồi vào kho lấy cuộn băng.</p>
+    </header>
+    <div class="deck">
+      <div class="monitor">
+        <div class="screen">
+          <div class="screen-head">
+            <span class="signal" id="signal">Đang ghi</span>
+            <span id="door-status">Cửa đóng</span>
+          </div>
+          <div class="room" id="room" role="group" aria-label="Sơ đồ phòng"></div>
+          <div class="screen-foot" aria-label="Chú giải">
+            <span class="legend"><i></i>Bạn</span>
+            <span class="legend"><i class="legend-echo"></i>Bản ghi</span>
+            <span class="legend"><i class="legend-switch"></i><span id="switch-legend">Công tắc</span></span>
+            <span class="legend" id="player-switch-legend" hidden><i class="legend-player-switch"></i>2 Bạn giữ</span>
+            <span class="legend" id="stop-legend" hidden><i class="legend-stop"></i>Điểm dừng ghi</span>
+            <span class="legend"><i class="tape-icon"></i>Cuộn băng</span>
+          </div>
+        </div>
+        <div class="monitor-foot" aria-hidden="true"><span class="vents"></span></div>
+      </div>
+      <div class="console">
+        <section class="instruction" aria-live="polite" aria-atomic="true">
+          <h2 id="step">Đi đến công tắc</h2>
+          <p id="hint">Chạm ô kề bên hoặc dùng phím mũi tên. Ô viền vàng là công tắc.</p>
+        </section>
+        <section class="timeline" aria-label="Dòng thời gian">
+          <p id="attempt-stars" style="margin:0 0 4px; font-size:.85rem; font-weight:600">Sao lượt này: 3/3</p>
+          <p style="margin:0 0 8px; font-size:.75rem">Mỗi bước bị chặn sẽ giảm 1 sao, tối thiểu 1 sao.</p>
+          <div class="timeline-head"><span id="timeline-label">Đường đã ghi</span><output id="counter">0 bước</output></div>
+          <div class="tape-track" id="timeline" aria-hidden="true"></div>
+        </section>
+        <div class="controls">
+          <div class="dpad" role="group" aria-label="Điều khiển di chuyển">
+            <button type="button" data-dir="wait" aria-label="Đợi một bước" hidden>Đợi</button>
+            <button type="button" data-dir="up" aria-label="Đi lên">↑</button>
+            <button type="button" data-dir="left" aria-label="Đi trái">←</button>
+            <button type="button" data-dir="down" aria-label="Đi xuống">↓</button>
+            <button type="button" data-dir="right" aria-label="Đi phải">→</button>
+          </div>
+          <div class="transport">
+            <button type="button" class="rewind" id="rewind" disabled><span aria-hidden="true">◀◀</span>Tua lại</button>
+            <button type="button" class="reset" id="reset">Chơi lại</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script>
+    const level = Number(document.documentElement.dataset.level);
+    const rooms = [
+      ["########", "#...#..#", "#S..D.T#", "#.P.#..#", "########"],
+      ["########", "#S#.#.T#", "#..PD..#", "#...#..#", "########"],
+      ["########", "#...#..#", "#S.AD.T#", "#.#P#..#", "########"],
+      ["########", "#S..#..#", "##.##..#", "#P..D.T#", "#...#..#", "########"],
+      ["########", "#S..#T.#", "#.#.#..#", "#.#AD..#", "#P..#..#", "########"],
+      ["########", "#S..#..#", "#.#AD.T#", "#...#..#", "#P..#..#", "########"],
+      ["########", "#R..#..#", "#S.PD.T#", "#...#..#", "########"],
+      ["########", "#R.P#..#", "#.#.D.T#", "#S..#..#", "########"],
+      ["########", "#R.P#T.#", "#.#AD..#", "#S..#..#", "########"],
+      ["########", "#R..#T.#", "#.#.#..#", "#..AD..#", "#SP.#..#", "########"],
+    ];
+    const layout = rooms[level - 1] ?? rooms[0];
+    const width = layout[0].length;
+    const height = layout.length;
+    const map = layout.join("");
+    const start = map.indexOf("S");
+    const plate = map.indexOf("P");
+    const playerPlate = map.indexOf("A");
+    const stop = map.indexOf("R");
+    const timed = stop >= 0;
+    const recordLimit = timed ? (level === 10 ? 12 : 10) : Infinity;
+    const door = map.indexOf("D");
+    const cassette = map.indexOf("T");
+    const walls = new Set(Array.from(map, (tile, index) => tile === "#" ? index : -1).filter((index) => index >= 0));
+    const room = document.querySelector("#room");
+    const signal = document.querySelector("#signal");
+    const doorStatus = document.querySelector("#door-status");
+    const step = document.querySelector("#step");
+    const hint = document.querySelector("#hint");
+    const timeline = document.querySelector("#timeline");
+    const timelineLabel = document.querySelector("#timeline-label");
+    const counter = document.querySelector("#counter");
+    const rewind = document.querySelector("#rewind");
+    const reset = document.querySelector("#reset");
+    if (playerPlate >= 0) {
+      document.querySelector("#switch-legend").textContent = "1 Bản ghi giữ";
+      document.querySelector("#player-switch-legend").hidden = false;
+    }
+    const directions = { up: -width, left: -1, down: width, right: 1 };
+    const keyDirections = { ArrowUp: "up", ArrowLeft: "left", ArrowDown: "down", ArrowRight: "right" };
+    const directionButtons = [...document.querySelectorAll(".dpad button")];
+    const wait = document.querySelector('[data-dir="wait"]');
+    wait.hidden = !timed;
+    document.querySelector("#stop-legend").hidden = !timed;
+    if (timed) {
+      document.querySelector(".game-head p").textContent = "Đi qua nút vàng, kết thúc bản ghi tại ô tím rồi canh đúng bước để vượt cửa.";
+    }
+    let position = start;
+    let recording = [start];
+    let playback = null;
+    let frame = 0;
+    let won = false;
+    let notice = "";
+
+    const tiles = Array.from({ length: width * height }, (_, index) => {
+      const tile = document.createElement(walls.has(index) ? "div" : "button");
+      tile.className = walls.has(index) ? "tile wall" : "tile";
+      if (walls.has(index)) {
+        tile.setAttribute("aria-hidden", "true");
+      } else {
+        tile.type = "button";
+        if (index % width > door % width) tile.dataset.side = "vault";
+        if (index === door) tile.classList.add("door");
+        if (index === plate || index === playerPlate) {
+          tile.dataset.goal = "switch";
+          tile.dataset.switch = index === playerPlate ? "player" : "echo";
+        }
+        if (index === stop) tile.dataset.goal = "stop";
+        if (index === cassette) tile.dataset.goal = "tape";
+        tile.innerHTML = '<span class="marker" aria-hidden="true"></span>' +
+          '<span class="token echo" aria-hidden="true"></span><span class="token player" aria-hidden="true"></span>';
+        if (playerPlate >= 0 && (index === plate || index === playerPlate)) {
+          tile.dataset.switchNumber = index === plate ? "1" : "2";
+          tile.firstElementChild.dataset.number = tile.dataset.switchNumber;
+        }
+        if (index === cassette) tile.firstElementChild.classList.add("tape-icon");
+        tile.addEventListener("click", () => move(index));
+      }
+      room.append(tile);
+      return tile;
+    });
+    const frames = Array.from({ length: 8 }, () => {
+      const element = document.createElement("span");
+      element.className = "frame";
+      timeline.append(element);
+      return element;
+    });
+
+    function adjacent(from, to) {
+      if (to < 0 || to >= width * height) return false;
+      return Math.abs(from % width - to % width) + Math.abs(Math.floor(from / width) - Math.floor(to / width)) === 1;
+    }
+
+    function upcomingFrame() {
+      return Math.min(frame + 1, (playback?.length ?? 1) - 1);
+    }
+
+    function canEnterDoor(echo) {
+      return echo === plate && (playerPlate < 0 || position === playerPlate);
+    }
+
+    let stars = 3;
+
+    function move(destination, waiting = false) {
+      if (won) return;
+      if (!playback && recording.length - 1 >= recordLimit) {
+        stars = Math.max(1, stars - 1);
+        notice = "Đã hết bước ghi. Chơi lại để tìm đường ngắn hơn.";
+        render();
+        return;
+      }
+      if (waiting && (!timed || !playback)) return;
+      if (!waiting && (!adjacent(position, destination) || walls.has(destination))) {
+        stars = Math.max(1, stars - 1);
+        notice = "Chọn một ô trống ngay cạnh bạn.";
+        render();
+        return;
+      }
+      const nextFrame = upcomingFrame();
+      if (destination === door && !canEnterDoor(playback?.[nextFrame])) {
+        stars = Math.max(1, stars - 1);
+        notice = timed ? "Cửa chỉ mở tại bước kế tiếp khi bản ghi tới ô vàng." : playerPlate < 0
+          ? "Cửa đang khóa. Để bản ghi dừng trên công tắc."
+          : "Để mở cửa, bản ghi giữ ô 1 và bạn giữ ô 2.";
+        render();
+        return;
+      }
+      position = destination;
+      notice = "";
+      if (playback) frame = nextFrame;
+      else recording.push(position);
+      won = position === cassette;
+      render();
+      if (won) parent.postMessage({ type: "nha-choi-win", game: "tape", stars }, "*");
+    }
+
+    function render() {
+      document.getElementById("attempt-stars").textContent = "Sao lượt này: " + stars + "/3";
+      const echo = playback?.[frame];
+      const entryOpen = canEnterDoor(playback?.[upcomingFrame()]);
+      const doorOpen = canEnterDoor(echo) || (!timed && playerPlate < 0 && position === plate);
+      const doorLabel = timed && doorOpen && !entryOpen ? "Cửa đóng ở bước tới" : doorOpen ? "Cửa mở" : entryOpen ? "Cửa mở ở bước tới" : "Cửa đóng";
+      const path = playback ?? recording;
+      const recorded = path.length - 1;
+      const trackOffset = Math.max(0, (playback ? frame : recorded) - frames.length);
+
+      tiles.forEach((tile, index) => {
+        if (walls.has(index)) return;
+        const next = !won && adjacent(position, index) && (index !== door || entryOpen);
+        tile.dataset.player = index === position;
+        tile.dataset.echo = index === echo;
+        tile.dataset.next = next;
+        tile.dataset.path = path.includes(index) && index !== position && index !== echo;
+        const description = ["Ô " + (Math.floor(index / width) + 1) + ", " + (index % width + 1)];
+        if (index === door) {
+          tile.dataset.open = timed && !entryOpen ? false : doorOpen;
+          description.push(doorLabel);
+        }
+        if (index === plate || index === playerPlate) {
+          tile.dataset.open = index === position || index === echo;
+          description.push(playerPlate < 0 ? "công tắc" : index === playerPlate ? "công tắc 2 cho bạn" : "công tắc 1 cho bản ghi");
+        }
+        if (index === stop) description.push("điểm dừng ghi");
+        if (index === cassette) {
+          tile.dataset.collected = won;
+          description.push(won ? "đã lấy băng" : "cuộn băng");
+        }
+        if (index === position) description.push("bạn ở đây");
+        if (index === echo) description.push("bản ghi ở đây");
+        if (next) description.push("có thể đi tới");
+        tile.setAttribute("aria-label", description.join(", "));
+        tile.tabIndex = next || index === position ? 0 : -1;
+      });
+
+      doorStatus.textContent = doorLabel;
+      signal.dataset.stage = won ? "won" : playback ? "replay" : "record";
+      signal.textContent = won ? "Đã lấy băng" : playback ? "Đang phát" : "Đang ghi";
+      timelineLabel.textContent = playback ? "Đang phát bản ghi" : "Đường đã ghi";
+      counter.textContent = playback ? frame + "/" + recorded + " bước" : timed
+        ? recorded + "/" + recordLimit + " bước"
+        : recorded + " bước";
+      frames.forEach((element, index) => {
+        const moveNumber = trackOffset + index + 1;
+        element.dataset.recorded = moveNumber <= recorded;
+        element.dataset.past = Boolean(playback && moveNumber < frame);
+        element.dataset.current = Boolean(playback && moveNumber === frame);
+      });
+      rewind.disabled = !canRewind();
+      directionButtons.forEach((button) => {
+        button.disabled = won || (button === wait && !playback);
+      });
+      if (won) {
+        step.textContent = "Lấy được cuộn băng!";
+        hint.textContent = "Bản ghi giữ cửa cho bạn. Căn phòng đã hoàn thành.";
+      } else if (playback) {
+        step.textContent = "Băng đang phát lại";
+        hint.textContent = notice || (entryOpen ? "Bước vào cửa để lấy cuộn băng."
+          : timed ? (frame === recorded && position % width < door % width
+            ? "Bản ghi đã hết. Chơi lại nếu bạn chưa vượt cửa."
+            : "Canh nút vàng được nhấn ở bước tới." + (playerPlate >= 0 ? " Đứng trên ô 2 cạnh cửa." : "") + " Có thể bấm Đợi để bản ghi tiến một bước.")
+          : playerPlate >= 0 ? "Tiến đến ô 2. Khi bản ghi tới ô 1, hai công tắc sẽ mở cửa."
+          : "Bản ghi tiến một bước khi bạn đi. Tiến về cửa để đón nó.");
+      } else if (timed) {
+        step.textContent = canRewind() ? "Tua lại tại đây" : "Ghi đường qua nút vàng";
+        hint.textContent = notice || (canRewind()
+          ? "Bản ghi sẽ đi qua nút vàng đúng nhịp. Tua lại để thực hiện hành trình của bạn."
+          : recording.includes(plate)
+            ? "Đã ghi nút vàng. Đi đến ô tím để kết thúc bản ghi."
+            : "Đi qua nút vàng, rồi đến ô tím. Bạn có tối đa " + recordLimit + " bước.");
+      } else if (position === plate) {
+        step.textContent = "Tua lại tại đây";
+        hint.textContent = notice || (playerPlate >= 0
+          ? "Tua lại để bản ghi giữ ô 1. Sau đó bạn tiến đến ô 2 cạnh cửa."
+          : "Bạn đang giữ cửa mở. Tua lại để bản ghi thay bạn đứng trên ô này.");
+      } else {
+        step.textContent = "Đi đến công tắc";
+        hint.textContent = notice || (playerPlate >= 0
+          ? "Đi đến ô 1 rồi tua lại. Bản ghi sẽ giữ ô 1, còn bạn giữ ô 2 để mở cửa."
+          : "Chạm ô kề bên hoặc dùng phím mũi tên. Đến ô vàng để bật Tua lại.");
+      }
+    }
+
+    function canRewind() {
+      return !playback && (timed ? position === stop && recording.includes(plate) : position === plate);
+    }
+
+    rewind.addEventListener("click", () => {
+      if (!canRewind()) return;
+      playback = [...recording];
+      frame = 0;
+      position = start;
+      notice = "";
+      render();
+      document.querySelector('[data-dir="right"]').focus({ preventScroll: true });
+    });
+    reset.addEventListener("click", () => {
+      stars = 3;
+      if (won) parent.postMessage({ type: "nha-choi-retry" }, "*");
+      position = start;
+      recording = [start];
+      playback = null;
+      frame = 0;
+      won = false;
+      notice = "";
+      render();
+    });
+    directionButtons.forEach((button) => {
+      button.addEventListener("click", () => move(button === wait ? position : position + directions[button.dataset.dir], button === wait));
+    });
+    window.addEventListener("keydown", (event) => {
+      if (timed && playback && event.key === "." && !event.altKey && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        move(position, true);
+        return;
+      }
+      const direction = keyDirections[event.key];
+      if (direction === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      move(position + directions[direction]);
+    });
+    const game = document.querySelector(".game");
+    const reportHeight = () => parent.postMessage({ type: "nha-choi-size", height: Math.ceil(game.getBoundingClientRect().height) }, "*");
+    new ResizeObserver(reportHeight).observe(game);
+    render();
+    reportHeight();
+  </script>
+</body>
+</html>
