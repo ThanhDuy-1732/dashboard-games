@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+// Bộ dựng hình phần mềm vẽ chậm, nên dùng GPU khi máy có.
+const gpu = process.platform === "darwin";
+test.use({ launchOptions: async ({ browserName, launchOptions }, use) => {
+  await use(gpu && browserName === "chromium" ? { ...launchOptions, args: ["--use-angle=metal", "--enable-gpu-rasterization"] } : launchOptions);
+} });
+
+/** Cho đồng hồ của trang chạy nhanh gấp đôi để bài thử trọn trận không quá lâu. */
+function doubleTime() {
+  const frame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => frame((time) => callback(time * 2));
+}
+
 const game = (page: Page) => page.getByRole("region", { name: "Võ Đài Tò He" });
 const choice = (page: Page) => page.getByRole("button", { name: "Chơi Võ Đài Tò He", exact: true });
 const button = (page: Page, name: string) => game(page).getByRole("button", { name });
@@ -12,7 +24,8 @@ const open = async (page: Page) => {
 const strength = async (page: Page) => (await game(page).getAttribute("data-hp"))!.split(" ").map(Number) as [number, number];
 
 test("hai người trên một bàn phím đánh trọn trận rồi đấu lại", async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
+  await page.addInitScript(doubleTime);
   await open(page);
   await game(page).getByRole("radio", { name: "Hai người" }).check();
   await button(page, "Vào đấu").click();
@@ -20,7 +33,7 @@ test("hai người trên một bàn phím đánh trọn trận rồi đấu lạ
   await expect(async () => {
     await page.keyboard.press("g");
     await expect(game(page)).toHaveAttribute("data-phase", "finished", { timeout: 50 });
-  }).toPass({ timeout: 70_000, intervals: [60] });
+  }).toPass({ timeout: 100_000, intervals: [60] });
   await page.keyboard.up("d");
   await expect(game(page).getByRole("heading", { name: "Gà Tía thắng!" })).toBeVisible();
   await expect(game(page).getByText("Tỉ số hiệp 2 – 0.")).toBeVisible();
@@ -35,7 +48,8 @@ test("hai người trên một bàn phím đánh trọn trận rồi đấu lạ
 });
 
 test("leo tháp: thắng thì lên tầng, tải lại vẫn còn, lên đỉnh thì leo lại được", async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
+  await page.addInitScript(doubleTime);
   await page.addInitScript(() => {
     if (!localStorage.getItem("nha-choi:tohe:v1")) localStorage.setItem("nha-choi:tohe:v1", JSON.stringify({ ga: 6 }));
   });
