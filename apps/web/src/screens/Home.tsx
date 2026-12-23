@@ -10,6 +10,7 @@ const GAME_ROTATION_MS = 5000;
 
 /** Order and size of the mosaic. A new game only needs a line here; layoutMosaic closes the gaps. */
 export const gameTiles: Record<GameArtId, { size: TileSize; photo?: true }> = {
+  football: { size: "large", photo: true },
   tohe: { size: "wide", photo: true },
   delivery: { size: "wide", photo: true },
   zephyr: { size: "large", photo: true },
@@ -40,6 +41,7 @@ export function Home({
   onRestored,
   onMarket,
   onDelivery,
+  onFootball,
   onTohe,
   onPuzzle,
   onCaro,
@@ -57,6 +59,7 @@ export function Home({
   onRestored: (game: "spark" | "gloam" | "wick" | "glasswing") => void;
   onMarket: () => void;
   onDelivery: () => void;
+  onFootball: () => void;
   onTohe: () => void;
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
@@ -119,6 +122,7 @@ export function Home({
       description: "Canh con nước và chèo ghe giao hàng trước khi chợ tàn.",
       play: onMarket,
     },
+    { id: "football", title: "Sân Bóng Đèn Lồng", genre: "Bóng đá 3D", description: "Chuyền bóng thắp đèn lồng rồi tung cú sút trong trận 5 đấu 5.", play: onFootball },
     { id: "delivery", title: "Giao Hàng Phố Đèn", genre: "Lái xe 3D", description: "Lái xe máy giao hàng qua khu phố và thắp sáng đèn lồng sau mỗi đơn.", play: onDelivery },
     { id: "tohe", title: "Võ Đài Tò He", genre: "Đối kháng", description: "Sáu đấu sĩ tò he so tài trên mâm gỗ. Bắt bài đối thủ để tung tuyệt chiêu.", play: onTohe },
     { id: "flight", title: "Phiêu Lưu Đảo Đèn", genre: "Bay khám phá", description: "Lái máy bay qua vòng sáng, thu thập đèn và hạ cánh an toàn.", play: onFlight },
