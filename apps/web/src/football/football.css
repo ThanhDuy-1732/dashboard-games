@@ -42,7 +42,7 @@
 .football-stamina { height: 4px; border-radius: 2px; background: #4c4260; overflow: hidden; }
 .football-stamina::after { content: ""; display: block; height: 100%; background: #8fdc9a; transform: scaleX(var(--stamina, 1)); transform-origin: left; }
 
-.football-stage .football-pause {
+.football-stage :is(.football-pause, .football-sound) {
   position: absolute;
   top: var(--edge-t);
   right: var(--edge-r);
@@ -55,6 +55,8 @@
   color: #fff6e3;
   background: #221b30e6;
 }
+.football-stage .football-sound { top: calc(var(--edge-t) + 56px); }
+.football-stage .football-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .football-pause span { width: 14px; height: 18px; border-inline: 4px solid currentColor; }
 .football-shout {
   position: absolute;
@@ -66,6 +68,25 @@
   font: 700 clamp(52px, 13vw, 104px) / 1 var(--display-font);
   text-align: center;
   text-shadow: 0 4px 0 #6e2b25;
+  pointer-events: none;
+}
+
+.football-hint {
+  position: absolute;
+  top: calc(var(--edge-t) + 88px);
+  left: 50%;
+  width: max-content;
+  max-width: min(420px, calc(100% - 160px));
+  margin: 0;
+  padding: 9px 16px;
+  border-radius: 12px;
+  color: #35241b;
+  background: #ffe3a0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
@@ -143,12 +164,21 @@
 .football-panel h1 { margin: 0; color: #a33425; font: 700 clamp(26px, 6vw, 34px) / 1.1 var(--display-font); }
 .football-panel p { margin: 0; line-height: 1.5; }
 .football-panel .football-result { font: 700 46px / 1 var(--display-font); font-variant-numeric: lining-nums; }
+.football-modes { display: flex; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.football-modes legend { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
+.football-modes label { display: flex; flex: 1; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border: 1.5px solid #dcc8a6; border-radius: 12px; font-weight: 700; cursor: pointer; }
+.football-cup { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.football-cup li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid #dcc8a6; border-radius: 12px; }
+.football-cup li[data-now="true"] { border-color: #b8402e; background: #ffe9c4; }
+.football-cup span { display: grid; }
+.football-cup small { color: #69535a; font-size: 13px; line-height: 1.35; }
+.football-cup em { flex: none; color: #9c3324; font-size: 13px; font-style: normal; font-weight: 700; }
 .football-levels { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .football-levels legend { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
 .football-levels label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border: 1.5px solid #dcc8a6; border-radius: 12px; cursor: pointer; }
-.football-levels label:has(:checked) { border-color: #b8402e; background: #ffe9c4; }
-.football-levels label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.football-levels input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #b8402e; }
+.football-panel label:has(:checked) { border-color: #b8402e; background: #ffe9c4; }
+.football-panel label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.football-panel input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #b8402e; }
 .football-levels label span { display: grid; }
 .football-levels small { color: #69535a; font-size: 13px; line-height: 1.35; }
 .football-stage .football-action { min-height: 50px; padding: 10px 22px; border-radius: 12px; color: #fff8ea; background: #b03a29; font-size: 17px; font-weight: 750; }
@@ -172,6 +202,7 @@
   .football-board { left: var(--edge-l); transform: none; }
   .football-stick { height: 68%; }
   .football-panel { gap: 8px; width: min(100%, 620px); padding: 14px 20px; }
-  .football-levels { grid-template-columns: repeat(3, 1fr); }
+  .football-hint { top: var(--edge-t); left: calc(var(--edge-l) + 232px); right: calc(var(--edge-r) + 60px); width: auto; max-width: none; transform: none; }
+  .football-levels, .football-cup { grid-template-columns: repeat(3, 1fr); }
   .football-levels label { padding: 6px 10px; }
 }

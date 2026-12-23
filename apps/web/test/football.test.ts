@@ -1,8 +1,12 @@
-import { describe, expect, it } from "vitest";
+/** @vitest-environment jsdom */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createControls } from "../src/football/controls.js";
 import { createMatch, keeperChance, passTarget, shot, stepMatch, winner } from "../src/football/game.js";
 import { HALF_LENGTH, HALF_WIDTH, RIVALS, STEP } from "../src/football/pitch.js";
 import type { Input, Match } from "../src/football/pitch.js";
+import { FOOTBALL_KEY, readSave, recordResult } from "../src/football/save.js";
+import { cues } from "../src/football/sound.js";
+import type { Heard } from "../src/football/sound.js";
 
 const rival = RIVALS[0]!;
 const still: Input = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
@@ -367,5 +371,55 @@ describe("điều khiển", () => {
     controls.stick(1, 1);
     const { x, z } = controls.read();
     expect(Math.hypot(x, z)).toBeCloseTo(1);
+  });
+});
+
+describe("lưu tiến độ", () => {
+  beforeEach(() => localStorage.clear());
+  const fresh = { wins: [0, 0, 0], cupStage: 0, cups: 0 };
+
+  it("đếm trận thắng giao hữu theo từng độ khó, thua thì không đổi", () => {
+    const won = recordResult(readSave(), "friendly", 1, true);
+    expect(won).toEqual({ save: { ...fresh, wins: [0, 1, 0] }, saved: true });
+    expect(readSave()).toEqual(won.save);
+    expect(recordResult(won.save, "friendly", 1, false).save).toEqual(won.save);
+  });
+  it("thắng trận cúp thì sang trận sau, thắng trận ba thì có cúp và bắt đầu lại", () => {
+    let { save } = recordResult(readSave(), "cup", 0, true);
+    expect(save.cupStage).toBe(1);
+    ({ save } = recordResult(save, "cup", 1, true));
+    ({ save } = recordResult(save, "cup", 2, true));
+    expect(save).toMatchObject({ cupStage: 0, cups: 1 });
+    expect(readSave()).toEqual(save);
+  });
+  it("thua trận cúp thì đá lại đúng trận đó", () => {
+    const { save } = recordResult(readSave(), "cup", 0, true);
+    expect(recordResult(save, "cup", 1, false).save.cupStage).toBe(1);
+  });
+  it.each(["{", "null", "[]", '{"wins":[-1,"a",1e99],"cupStage":9,"cups":-2}', '{"wins":7}'])("bản lưu hỏng %s trở về giá trị an toàn", (bad) => {
+    localStorage.setItem(FOOTBALL_KEY, bad);
+    expect(readSave()).toEqual(fresh);
+  });
+  it("trình duyệt chặn lưu thì vẫn giữ tiến độ trong lần chơi này", () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      expect(recordResult(readSave(), "cup", 0, true)).toEqual({ save: { ...fresh, cupStage: 1 }, saved: false });
+    } finally { blocked.mockRestore(); }
+  });
+});
+
+describe("âm thanh", () => {
+  const quiet: Heard = { counts: { kick: 0, bounce: 0, tackle: 0, save: 0, light: 0 }, score: [0, 0], phase: "play" };
+  it("im lặng khi không có gì xảy ra", () => expect(cues(quiet, quiet)).toEqual([]));
+  it.each(["kick", "bounce", "tackle", "save", "light"] as const)("%s phát đúng một tiếng", (name) => {
+    expect(cues(quiet, { ...quiet, counts: { ...quiet.counts, [name]: 1 } })).toEqual([name]);
+  });
+  it("ghi bàn và thủng lưới khác tiếng", () => {
+    expect(cues(quiet, { ...quiet, score: [1, 0], phase: "goal" })).toEqual(["goal"]);
+    expect(cues(quiet, { ...quiet, score: [0, 1], phase: "goal" })).toEqual(["conceded"]);
+  });
+  it("thổi còi khi giao bóng và khi hết trận", () => {
+    expect(cues({ ...quiet, phase: "kickoff" }, quiet)).toEqual(["whistle"]);
+    expect(cues(quiet, { ...quiet, phase: "over" })).toEqual(["whistle"]);
   });
 });

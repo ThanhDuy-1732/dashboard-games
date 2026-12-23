@@ -86,7 +86,7 @@ for (const [width, height] of [[390, 844], [844, 390]] as const) {
         const { left, top, right, bottom } = node.getBoundingClientRect();
         return { name: node.getAttribute("data-hud"), left, top, right, bottom };
       }));
-      expect(boxes.map(({ name }) => name).sort()).toEqual(["pass", "pause", "score", "shoot", "sprint", "stick"]);
+      expect(boxes.map(({ name }) => name).sort()).toEqual(["pass", "pause", "score", "shoot", "sound", "sprint", "stick"]);
       for (const [index, a] of boxes.entries()) {
         expect(a.left, a.name!).toBeGreaterThanOrEqual(0);
         expect(a.top, a.name!).toBeGreaterThanOrEqual(0);
@@ -101,3 +101,78 @@ for (const [width, height] of [[390, 844], [844, 390]] as const) {
     });
   });
 }
+
+test("Cúp mở đúng trận đã lưu và ghi kết quả khi hết trận", async ({ page }) => {
+  test.setTimeout(100_000);
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("nha-choi:football:v1")) localStorage.setItem("nha-choi:football:v1", '{"wins":[1,0,0],"cupStage":1,"cups":0}');
+    // Mỗi khung hình tính là 0,1 giây, mức tối đa trò chơi nhận.
+    const frame = window.requestAnimationFrame.bind(window);
+    let time = 0;
+    window.requestAnimationFrame = (callback) => frame(() => callback(time += 100));
+  });
+  await open(page);
+  await game(page).getByRole("radio", { name: "Cúp Phố Đèn" }).check();
+  await expect(game(page).getByRole("listitem")).toHaveText([/Xóm Chài.*Đã thắng/, /Phố Cổ.*Trận này/, /Bến Xe/]);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page).locator("[data-hud=score]")).toContainText("Phố Cổ");
+  await expect(game(page)).toHaveAttribute("data-phase", "finished", { timeout: 80_000 });
+  const [home, away] = (await game(page).getAttribute("data-score"))!.split("-").map(Number) as [number, number];
+  const won = home > away;
+  await expect(game(page).getByRole("button", { name: won ? "Trận tiếp: Bến Xe" : "Đá lại", exact: true })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("nha-choi:football:v1")!).cupStage)).toBe(won ? 2 : 1);
+});
+
+test("âm thanh dừng khi tạm nghỉ, tắt được và nhớ lựa chọn", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Original = window.AudioContext;
+    window.AudioContext = class extends Original {
+      constructor() { super(); (window as unknown as { audio: AudioContext }).audio = this; }
+    };
+  });
+  const state = () => page.evaluate(() => (window as unknown as { audio?: AudioContext }).audio?.state);
+  await open(page);
+  expect(await state()).toBeUndefined();
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect.poll(state).toBe("running");
+  await page.keyboard.press("Escape");
+  await expect.poll(state).toBe("suspended");
+  await game(page).getByRole("button", { name: "Tiếp tục" }).click();
+  await expect.poll(state).toBe("running");
+  await page.keyboard.press("m");
+  await expect.poll(state).toBe("suspended");
+  await page.keyboard.press("Escape");
+  await game(page).getByRole("button", { name: "Về Nhà Chơi" }).click();
+  await expect.poll(state).toBe("closed");
+  await open(page);
+  await expect(game(page).getByRole("button", { name: "Âm thanh: đang tắt" })).toBeVisible();
+});
+
+test("người mới thấy nhắc nhở, người đã thắng thì không", async ({ page }) => {
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page).locator(".football-hint")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("nha-choi:football:v1", '{"wins":[1,0,0],"cupStage":0,"cups":0}'));
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page)).toHaveAttribute("data-match", "play");
+  await page.waitForTimeout(800);
+  await expect(game(page).locator(".football-hint")).toHaveCount(0);
+});
+
+test("điện thoại chơi được khi offline", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await expect(page.getByText("Đã sẵn sàng chơi với máy khi offline.")).toBeVisible();
+    await page.reload();
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    await context.setOffline(true);
+    await open(page);
+    await game(page).getByRole("button", { name: "Vào trận" }).tap();
+    await expect(game(page)).toHaveAttribute("data-match", "play");
+  } finally {
+    await context.close();
+  }
+});

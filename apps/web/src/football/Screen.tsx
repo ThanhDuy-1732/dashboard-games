@@ -5,10 +5,14 @@ import { isNative } from "../platform.js";
 import { createControls } from "./controls.js";
 import type { Button } from "./controls.js";
 import { createMatch, stepMatch, winner } from "./game.js";
-import { FRIENDLY, MAX_LIGHTS, STEP, teamOf } from "./pitch.js";
+import { CUP, FRIENDLY, MAX_LIGHTS, STEP, teamOf } from "./pitch.js";
 import type { Match } from "./pitch.js";
+import { readSave, recordResult } from "./save.js";
+import type { Index, Mode } from "./save.js";
 import { createFootballScene } from "./scene.js";
 import type { FootballScene } from "./scene.js";
+import { createFootballSound, readMuted, saveMuted } from "./sound.js";
+import type { FootballSound } from "./sound.js";
 import "./football.css";
 
 type Phase = "ready" | "running" | "paused" | "finished" | "unavailable";
@@ -20,6 +24,17 @@ const MOVES: Record<string, readonly [number, number]> = {
 };
 const STICK = 56;
 const NOTES = ["Mới làm quen, đối thủ chạy chậm.", "Cân sức cân tài.", "Hai người áp sát, thủ môn chắc tay."];
+const STYLES = ["Lùi sâu, chờ phản công.", "Chuyền ngắn liên tục.", "Áp sát ngay từ sân đối phương."];
+/** Nhắc người chưa thắng trận nào; mỗi câu hiện một lần. */
+const TIPS: { when(match: Match): boolean; text: string; key: string }[] = [
+  { when: ({ ball, active }) => ball.owner === active, text: "Bấm Chuyền khi đồng đội thoáng. Mỗi đường chuyền dài thắp một đèn.", key: "J" },
+  { when: ({ ball, active }) => ball.owner === active && ball.x > 6, text: "Giữ nút Sút để lấy đà, thả ra để sút.", key: "K" },
+  {
+    when: ({ ball, active, players }) => ball.owner !== null && ball.owner > 5 && Math.hypot(players[active]!.x - ball.x, players[active]!.z - ball.z) < 4,
+    text: "Chạy sát đối thủ rồi bấm Cướp bóng.", key: "K",
+  },
+];
+const TIP_SECONDS = 4;
 const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
 
 function hud(match: Match) {
@@ -46,8 +61,18 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
   const thumb = useRef<{ id: number; x: number; y: number } | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const mode = useRef<Phase>("ready");
-  const [level, setLevel] = useState(0);
+  const [level, setLevel] = useState<Index>(0);
   const [state, setState] = useState(() => hud(match.current));
+  const [modeChoice, setModeChoice] = useState<Mode>("friendly");
+  const fixture = useRef<{ mode: Mode; index: Index }>({ mode: "friendly", index: 0 });
+  const [save, setSave] = useState(readSave);
+  const saved = useRef(save);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const tips = useRef<typeof TIPS>([]);
+  const [tip, setTip] = useState("");
+  const [muted, setMuted] = useState(readMuted);
+  const quiet = useRef(muted);
+  const sound = useRef<FootballSound | null>(null);
   const [message, setMessage] = useState("Thiết bị này cần hỗ trợ WebGL 2 để hiển thị sân bóng.");
 
   const letGo = useCallback(() => {
@@ -60,15 +85,35 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
 
   const changePhase = useCallback((next: Phase) => {
     mode.current = next;
+    if (next === "running") sound.current ??= createFootballSound(quiet.current);
+    sound.current?.setMode(next === "running" ? "running" : next === "finished" ? "ending" : "silent");
     letGo();
     setPhase(next);
   }, [letGo]);
 
   function start() {
-    match.current = createMatch(FRIENDLY[level]!, newSeed());
+    const { wins, cupStage, cups } = saved.current;
+    const index = modeChoice === "cup" ? cupStage : level;
+    fixture.current = { mode: modeChoice, index };
+    tips.current = cups + cupStage + wins[0] + wins[1] + wins[2] === 0 ? [...TIPS] : [];
+    match.current = createMatch((modeChoice === "cup" ? CUP : FRIENDLY)[index], newSeed());
+    setTip("");
     setState(hud(match.current));
     changePhase("running");
   }
+
+  const toggleSound = useCallback(() => {
+    const next = !quiet.current;
+    quiet.current = next;
+    saveMuted(next);
+    sound.current?.setMuted(next);
+    setMuted(next);
+  }, []);
+
+  useEffect(() => () => {
+    sound.current?.dispose();
+    sound.current = null;
+  }, []);
 
   useEffect(() => {
     if (phase === "running") stage.current?.focus({ preventScroll: true });
@@ -91,7 +136,26 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     let clock = 0;
     let shown = "";
     let drawn: Match | undefined;
+    let tipUntil = 0;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    function finish() {
+      const { mode: kind, index } = fixture.current;
+      const outcome = recordResult(saved.current, kind, index, winner(match.current) === 0);
+      saved.current = outcome.save;
+      setSave(outcome.save);
+      setSaveFailed(!outcome.saved);
+      changePhase("finished");
+    }
+
+    function remind(game: Match) {
+      if (clock < tipUntil) return;
+      const found = game.phase === "play" ? tips.current.findIndex(({ when }) => when(game)) : -1;
+      if (found < 0) { if (tipUntil) { tipUntil = 0; setTip(""); } return; }
+      const [{ text, key }] = tips.current.splice(found, 1) as [typeof TIPS[number]];
+      tipUntil = clock + TIP_SECONDS;
+      setTip(window.matchMedia("(pointer: coarse)").matches ? text : `${text} (Phím ${key})`);
+    }
 
     function animate(now: number) {
       frame = requestAnimationFrame(animate);
@@ -127,7 +191,9 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
           shown = key;
           setState(next);
         }
-        if (game.phase === "over") changePhase("finished");
+        remind(game);
+        sound.current?.update(game);
+        if (game.phase === "over") finish();
       }
       scene.render(game, clock, motion.matches);
       drawn = playing ? undefined : game;
@@ -144,6 +210,10 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
       if (event.code === "Escape" || event.code === "KeyP") {
         event.preventDefault();
         pause();
+        return;
+      }
+      if (event.code === "KeyM") {
+        if (!event.repeat) toggleSound();
         return;
       }
       const button = KEYS[event.code];
@@ -183,7 +253,7 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
       void native?.then((listener) => listener?.remove()).catch(() => undefined);
       scene.dispose();
     };
-  }, [changePhase, controls, letGo]);
+  }, [changePhase, controls, letGo, toggleSound]);
 
   const hold = (button: Button) => {
     const release = (event: ReactPointerEvent) => controls.release(`pointer-${event.pointerId}`);
@@ -234,6 +304,10 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
   const playing = phase === "running" || phase === "paused";
   const rival = match.current.rival;
   const won = winner(match.current) === 0;
+  const played = fixture.current;
+  const champion = won && played.mode === "cup" && played.index === 2;
+  const title = champion ? "Vô địch Cúp Phố Đèn!" : won ? "Bạn thắng!" : `${rival.name} thắng`;
+  const again = champion ? "Đá cúp mới" : won && played.mode === "cup" ? `Trận tiếp: ${CUP[save.cupStage].name}` : "Đá lại";
 
   return (
     <section
@@ -258,6 +332,13 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
             <span className="football-stamina" aria-hidden="true" />
           </div>
           <button type="button" className="football-pause" data-hud="pause" aria-label="Tạm dừng" onClick={() => changePhase("paused")}><span /></button>
+          <button type="button" className="football-sound" data-hud="sound" aria-label={muted ? "Bật âm thanh" : "Tắt âm thanh"} onClick={toggleSound}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+              <path d={muted ? "M15.5 9.5l5 5M20.5 9.5l-5 5" : "M15 9a4.2 4.2 0 0 1 0 6M17.5 6.5a7.8 7.8 0 0 1 0 11"} />
+            </svg>
+          </button>
+          {tip && state.phase !== "goal" && <p className="football-hint" role="status">{tip}</p>}
           {state.phase === "goal" && <p className="football-shout" role="status">{match.current.ball.x > 0 ? "Vàooo!" : "Thủng lưới"}</p>}
           <div className="football-stick" data-hud="stick" {...stick}><span className="football-base"><i /></span></div>
           <div className="football-buttons">
@@ -275,17 +356,37 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
               <>
                 <h1>Sân Bóng Đèn Lồng</h1>
                 <p>Chuyền bóng để thắp đèn lồng. Càng nhiều đèn, cú sút càng hiểm. Mất bóng thì đèn tắt.</p>
-                <fieldset className="football-levels">
-                  <legend>Chọn đối thủ</legend>
-                  {FRIENDLY.map(({ id, name }, index) => (
-                    <label key={id}>
-                      <input type="radio" name="football-level" checked={level === index} onChange={() => setLevel(index)} />
-                      <span><b>{name}</b><small>{NOTES[index]}</small></span>
-                    </label>
+                <fieldset className="football-modes">
+                  <legend>Chế độ chơi</legend>
+                  {([["friendly", "Giao hữu"], ["cup", "Cúp Phố Đèn"]] as const).map(([id, name]) => (
+                    <label key={id}><input type="radio" name="football-mode" checked={modeChoice === id} onChange={() => setModeChoice(id)} />{name}</label>
                   ))}
                 </fieldset>
+                {modeChoice === "friendly" ? (
+                  <fieldset className="football-levels">
+                    <legend>Chọn đối thủ</legend>
+                    {FRIENDLY.map(({ id, name }, index) => (
+                      <label key={id}>
+                        <input type="radio" name="football-level" checked={level === index} onChange={() => setLevel(index as Index)} />
+                        <span><b>{name}</b><small>{NOTES[index]}{save.wins[index]! > 0 && ` Đã thắng ${save.wins[index]} trận.`}</small></span>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <>
+                    <ol className="football-cup">
+                      {CUP.map(({ id, name }, index) => (
+                        <li key={id} data-now={index === save.cupStage}>
+                          <span><b>{name}</b><small>{STYLES[index]}</small></span>
+                          <em>{index < save.cupStage ? "Đã thắng" : index === save.cupStage ? "Trận này" : ""}</em>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="football-help">Thua thì đá lại đúng trận đó.{save.cups > 0 && ` Bạn đã vô địch ${save.cups} lần.`}</p>
+                  </>
+                )}
                 <button type="button" className="football-action" ref={primary} onClick={start}>Vào trận</button>
-                <p className="football-help football-help-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để chạy, <kbd>J</kbd> chuyền hoặc đổi người, giữ <kbd>K</kbd> để sút hoặc bấm để cướp bóng, <kbd>Shift</kbd> tăng tốc.</p>
+                <p className="football-help football-help-keys"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> để chạy, <kbd>J</kbd> chuyền hoặc đổi người, giữ <kbd>K</kbd> để sút hoặc bấm để cướp bóng, <kbd>Shift</kbd> tăng tốc, <kbd>M</kbd> tắt tiếng.</p>
                 <p className="football-help football-help-touch">Kéo ở nửa trái màn hình để chạy và ngắm. Giữ nút Sút lâu hơn để sút mạnh hơn.</p>
               </>
             )}
@@ -299,14 +400,16 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
             )}
             {phase === "finished" && (
               <>
-                <h1>{won ? "Bạn thắng!" : `${rival.name} thắng`}</h1>
+                <h1>{title}</h1>
                 <p className="football-result">{state.home} – {state.away}</p>
                 <p>{won ? "Cả phố reo hò dưới ánh đèn." : "Thử chuyền thêm vài đường để thắp đèn trước khi sút."}</p>
-                <button type="button" className="football-action" ref={primary} onClick={start}>Đá lại</button>
-                <button type="button" className="football-link" onClick={() => changePhase("ready")}>Đổi đối thủ</button>
+                <button type="button" className="football-action" ref={primary} onClick={start}>{again}</button>
+                {saveFailed && <p role="status">Trình duyệt chưa lưu được kết quả trên thiết bị này.</p>}
+                <button type="button" className="football-link" onClick={() => changePhase("ready")}>Đổi trận khác</button>
               </>
             )}
             {phase === "unavailable" && (<><h1>Không mở được cảnh 3D</h1><p>{message}</p></>)}
+            {phase !== "unavailable" && <button type="button" className="football-link" onClick={toggleSound}>Âm thanh: {muted ? "đang tắt" : "đang bật"}</button>}
             <button type="button" className="football-link" onClick={onBack}>Về Nhà Chơi</button>
           </div>
         </div>
