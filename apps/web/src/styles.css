@@ -503,53 +503,6 @@ h1 > span {
 @keyframes hero-art-in {
   from { opacity: 0; transform: translateX(22px) scale(0.96); }
 }
-.hero-picker {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-.hero-choice {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  min-height: 55px;
-  overflow: hidden;
-  padding: 5px 8px;
-  border: 1px solid var(--hero-border);
-  border-radius: 9px;
-  color: var(--ink);
-  background: var(--white);
-  text-align: left;
-}
-.hero-choice[aria-current],
-.hero-choice:hover {
-  border-color: var(--hero-ink);
-  background: var(--hero-tint);
-}
-.hero-choice .game-art {
-  flex: none;
-  width: clamp(32px, 4.2vw, 45px);
-}
-.hero-choice-title {
-  font-size: 0.75rem;
-  font-weight: 750;
-  line-height: 1.25;
-}
-.hero-choice-progress {
-  position: absolute;
-  inset: auto 0 0;
-  height: 3px;
-  background: var(--hero-ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  animation: hero-progress linear forwards;
-}
-@keyframes hero-progress {
-  to { transform: scaleX(1); }
-}
 .hero-theme-ty-phu {
   --hero-tint: #e2ead6;
   --hero-medallion: #c9d9b8;
@@ -590,22 +543,10 @@ h1 > span {
   --hero-medallion: #b3d6c7;
   --hero-ink: #28584e;
 }
-.hero-picker-expanded { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.puzzle-cover { background: var(--hero-tint); }
-.puzzle-cover .game-art { width: 80%; }
 .hero-theme-market {
   --hero-tint: #dceced;
   --hero-medallion: #badadd;
   --hero-ink: #20545e;
-}
-@media (max-width: 1050px) {
-  .hero-choice {
-    justify-content: center;
-    padding-inline: 4px;
-  }
-  .hero-choice-title {
-    display: none;
-  }
 }
 @media (max-width: 580px) {
   .hero-header {
@@ -638,16 +579,6 @@ h1 > span {
   .hero-game-cta {
     margin-top: auto;
   }
-  .hero-picker {
-    gap: 5px;
-  }
-  .hero-choice {
-    min-height: 44px;
-    padding: 3px;
-  }
-  .hero-picker-expanded { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hero-picker-expanded .hero-choice { justify-content: flex-start; }
-  .hero-picker-expanded .hero-choice-title { display: block; font-size: .62rem; }
 }
 .button {
   display: inline-flex;
@@ -683,57 +614,6 @@ h1 > span {
 .secondary:hover {
   background: #f4e8cf;
 }
-.section-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 29px 0 16px;
-}
-.section-title h2 {
-  font-size: 18px;
-  letter-spacing: -0.5px;
-}
-.section-title > span {
-  font-size: 10px;
-  color: var(--muted);
-}
-.game-card {
-  display: flex;
-  align-items: center;
-  background: #fff9eb;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 18px;
-  gap: 25px;
-}
-.game-cover {
-  width: 204px;
-  align-self: stretch;
-  min-height: 160px;
-  border-radius: 11px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  color: #efe1bd;
-  background:
-    repeating-linear-gradient(0deg, #efdcac35 0 1px, transparent 1px 22px),
-    repeating-linear-gradient(90deg, #efdcac35 0 1px, transparent 1px 22px),
-    var(--deep);
-  border: 5px double #cfbd90;
-}
-.game-cover svg {
-  width: 56px;
-  height: 56px;
-  stroke-width: 1.2;
-}
-.game-description {
-  flex: 1;
-}
-.tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
 .tag {
   display: inline-flex;
   align-items: center;
@@ -749,50 +629,6 @@ h1 > span {
   background: #e5ead8;
   color: #3b6244;
 }
-.game-description h3 {
-  font-size: 24px;
-  letter-spacing: -0.75px;
-  margin-top: 10px;
-}
-.game-description p {
-  font-size: 11px;
-  line-height: 1.8;
-  color: var(--muted);
-  margin-top: 6px;
-}
-.game-modes {
-  display: flex;
-  gap: 16px;
-  margin-top: 13px;
-  color: #566352;
-  font-size: 9px;
-  flex-wrap: wrap;
-}
-.game-modes span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.game-modes svg {
-  width: 12px;
-  height: 12px;
-}
-.game-card > .button {
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-.home-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 25px;
-  margin: 24px 0 9px;
-}
-.start-tip {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
 .tip-icon {
   background: #ecefe3;
   display: grid;
@@ -802,16 +638,6 @@ h1 > span {
   border-radius: 12px;
   color: #566352;
   flex-shrink: 0;
-}
-.start-tip h3 {
-  font-size: 12px;
-  font-weight: 650;
-}
-.start-tip p {
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 6px;
-  line-height: 1.7;
 }
 .text-button {
   background: none;
@@ -1756,11 +1582,6 @@ dialog > .button {
 .mobile-nav {
   display: none;
 }
-@media (min-width: 1550px) {
-  .game-cover {
-    width: 240px;
-  }
-}
 @media (max-width: 1150px) {
   .sidebar {
     width: 185px;
@@ -1783,31 +1604,6 @@ dialog > .button {
   }
   .topbar {
     margin: 0 28px;
-  }
-  .game-card {
-    gap: 18px;
-    padding: 15px;
-  }
-  .game-cover {
-    width: 165px;
-  }
-  .game-card > .button {
-    padding: 11px;
-    margin: 0;
-    gap: 9px;
-  }
-  .game-modes {
-    gap: 8px;
-  }
-  .game-description h3 {
-    font-size: 21px;
-  }
-  .home-bottom {
-    align-items: flex-start;
-  }
-  .home-bottom > .text-button {
-    font-size: 10px;
-    white-space: nowrap;
   }
   .setup-layout {
     gap: 20px;
@@ -1895,9 +1691,6 @@ dialog > .button {
   .workspace {
     margin-left: 76px;
     width: calc(100% - 76px);
-  }
-  .game-cover {
-    width: 175px;
   }
   .play-layout {
     grid-template-columns: minmax(0, 1fr) 245px;
@@ -1989,79 +1782,9 @@ dialog > .button {
     font-size: 11px;
     margin-bottom: 8px;
   }
-  .section-title {
-    margin-top: 25px;
-  }
-  .section-title h2 {
-    font-size: 17px;
-  }
-  .section-title > span {
-    font-size: 8px;
-  }
-  .game-card {
-    flex-wrap: wrap;
-    gap: 15px;
-    padding: 15px;
-    border-radius: 15px;
-    align-items: stretch;
-  }
-  .game-cover {
-    width: 105px;
-    min-height: 144px;
-    align-self: stretch;
-  }
-  .game-description {
-    min-width: 0;
-    padding-top: 2px;
-  }
-  .game-description h3 {
-    font-size: 21px;
-    margin-top: 10px;
-  }
-  .game-description p {
-    font-size: 10px;
-    margin-top: 7px;
-  }
-  .game-description p br {
-    display: none;
-  }
-  .tags {
-    gap: 4px;
-  }
   .tag {
     font-size: 8px;
     padding: 4px 6px;
-  }
-  .game-modes {
-    font-size: 8px;
-    gap: 7px;
-    margin-top: 10px;
-  }
-  .game-modes > span:last-child {
-    width: 100%;
-    font-size: 7px;
-  }
-  .game-card > .button {
-    width: 100%;
-    min-height: 42px;
-    font-size: 11px;
-    justify-content: space-between;
-    padding: 11px 15px;
-  }
-  .home-bottom {
-    display: block;
-    margin-top: 22px;
-  }
-  .start-tip h3 {
-    font-size: 12px;
-  }
-  .start-tip p {
-    font-size: 10px;
-    max-width: 270px;
-  }
-  .home-bottom > .text-button {
-    margin-top: 14px;
-    margin-left: 54px;
   }
   .workspace-footer {
     margin: 0 21px 79px;
@@ -3098,7 +2821,6 @@ dialog + .backdrop {
 }
 
 /* Atlas covers, forms and game panels share the same paper and ruled edges. */
-.game-card,
 .resume-card,
 .mode-card,
 .setup-panel,
@@ -3113,7 +2835,6 @@ dialog {
 }
 .setup-panel,
 .lobby-main,
-.game-card,
 .players-panel,
 .activity-panel,
 dialog {

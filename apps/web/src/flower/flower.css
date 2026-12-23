@@ -152,14 +152,6 @@
 
 /* The home cover shares the same flower art as the playable board. */
 .flower-mini{color:#a43e69;background:#f1d5dd}
-.flower-home-card .flower-cover{display:flex;gap:0;align-items:center;justify-content:center;background:#e3ebce}
-.flower-home-card .blossom{position:relative;display:block;width:44px;height:44px;flex-shrink:0;--petal-count:8;--bloom:#ed77a0;filter:drop-shadow(1px 4px 2px #264a3538)}
-.flower-home-card .blossom.flower-yellow{--bloom:#ffce5c;--petal-count:12}
-.flower-home-card .blossom.flower-purple{--bloom:#aa8cdf;--petal-count:5}
-.flower-home-card .blossom .petal{position:absolute;left:32%;top:0;width:36%;height:52%;border-radius:65% 65% 40% 40%;transform-origin:50% 94%;transform:rotate(calc(var(--p)*360deg/var(--petal-count)));background:radial-gradient(ellipse at 30% 15%,#fff4dd,var(--bloom) 40%,color-mix(in srgb,var(--bloom) 70%,#793350));box-shadow:inset 1px 2px 1px #ffffff88,0 2px 1px #6d3e5c44}
-.flower-home-card .blossom .inner-corolla{position:absolute;inset:22%;transform:rotate(24deg)}
-.flower-home-card .blossom .heart{position:absolute;inset:39%;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fff8b9,#e4b042 70%,#a27626);box-shadow:0 2px 2px #68471f66}
-.flower-home-card .blossom:nth-child(2){margin-top:28px;margin-left:-10px;margin-right:-10px}
 .flower-screen .flower-star-guide{display:block;margin-top:10px;font-size:11px;color:var(--sub);line-height:1.6}
 @media(max-width:600px){.flower-screen .flower-star-guide{max-width:90px;font-size:10px}}
 

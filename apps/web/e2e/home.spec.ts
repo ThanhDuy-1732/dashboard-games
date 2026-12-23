@@ -7,27 +7,18 @@ test("the home slider advances every five seconds and wraps through all games", 
   await page.goto("/");
   const slider = page.getByRole("region", { name: "Chọn trò để chơi" });
   const game = (name: string) => slider.getByRole("button", { name, exact: true });
-  const choices = slider.getByRole("group", { name: "Chuyển đến trò chơi" });
-  await expect(game("Xem Cờ Caro")).toBeVisible();
-  const titles = await choices.getByRole("button").allTextContents();
-  expect(titles).toEqual([
-    "Cờ tỷ phú",
-    "Cờ Caro",
-    "Vườn Hoa",
-    "Lò Gốm",
-    "Thằn Lằn Núi Lửa",
-    "Chợ Nổi Cuối Ngày",
-    "Giao Hàng Phố Đèn",
-    "Phiêu Lưu Đảo Đèn",
-    "Bưu Điện Trên Không",
-    "Vịnh Câu Cá",
-    "Võ Đài Bến Đèn",
-    "Hành Trình Cứu Sao",
-    "Bí Ẩn Nhà Kính",
-    "Rạp Bóng Giấy",
-    "Bưu Thiếp Gấp",
-    "Tiệm Băng Tua Ngược",
-  ]);
+  const tiles = page.getByRole("region", { name: "Tất cả trò chơi" }).getByRole("button");
+  await expect(game("Cờ tỷ phú")).toBeVisible();
+  const count = await tiles.count();
+  const titles: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    titles.push((await slider.locator(".hero-game").getAttribute("aria-label"))!);
+    await game("Trò tiếp theo").click();
+  }
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  expect(titles.slice(0, 2)).toEqual(["Cờ tỷ phú", "Cờ Caro"]);
+  expect(new Set(titles).size).toBe(count);
   const first = titles[0]!;
   const last = titles.at(-1)!;
 
@@ -50,6 +41,29 @@ test("the home slider advances every five seconds and wraps through all games", 
   await expect(game(last)).toBeVisible();
   await game("Trò tiếp theo").click();
   await expect(game(first)).toBeVisible();
-  await game(`Xem ${last}`).click();
-  await expect(game(last)).toBeVisible();
 });
+
+for (const width of [360, 390, 720, 721, 801, 1024, 1151, 1281, 1440]) {
+  test(`the mosaic fills its rectangle and keeps labels clear at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    const mosaic = page.locator(".mosaic");
+    await expect(mosaic).toBeVisible();
+    const report = await mosaic.evaluate((grid) => {
+      const box = grid.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(grid).columnGap);
+      const pieces = [...grid.children].map((piece) => ({ piece, rect: piece.getBoundingClientRect() }));
+      const area = pieces.reduce((sum, { rect }) => sum + (rect.width + gap) * (rect.height + gap), 0);
+      const clashes = pieces.filter(({ piece, rect }) => {
+        const label = piece.querySelector(".piece-label")!.getBoundingClientRect();
+        const art = piece.querySelector(".game-art")!.getBoundingClientRect();
+        const outside = label.left < rect.left || label.right > rect.right || label.top < rect.top;
+        return outside || (piece.classList.contains("piece-small") && label.top < art.bottom - 1);
+      }).map(({ piece }) => piece.getAttribute("aria-label"));
+      return { filled: area / ((box.width + gap) * (box.height + gap)), clashes, overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(report.filled).toBeCloseTo(1, 2);
+    expect(report.clashes).toEqual([]);
+    expect(report.overflow).toBeLessThanOrEqual(0);
+  });
+}

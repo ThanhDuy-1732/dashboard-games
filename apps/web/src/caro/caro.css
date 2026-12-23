@@ -5,40 +5,9 @@
   --caro-o: #296b61;
   --caro-winner: #f7dc93;
 }
-
-.caro-home-card {
-  margin-top: 14px;
-}
-.game-cover.caro-cover {
-  display: grid;
-  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  gap: 1px;
-  padding: 9px;
-  background: var(--caro-grid-line);
-  color: var(--ink);
-}
-.caro-cover > div {
-  display: grid;
-  place-items: center;
-  background: var(--caro-sheet);
-  font-family: var(--display-font);
-  font-weight: 700;
-  line-height: 1;
-}
-.caro-home-actions {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-}
 .caro-mini {
   color: var(--caro-x);
   font: 700 1.45rem var(--display-font);
-}
-.caro-cover [data-mark="X"] {
-  color: var(--caro-x);
-}
-.caro-cover [data-mark="O"] {
-  color: var(--caro-o);
 }
 
 .caro-heading {
@@ -372,14 +341,6 @@ button.caro-mode:hover {
 @media (max-width: 780px) {
   .caro-menu {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 580px) {
-  .caro-home-card {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-  .caro-home-actions {
-    grid-column: 1 / -1;
   }
 }
 @media (max-width: 400px) {

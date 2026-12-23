@@ -452,8 +452,6 @@
   margin-bottom: 12px;
   color: var(--kiln-action);
 }
-.game-card .kiln-cover { background: #813f2e; }
-.kiln-cover .kiln-vase { width: 38px; height: 46px; }
 .sidebar-game .kiln-nav-icon { background: #923d27; }
 .kiln-nav-icon .kiln-vase { width: 15px; height: 18px; }
 

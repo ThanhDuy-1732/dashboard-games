@@ -217,6 +217,7 @@ test("the sidebar opens the offline map picker and allows changing maps after a 
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
   await context.setOffline(true);
   await page.reload();
+  await page.getByRole("button", { name: "Chơi Cờ Caro", exact: true }).click();
   await page.locator(".sidebar-game").getByRole("button", { name: /^Thằn Lằn Núi Lửa/ }).click();
   const volcano = game(page).getByRole("radio", { name: "Núi lửa", exact: true });
   const ice = game(page).getByRole("radio", { name: "Hẻm núi băng" });

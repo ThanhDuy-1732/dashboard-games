@@ -1,0 +1,145 @@
+.home .hero-header h1 {
+  font-size: clamp(1.6rem, 2.9vw, 2.25rem);
+  line-height: 1.2;
+}
+
+.resume-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.home .resume-card {
+  flex-wrap: nowrap;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 12px 12px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--hero-tint);
+}
+.home .resume-card .game-art { width: 56px; }
+.home .resume-card > div { min-width: 0; }
+.home .resume-card h2 { font-size: 1.125rem; line-height: 1.25; }
+.home .resume-card p { margin-top: 3px; font-size: 0.8125rem; line-height: 1.4; }
+.home .resume-card .button {
+  flex: none;
+  width: auto;
+  gap: 10px;
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+
+.mosaic-section { margin-top: 36px; }
+.mosaic-section h2 {
+  margin-bottom: 14px;
+  font-size: clamp(1.35rem, 2.1vw, 1.65rem);
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+/* layoutMosaic orders the tiles so that dense placement leaves no holes. */
+.mosaic {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: clamp(118px, 11.5vw, 164px);
+  grid-auto-flow: row dense;
+  gap: 12px;
+}
+.piece {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  align-items: flex-end;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 18px;
+  color: var(--hero-ink);
+  background: var(--hero-medallion);
+  text-align: left;
+}
+.piece-wide { grid-column: span 2; }
+.piece-large { grid-column: span 2; grid-row: span 2; }
+.piece:active { transform: none; }
+
+.piece .game-art {
+  position: absolute;
+  transition: transform 220ms ease-out;
+}
+.piece-small .game-art { top: 8%; left: 50%; width: auto; height: 58%; margin-left: calc(clamp(118px, 11.5vw, 164px) * -0.29); }
+.piece-wide .game-art { top: 8%; right: 5%; width: auto; height: 84%; }
+.piece-large .game-art { top: 5%; right: 7%; width: auto; height: 70%; }
+.piece-photo .game-art {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+.piece-label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  max-width: 100%;
+}
+.piece-title {
+  font-family: var(--display-font);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.piece-large .piece-title { font-size: clamp(1.4rem, 2.1vw, 1.875rem); }
+.piece-photo .piece-title { font-size: 1.0625rem; }
+.piece-large.piece-photo .piece-title { font-size: clamp(1.125rem, 1.7vw, 1.5rem); }
+.piece-genre { font-size: 0.8125rem; font-weight: 650; line-height: 1.35; }
+.piece-small { justify-content: center; padding: 10px 8px 12px; text-align: center; }
+.piece-small .piece-title { font-size: 1rem; }
+.piece-wide:not(.piece-photo) .piece-label { max-width: 52%; }
+.piece-photo .piece-label {
+  padding: 7px 12px 8px;
+  border-radius: 11px;
+  background: var(--hero-tint);
+}
+/* The fighters stand on the left of this cover, so its label sits on the right. */
+.piece.hero-theme-spark { justify-content: flex-end; }
+@media (hover: hover) {
+  .piece:hover .game-art { transform: scale(1.05); }
+}
+
+@media (max-width: 1280px) {
+  .piece-small .game-art { height: 52%; margin-left: calc(clamp(118px, 11.5vw, 164px) * -0.26); }
+  .piece-small .piece-title { font-size: 0.875rem; }
+  .piece-photo .piece-title { font-size: 0.9375rem; }
+  .piece-photo .piece-label { padding: 6px 10px 7px; }
+}
+@media (max-width: 800px) {
+  .piece-small { padding-inline: 2px; }
+  .piece-small .piece-title { font-size: 0.8125rem; }
+}
+@media (max-width: 720px) {
+  .home .resume-card .game-art { width: 46px; }
+  .home .resume-card .button { padding-inline: 14px; }
+  .mosaic-section { margin-top: 26px; }
+  .mosaic {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(98px, 25vw, 150px);
+    gap: 8px;
+  }
+  .piece { padding: 8px; border-radius: 15px; }
+  .piece-phone-full { grid-column: 1 / -1; }
+  .piece-small { padding: 6px 1px 8px; }
+  .piece-small .game-art { height: 52%; margin-left: calc(clamp(98px, 25vw, 150px) * -0.26); }
+  .piece-small .piece-title { font-size: clamp(0.75rem, 3.1vw, 0.9375rem); letter-spacing: -0.03em; }
+  .piece-title { font-size: 1rem; }
+  .piece-large .piece-title { font-size: 1.25rem; }
+  .piece-photo .piece-title { font-size: clamp(0.8125rem, 3.7vw, 1rem); }
+  .piece-large.piece-photo .piece-title { font-size: 1.125rem; }
+  .piece-photo .piece-label { padding: 5px 9px 6px; border-radius: 9px; }
+  .piece-wide:not(.piece-phone-full) .piece-genre { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece .game-art { transition: none; }
+}

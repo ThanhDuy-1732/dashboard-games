@@ -16,17 +16,11 @@ async function chooseLevel(page: Page, name: string, touch = false) {
 const water = (page: Page) => page.getByRole("meter", { name: "Mực nước" });
 const status = (page: Page) => page.locator("#market-main").getByRole("status");
 const marketEntry = (page: Page) =>
-  button(page, "Xem Chợ Nổi Cuối Ngày")
-    .or(button(page, "Chợ Nổi Cuối Ngày"))
-    .filter({ visible: true })
-    .first();
+  button(page, "Chơi Chợ Nổi Cuối Ngày");
 
 async function start(page: Page) {
   await page.goto("/");
-  await expect(marketEntry(page)).toBeVisible();
-  const details = button(page, "Xem Chợ Nổi Cuối Ngày");
-  if (await details.isVisible()) await details.click();
-  await button(page, "Chợ Nổi Cuối Ngày").click();
+  await marketEntry(page).click();
   await expect(page.getByRole("heading", { name: "Chợ Nổi Cuối Ngày" })).toBeFocused();
 }
 

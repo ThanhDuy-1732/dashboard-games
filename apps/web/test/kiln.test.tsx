@@ -37,7 +37,7 @@ it("opens from Home and restores the board after navigating away or remounting",
   expect(screen.getByText("11", { selector: "[data-kiln-left]" })).toBeTruthy();
   await waitFor(async () => expect((await loadKilnSave())?.save.active.moves).toHaveLength(1));
   fireEvent.click(screen.getByRole("button", { name: "Về Nhà Chơi" }));
-  fireEvent.click(screen.getByRole("button", { name: /Lò Gốm.*Xếp khối/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Chơi Lò Gốm" }));
   expect(screen.getByText("62", { selector: "[data-kiln-score]" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Cách chơi" }));
   expect(screen.getByRole("dialog", { name: "Luật chơi Lò Gốm" })).toBeTruthy();

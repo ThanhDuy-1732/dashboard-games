@@ -1,11 +1,33 @@
+import "./home.css";
 import { useEffect, useState } from "react";
-import { GameArt } from "../components/GameArt.js";
+import { GameArt, type GameArtId } from "../components/GameArt.js";
 import { Icon } from "../components/Icon.js";
 import type { SavedGame } from "../storage/save-schema.js";
-import { Flower } from "../flower/Flower.js";
+import { layoutMosaic, type TileSize } from "./mosaic.js";
 import { puzzleGameIds, puzzleGames, type PuzzleGameId } from "../puzzles/catalog.js";
 
 const GAME_ROTATION_MS = 5000;
+
+/** Order and size of the mosaic. A new game only needs a line here; layoutMosaic closes the gaps. */
+export const gameTiles: Record<GameArtId, { size: TileSize; photo?: true }> = {
+  delivery: { size: "wide", photo: true },
+  zephyr: { size: "large", photo: true },
+  caro: { size: "small" },
+  flower: { size: "small" },
+  "ty-phu": { size: "large" },
+  glasswing: { size: "wide", photo: true },
+  kiln: { size: "small" },
+  dino: { size: "small" },
+  gloam: { size: "wide", photo: true },
+  spark: { size: "wide", photo: true },
+  market: { size: "small" },
+  shadow: { size: "small" },
+  wick: { size: "large", photo: true },
+  fold: { size: "small" },
+  tape: { size: "small" },
+  flight: { size: "wide", photo: true },
+};
+const tileOrder = Object.keys(gameTiles);
 
 export function Home({
   onPlay,
@@ -20,7 +42,6 @@ export function Home({
   onPuzzle,
   onCaro,
   onResumeCaro,
-  onRules,
   saved = null,
   onResume,
   busy = false,
@@ -37,12 +58,15 @@ export function Home({
   onPuzzle?: (game: PuzzleGameId) => void;
   onCaro: () => void;
   onResumeCaro?: () => void;
-  onRules: () => void;
   saved?: SavedGame | null;
   onResume?: () => void;
   busy?: boolean;
 }) {
-  const puzzles = onPuzzle ? puzzleGameIds.map((id) => ({ id, ...puzzleGames[id], play: () => onPuzzle(id) })) : [];
+  const puzzles = onPuzzle ? puzzleGameIds.map((id) => ({
+    id,
+    ...puzzleGames[id],
+    play: () => onPuzzle(id),
+  })) : [];
   const restored = [
     { id: "gloam", title: "Vịnh Câu Cá", genre: "Câu cá", description: "Câu cá, bán cá và nâng cấp bộ đồ câu qua từng ngày.", play: () => onRestored("gloam") },
     { id: "spark", title: "Võ Đài Bến Đèn", genre: "Đối kháng", description: "Đấu máy hoặc so tài cùng bạn với combo và tuyệt chiêu.", play: () => onRestored("spark") },
@@ -98,6 +122,10 @@ export function Home({
     ...restored,
     ...puzzles,
   ] as const;
+  const tiles = layoutMosaic(
+    [...games].sort((a, b) => tileOrder.indexOf(a.id) - tileOrder.indexOf(b.id)),
+    ({ id }) => gameTiles[id].size,
+  );
   const [activeGame, setActiveGame] = useState(0);
   const [paused, setPaused] = useState(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
@@ -121,42 +149,7 @@ export function Home({
   }
 
   return (
-    <section className="screen">
-      <div className="page-heading">
-        <div>
-          <p className="welcome">Chào bạn, hôm nay chơi gì?</p>
-          <h1>
-            Niềm vui ở ngay đây<span>.</span>
-          </h1>
-        </div>
-      </div>
-      {saved && (
-        <section className="resume-card">
-          <span className="tip-icon">
-            <Icon name="dice" />
-          </span>
-          <div>
-            <h2>
-              {saved.state.phase === "finished"
-                ? "Ván đấu gần nhất"
-                : "Tiếp tục cuộc vui"}
-            </h2>
-            <p>
-              {saved.state.players.find((p) => p.id === saved.humanId)?.name} ·{" "}
-              {saved.state.players.length} người · Lượt{" "}
-              {saved.state.turn.number}
-            </p>
-          </div>
-          <button
-            className="button secondary"
-            disabled={busy}
-            onClick={onResume}
-          >
-            {saved.state.phase === "finished" ? "Xem kết quả" : "Tiếp tục ván"}
-            <Icon name="arrow" />
-          </button>
-        </section>
-      )}
+    <section className="screen home">
       <section
         className="hero"
         aria-labelledby="home-games-title"
@@ -166,7 +159,7 @@ export function Home({
         }}
       >
         <div className="hero-header">
-          <h2 id="home-games-title">Chọn trò để chơi</h2>
+          <h1 id="home-games-title">Chọn trò để chơi</h1>
           <div className="hero-controls">
             <button
               type="button"
@@ -203,180 +196,60 @@ export function Home({
             </span>
           </button>
         </div>
-        <div className={`hero-picker${puzzles.length ? " hero-picker-expanded" : ""}`} role="group" aria-label="Chuyển đến trò chơi">
-          {games.map(({ id, title }, index) => (
+      </section>
+      {(saved || onResumeCaro) && (
+        <section className="resume-list" aria-label="Ván đang chơi">
+          {saved && (
+            <div className="resume-card hero-theme-ty-phu">
+              <GameArt game="ty-phu" />
+              <div>
+                <h2>{saved.state.phase === "finished" ? "Ván đấu gần nhất" : "Tiếp tục cuộc vui"}</h2>
+                <p>
+                  {saved.state.players.find((p) => p.id === saved.humanId)?.name} ·{" "}
+                  {saved.state.players.length} người · Lượt {saved.state.turn.number}
+                </p>
+              </div>
+              <button className="button secondary" disabled={busy} onClick={onResume}>
+                {saved.state.phase === "finished" ? "Xem kết quả" : "Tiếp tục ván"}
+                <Icon name="arrow" />
+              </button>
+            </div>
+          )}
+          {onResumeCaro && (
+            <div className="resume-card hero-theme-caro">
+              <GameArt game="caro" />
+              <div>
+                <h2>Cờ Caro</h2>
+                <p>Ván của bạn vẫn còn trên máy này</p>
+              </div>
+              <button className="button secondary" aria-label="Mở ván Caro đã lưu" onClick={onResumeCaro}>
+                Mở ván
+                <Icon name="arrow" />
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      <section className="mosaic-section" aria-labelledby="all-games-title">
+        <h2 id="all-games-title">Tất cả trò chơi</h2>
+        <div className="mosaic">
+          {tiles.map(({ game: { id, title, genre, play }, size, fullOnPhone }) => (
             <button
               key={id}
               type="button"
-              className={`hero-choice hero-theme-${id}`}
-              aria-label={`Xem ${title}`}
-              aria-current={index === activeGame ? "true" : undefined}
-              onClick={() => setActiveGame(index)}
+              className={`piece piece-${size} hero-theme-${id}${gameTiles[id].photo ? " piece-photo" : ""}${fullOnPhone ? " piece-phone-full" : ""}`}
+              aria-label={`Chơi ${title}`}
+              onClick={play}
             >
               <GameArt game={id} />
-              <span className="hero-choice-title">{title}</span>
-              {index === activeGame && rotating && (
-                <span
-                  className="hero-choice-progress"
-                  style={{ animationDuration: `${GAME_ROTATION_MS}ms` }}
-                  aria-hidden="true"
-                />
-              )}
+              <span className="piece-label">
+                <span className="piece-title">{title}</span>
+                {size !== "small" && <span className="piece-genre">{genre}</span>}
+              </span>
             </button>
           ))}
         </div>
       </section>
-      <div className="section-title">
-        <h2>Ghé bàn chơi</h2>
-      </div>
-      <article className="game-card">
-        <div className="game-cover" aria-hidden="true">
-          <Icon name="dice" />
-        </div>
-        <div className="game-description">
-          <div className="tags">
-            <span className="tag green">Chiến thuật</span>
-            <span className="tag">Luật truyền thống</span>
-          </div>
-          <h3>Cờ tỷ phú</h3>
-          <p>
-            Một chút may mắn. Một chút tính toán.
-            <br />
-            Cả một thành phố để bạn chinh phục.
-          </p>
-          <div className="game-modes">
-            <span>
-              <Icon name="bot" />
-              Đấu máy offline
-            </span>
-            <span>
-              <Icon name="users" />
-              1–5 đối thủ máy
-            </span>
-          </div>
-        </div>
-        <button className="button secondary" onClick={onPlay}>
-          Chơi Cờ tỷ phú <Icon name="arrow" />
-        </button>
-      </article>
-      <article className="game-card caro-home-card">
-        <div className="game-cover caro-cover" aria-hidden="true">
-          <div data-mark="X">X</div>
-          <div />
-          <div data-mark="O">O</div>
-          <div />
-          <div data-mark="X">X</div>
-          <div data-mark="O">O</div>
-          <div />
-          <div />
-          <div data-mark="X">X</div>
-        </div>
-        <div className="game-description">
-          <h3>Cờ Caro</h3>
-          <p>Xếp đúng năm quân liên tiếp trên bàn 15 × 15.</p>
-          <div className="game-modes">
-            <span>
-              <Icon name="users" /> Hai người
-            </span>
-            <span>
-              <Icon name="bot" /> Có thể đấu máy
-            </span>
-          </div>
-        </div>
-        <div className="caro-home-actions">
-          <button className="button secondary" onClick={onCaro}>
-            Chơi Cờ Caro <Icon name="arrow" />
-          </button>
-          {onResumeCaro && (
-            <button className="text-button" onClick={onResumeCaro}>
-              Mở ván Caro đã lưu
-            </button>
-          )}
-        </div>
-      </article>
-      <article className="game-card">
-        <div className="game-cover kiln-cover" aria-hidden="true"><span className="kiln-vase" /></div>
-        <div className="game-description">
-          <h3>Lò Gốm</h3>
-          <p>Xếp khối, canh lửa và lấy gốm đúng lúc trong ba màn chơi offline.</p>
-        </div>
-        <button className="button secondary" onClick={onKiln}>Chơi Lò Gốm<Icon name="arrow" /></button>
-      </article>
-      <article className="game-card">
-        <div className="game-cover" aria-hidden="true">🦖</div>
-        <div className="game-description">
-          <div className="tags">
-            <span className="tag green">Chạy vô tận 3D</span>
-            <span className="tag">Chơi offline</span>
-          </div>
-          <h3>Thằn Lằn Núi Lửa</h3>
-          <p>Nhảy qua khe dung nham và đá lăn với hai góc nhìn.</p>
-        </div>
-        <button className="button secondary" onClick={onDino}>
-          Chơi Thằn Lằn Núi Lửa <Icon name="arrow" />
-        </button>
-      </article>
-      <article className="game-card flower-home-card">
-        <div className="game-cover flower-cover" aria-hidden="true"><Flower color={0} /><Flower color={1} /><Flower color={3} /></div>
-        <div className="game-description">
-          <div className="tags"><span className="tag green">Ghép 3 hoa</span><span className="tag">Chơi offline</span></div>
-          <h3>Vườn Hoa</h3>
-          <p>Kéo đổi chỗ, ghép ba hoa cùng màu.<br />Chơi một ván nhanh hoặc khám phá 12 khu vườn.</p>
-        </div>
-        <button className="button secondary" onClick={onFlower}>Chơi Vườn Hoa<Icon name="arrow" /></button>
-      </article>
-      <article className="game-card hero-theme-flight">
-        <div className="game-cover puzzle-cover"><GameArt game="flight" /></div>
-        <div className="game-description">
-          <div className="tags"><span className="tag green">Bay khám phá</span><span className="tag">Chơi offline</span></div>
-          <h3>Phiêu Lưu Đảo Đèn</h3>
-          <p>Bay qua ba hành trình, nhặt đèn và hạ cánh an toàn.</p>
-        </div>
-        <button className="button secondary" onClick={onFlight}>Chơi Phiêu Lưu Đảo Đèn<Icon name="arrow" /></button>
-      </article>
-      <article className="game-card hero-theme-zephyr">
-        <div className="game-cover puzzle-cover"><GameArt game="zephyr" /></div>
-        <div className="game-description">
-          <div className="tags"><span className="tag green">Bay đưa thư</span><span className="tag">Chơi offline</span></div>
-          <h3>Bưu Điện Trên Không</h3>
-          <p>Bay qua ba vùng trời, vượt bão và hạ cánh chính xác.</p>
-        </div>
-        <button className="button secondary" onClick={onZephyr}>Chơi Bưu Điện Trên Không<Icon name="arrow" /></button>
-      </article>
-      {restored.map(({ id, title, genre, description, play }) => (
-        <article className={`game-card hero-theme-${id}`} key={id}>
-          <div className="game-cover puzzle-cover"><GameArt game={id} /></div>
-          <div className="game-description">
-            <div className="tags"><span className="tag green">{genre}</span><span className="tag">Chơi offline</span></div>
-            <h3>{title}</h3><p>{description}</p>
-          </div>
-          <button className="button secondary" onClick={play}>Chơi {title}<Icon name="arrow" /></button>
-        </article>
-      ))}
-      {puzzles.map(({ id, title, description, play }) => (
-        <article className={`game-card hero-theme-${id}`} key={id}>
-          <div className="game-cover puzzle-cover"><GameArt game={id} /></div>
-          <div className="game-description">
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </div>
-          <button className="button secondary" onClick={play}>Chơi {title}<Icon name="arrow" /></button>
-        </article>
-      ))}
-      <div className="home-bottom">
-        <div className="start-tip">
-          <span className="tip-icon">
-            <Icon name="users" />
-          </span>
-          <div>
-            <h3>Cuộc vui có đủ mặt</h3>
-            <p>Chọn quân cờ yêu thích và cùng chinh phục thành phố.</p>
-          </div>
-        </div>
-        <button className="text-button" onClick={onRules}>
-          Chưa biết chơi? Xem luật <Icon name="book" />
-        </button>
-      </div>
     </section>
   );
 }

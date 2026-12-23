@@ -429,7 +429,7 @@ export function App() {
               <span>Luật chơi</span>
             </button>
           </nav>
-          <div className="sidebar-game">
+          {page !== "home" && <div className="sidebar-game">
             <span className="sidebar-label">Trò chơi của nhà</span>
             <button onClick={() => navigate("setup")}>
               <span className="mini-game">♜</span>
@@ -487,7 +487,7 @@ export function App() {
               <span>Bưu Điện Trên Không<small>Bay khám phá · Offline</small></span>
               <span className="tiny-arrow" aria-hidden="true">↗</span>
             </button>
-          </div>
+          </div>}
           <div className="sidebar-bottom">
             <div className="little-dice">⚄</div>
             <p>
@@ -626,7 +626,6 @@ export function App() {
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
                 onPlay={() => navigate("setup")}
-                onRules={() => setRules(true)}
                 saved={persistence.saved}
                 onResume={() => void resume()}
                 busy={pending}
