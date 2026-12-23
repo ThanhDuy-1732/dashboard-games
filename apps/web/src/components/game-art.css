@@ -114,4 +114,6 @@
 .hero-theme-glasswing { --hero-tint: #dcebe3; --hero-medallion: #9fc9ba; --hero-ink: #18534b; }
 
 .game-art-delivery { background: url("/delivery/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.game-art-tohe { background: url("/tohe/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-tohe { --hero-tint: #f6d5cf; --hero-medallion: #eb9a83; --hero-ink: #8f2a1c; }
 .hero-theme-delivery { --hero-tint: #f8dfbd; --hero-medallion: #eeb46d; --hero-ink: #8a3323; }

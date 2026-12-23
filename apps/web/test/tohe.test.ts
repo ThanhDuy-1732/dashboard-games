@@ -148,7 +148,7 @@ test("máy đấu máy luôn kết thúc, độ khó đúng thứ tự, sáu đ�
   if (process.env.TOHE_REPORT) console.log({ rates, decided, upsets });
   expect(upsets[0]).toBeLessThan(9);
   expect(upsets[1]).toBeLessThan(12);
-  for (const [id, rate] of Object.entries(rates)) { expect(rate, id).toBeGreaterThan(32); expect(rate, id).toBeLessThan(68); }
+  for (const [id, rate] of Object.entries(rates)) { expect(rate, id).toBeGreaterThan(38); expect(rate, id).toBeLessThan(62); }
 }, 60_000);
 
 describe("lưu tiến độ", () => {

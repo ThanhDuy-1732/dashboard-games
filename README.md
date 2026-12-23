@@ -20,6 +20,8 @@ Web/PWA đã đạt WEB-PASS (A1–A10): luật truyền thống đầy đủ, o
 
 Triển khai theo `docs/superpowers/plans/2026-11-17-game-hub-implementation.md`. `design/` là bản mẫu tương tác, không phải game hoàn chỉnh. Workspace sản phẩm ở `apps/` và `packages/`.
 
+**Võ Đài Tò He** là trò đối kháng 2D với sáu con tò he. Mỗi pha bắt bài (gạt đòn, phạt đòn hụt, phạt sau đỡ, chặn đòn nhảy, cướp nhịp, phá thế đỡ) cho một cục bột; đủ ba cục thì nút Chiêu thành tuyệt chiêu. Có bốn chế độ: Đấu máy ba mức, Leo tháp sáu tầng, Phòng tập và Hai người trên một bàn phím. Phím: A D đi, W nhảy, S đỡ, F G H đánh; bên phải dùng phím mũi tên và J K L. Điện thoại dùng nút cảm ứng. Tiến độ tháp lưu trên thiết bị, chơi offline khi PWA đã tải đủ dữ liệu. Luật nằm ở `apps/web/src/tohe/game.ts`, chỉ số đấu sĩ ở `roster.ts`.
+
 **Giao Hàng Phố Đèn** là trò lái xe máy 3D giao hàng qua khu phố, có ba ca (Chiều vàng, Giờ tan tầm, Đêm mưa). Mỗi đơn giao xong thắp sáng đèn lồng của một khu nhà. Xe tự chạy; dùng ← → để lái, Space để phanh, ↑ để tăng tốc, hoặc nút cảm ứng trên điện thoại. Âm thanh tổng hợp bằng Web Audio, tắt bằng phím M hoặc nút loa. Kỷ lục lưu trên thiết bị, chơi offline khi PWA đã tải đủ dữ liệu. Luật nằm ở `apps/web/src/delivery/game.ts`.
 
 ## Phát triển

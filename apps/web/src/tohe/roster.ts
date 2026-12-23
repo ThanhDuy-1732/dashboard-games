@@ -38,7 +38,7 @@ export interface FighterDef {
 
 export const FIGHTERS: readonly FighterDef[] = [
   {
-    id: "trau", name: "Trâu Mực", style: "Chậm mà khỏe, húc xuyên qua đòn", hp: 1120, walk: 2.7, jump: 15.5, half: 36, height: 142,
+    id: "trau", name: "Trâu Mực", style: "Chậm mà khỏe, húc xuyên qua đòn", hp: 1070, walk: 2.7, jump: 15.5, half: 36, height: 142,
     moves: {
       light: { name: "Thúc vai", limb: "fist", startup: 6, active: 3, recovery: 10, damage: 48, stun: 19, block: 10, push: 5, box: { x: 10, w: 78, y: 70, h: 40 } },
       heavy: { name: "Hất sừng", limb: "head", startup: 14, active: 5, recovery: 22, damage: 112, stun: 26, block: 14, push: 9, box: { x: 10, w: 92, y: 60, h: 100 } },
@@ -48,7 +48,7 @@ export const FIGHTERS: readonly FighterDef[] = [
     },
   },
   {
-    id: "ga", name: "Gà Tía", style: "Nhanh, đá liên hoàn sát người", hp: 950, walk: 4.3, jump: 17, half: 26, height: 128,
+    id: "ga", name: "Gà Tía", style: "Nhanh, đá liên hoàn sát người", hp: 1010, walk: 4.3, jump: 17, half: 26, height: 128,
     moves: {
       light: { name: "Mổ thóc", limb: "head", startup: 4, active: 3, recovery: 8, damage: 38, stun: 17, block: 9, push: 4, box: { x: 8, w: 68, y: 76, h: 36 } },
       heavy: { name: "Đá cựa", limb: "foot", startup: 9, active: 4, recovery: 18, damage: 84, stun: 23, block: 12, push: 8, box: { x: 10, w: 88, y: 50, h: 50 } },
@@ -58,7 +58,7 @@ export const FIGHTERS: readonly FighterDef[] = [
     },
   },
   {
-    id: "rong", name: "Rồng Xanh", style: "Phun lửa giữ khoảng cách", hp: 980, walk: 3.4, jump: 16.5, half: 30, height: 138,
+    id: "rong", name: "Rồng Xanh", style: "Phun lửa giữ khoảng cách", hp: 940, walk: 3.4, jump: 16.5, half: 30, height: 138,
     moves: {
       light: { name: "Vuốt mây", limb: "fist", startup: 5, active: 3, recovery: 10, damage: 42, stun: 18, block: 10, push: 5, box: { x: 10, w: 76, y: 74, h: 36 } },
       heavy: { name: "Quật râu", limb: "head", startup: 12, active: 4, recovery: 21, damage: 94, stun: 24, block: 13, push: 9, box: { x: 14, w: 104, y: 66, h: 54 } },
@@ -78,7 +78,7 @@ export const FIGHTERS: readonly FighterDef[] = [
     },
   },
   {
-    id: "meo", name: "Mèo Mướp", style: "Chờ đối thủ ra tay rồi phản đòn", hp: 1010, walk: 4.2, jump: 17.5, half: 27, height: 128,
+    id: "meo", name: "Mèo Mướp", style: "Chờ đối thủ ra tay rồi phản đòn", hp: 1060, walk: 4.2, jump: 17.5, half: 27, height: 128,
     moves: {
       light: { name: "Cào nhanh", limb: "fist", startup: 4, active: 3, recovery: 9, damage: 40, stun: 17, block: 9, push: 4, box: { x: 10, w: 70, y: 70, h: 40 } },
       heavy: { name: "Vả vuốt", limb: "fist", startup: 10, active: 4, recovery: 18, damage: 88, stun: 24, block: 12, push: 8, box: { x: 10, w: 90, y: 46, h: 80 } },
