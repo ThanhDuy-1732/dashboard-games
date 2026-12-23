@@ -247,6 +247,25 @@ describe("phòng ngự và thủ môn", () => {
     expect(match.counts.kick).toBe(0);
   });
 
+  it("thủ môn nhặt được bóng bật ra đã hết đà", () => {
+    const match = arena([5]);
+    put(match, 5, 18.5, 0);
+    Object.assign(match.ball, { x: 18, z: 0, judged: true, free: 1 });
+    run(match, 1);
+    expect(match.ball.owner).toBe(5);
+  });
+  it("thủ môn nhà vừa phát bóng thì người chơi không còn cầm thủ môn", () => {
+    const match = arena([0, 1, 2, 3, 4], 0);
+    run(match, 3.05);
+    expect(match.ball.owner).toBeNull();
+    expect(match.active).not.toBe(0);
+  });
+  it("giữ nút sút từ lúc chờ giao bóng thì vào trận là lấy đà", () => {
+    const match = createMatch(rival, 1);
+    run(match, 1.3, { shoot: true });
+    expect(match.phase).toBe("play");
+    expect(match.charge).toBeGreaterThan(0.2);
+  });
   it("thủ môn giữ bóng tối đa 3 giây rồi phát lên", () => {
     const match = arena([0, 1, 2, 3, 4], 0);
     run(match, 2.9);

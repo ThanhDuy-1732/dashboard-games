@@ -60,7 +60,7 @@ describe("máy đá", { timeout: 30_000 }, () => {
     }
   });
 
-  it.each([[19.9, 11.9], [19.9, -11.9], [-19.9, 11.9], [-19.9, -11.9]])("bóng ở góc (%f, %f) được nhặt trong 5 giây", (x, z) => {
+  it.each([[20, 12], [20, -12], [-20, 12], [-20, -12]])("bóng ở góc (%f, %f) được nhặt trong 5 giây", (x, z) => {
     const match = createMatch(FRIENDLY[1], 3);
     match.phase = "play";
     Object.assign(match.ball, { x, z, owner: null, free: 1 });
@@ -80,6 +80,20 @@ describe("máy đá", { timeout: 30_000 }, () => {
     const match = createMatch(FRIENDLY[0], 5);
     for (let step = 0; step < 60 * 600 && match.phase !== "over"; step++) stepMatch(match, still);
     expect(match.phase).toBe("over");
+  });
+
+  it("chỉ chờ bóng rồi sút xa hết lực thì không thắng nổi Đội Khó", () => {
+    let won = 0;
+    for (const seed of seeds) {
+      const match = createMatch(FRIENDLY[2], seed);
+      let held = 0;
+      for (let step = 0; step < 60 * 600 && match.phase !== "over"; step++) {
+        held = match.ball.owner === match.active && held < 50 ? held + 1 : 0;
+        stepMatch(match, { ...still, x: held ? 1 : 0, shoot: held > 0 });
+      }
+      if (winner(match) === 0) won++;
+    }
+    expect(won / seeds.length).toBeLessThan(0.4);
   });
 
   it("Bến Xe áp sát cao hơn Xóm Chài", () => {

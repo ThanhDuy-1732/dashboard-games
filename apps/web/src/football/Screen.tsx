@@ -35,6 +35,7 @@ const TIPS: { when(match: Match): boolean; text: string; key: string }[] = [
   },
 ];
 const TIP_SECONDS = 4;
+const IDLE = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
 const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
 
 function hud(match: Match) {
@@ -81,6 +82,8 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
     stage.current?.style.removeProperty("--knob");
     stage.current?.style.removeProperty("--base");
     controls.clear();
+    // Bị ngắt giữa lúc lấy đà thì bỏ cú sút, đừng coi như người chơi đã thả nút.
+    match.current.charge = null;
   }, [controls]);
 
   const changePhase = useCallback((next: Phase) => {
@@ -170,7 +173,8 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
         owed += passed;
         let moving = false;
         while (owed >= STEP) {
-          const input = controls.read();
+          // Khi chờ giao bóng thì chưa đọc nút, để lần chạm nhanh lúc đó còn nguyên khi vào trận.
+          const input = game.phase === "kickoff" && game.phaseTime < 1 - STEP ? IDLE : controls.read();
           moving = Math.hypot(input.x, input.z) > 0.05;
           stepMatch(game, input);
           owed -= STEP;
@@ -206,6 +210,8 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
       controls.stick(x, z);
     };
     function keydown(event: KeyboardEvent) {
+      // Trên macOS, phím thả ra khi đang giữ Cmd không báo keyup.
+      if (event.key === "Meta") letGo();
       if (mode.current !== "running" || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.code === "Escape" || event.code === "KeyP") {
         event.preventDefault();
@@ -219,9 +225,8 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
       const button = KEYS[event.code];
       if (!button && !MOVES[event.code]) return;
       event.preventDefault();
-      if (event.repeat) return;
-      if (button) controls.press(event.code, button);
-      else { moves.current.add(event.code); steer(); }
+      if (button) { if (!event.repeat) controls.press(event.code, button); }
+      else if (!moves.current.has(event.code)) { moves.current.add(event.code); steer(); }
     }
     function keyup(event: KeyboardEvent) {
       controls.release(event.code);
@@ -267,7 +272,8 @@ export function FootballScreen({ onBack }: { onBack: () => void }) {
         // Pointer có thể đã nhả trước khi kịp giữ; khi đó trình duyệt báo lỗi và không cần giữ nữa.
         try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* đã nhả */ }
       },
-      onPointerUp: release, onPointerCancel: release, onLostPointerCapture: release,
+      onPointerUp: release, onLostPointerCapture: release,
+      onPointerCancel: (event: ReactPointerEvent) => { release(event); if (button === "shoot") match.current.charge = null; },
       onContextMenu: (event: { preventDefault(): void }) => event.preventDefault(),
     };
   };

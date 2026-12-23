@@ -64,7 +64,7 @@ export const clamp = (value: number, low: number, high: number) => Math.min(high
 
 export const RIVALS: readonly Rival[] = [
   { id: "de", name: "Đội Dễ", color: 0x4a90c2, pace: .91, reaction: .43, keeper: .9, press: 1, line: 0, passing: .4 },
-  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: .95, reaction: .36, keeper: .9, press: 1, line: 1, passing: .5 },
+  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: .96, reaction: .35, keeper: .88, press: 1, line: 1, passing: .5 },
   { id: "kho", name: "Đội Khó", color: 0x4a90c2, pace: .97, reaction: .3, keeper: .98, press: 2, line: 2, passing: .6 },
   { id: "xom-chai", name: "Xóm Chài", color: 0x2f9c95, pace: .94, reaction: .38, keeper: .85, press: 1, line: -3, passing: .3 },
   { id: "pho-co", name: "Phố Cổ", color: 0xe0b23c, pace: .95, reaction: .37, keeper: .9, press: 1, line: 1, passing: .8 },

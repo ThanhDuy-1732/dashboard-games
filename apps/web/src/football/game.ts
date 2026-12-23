@@ -17,7 +17,11 @@ const LIGHT_PASS = 5;
 const LIGHT_SECONDS = 4;
 const TACKLE_RANGE = 1.5;
 const KEEPER_REACH = 1.6;
+/** Bóng nhanh từ mức này mới tính là cú sút. */
+const SHOT_SPEED = 10;
 const KEEPER_HOLD = 3;
+/** Bóng dừng cách tường một chút để cầu thủ với tới được cả ở góc sân. */
+const EDGE = 0.2;
 const HOME_KEEPER = 1;
 /** Đồng đội của người chơi suy nghĩ như Đội Vừa. */
 const HOME = { ...RIVALS[1]!, reaction: 0.3, line: 1 };
@@ -109,6 +113,8 @@ export function passBall(match: Match, from: number, to: number) {
   match.players[from]!.heading = Math.atan2(x - start.x, z - start.z);
   kick(match, from, (x - ball.x) / distance * speed, 0, (z - ball.z) / distance * speed);
   ball.pass = { from, to, ...start };
+  // Thủ môn vừa phát bóng thì trả về cho máy giữ gôn, không để người chơi kéo ra ngoài.
+  if (from === 0) match.active = nearest(match, 0, to);
 }
 
 /** Sút về khung thành; `corner` -1..1 chọn góc, không ngắm thì tìm góc xa thủ môn. */
@@ -184,12 +190,15 @@ function keep(match: Match, keeper: number) {
   const team = teamOf(keeper);
   const player = players[keeper]!;
   const speed = Math.hypot(ball.vx, ball.vz);
-  if (ball.owner !== null || ball.judged || speed < 10 || ball.y > GOAL_HEIGHT || teamOf(ball.lastTouch) === team
-    || ball.vx * attack(team) > 0 || Math.hypot(player.x - ball.x, player.z - ball.z) > KEEPER_REACH) return;
+  // Bóng bay lâu, tức là sút từ xa, thì thủ môn kịp vào tư thế: với xa hơn và bắt chắc hơn.
+  const ready = clamp((ball.free - 0.32) / 0.22, 0, 1);
+  if (ball.owner !== null || ball.judged || speed < SHOT_SPEED || ball.y > GOAL_HEIGHT || teamOf(ball.lastTouch) === team
+    || ball.vx * attack(team) > 0 || Math.hypot(player.x - ball.x, player.z - ball.z) > KEEPER_REACH + ready * 0.8) return;
   ball.judged = true;
-  if (random(match) >= keeperChance(speed, team === 0 ? HOME_KEEPER : match.rival.keeper, match.golden)) return;
+  const chance = keeperChance(speed, team === 0 ? HOME_KEEPER : match.rival.keeper, match.golden);
+  if (random(match) >= chance + (0.97 - chance) * ready) return;
   match.counts.save++;
-  if (speed < 20) take(match, keeper);
+  if (speed < 20 || ready === 1) take(match, keeper);
   else {
     knockLoose(match, keeper, -ball.vx * 0.35, (random(match) * 2 - 1) * 7);
     ball.vy = 2;
@@ -251,8 +260,8 @@ function rollBall(match: Match, ball: Ball) {
     ball.vx *= slower;
     ball.vz *= slower;
   }
-  if (Math.abs(ball.z) > HALF_WIDTH) {
-    ball.z = Math.sign(ball.z) * HALF_WIDTH;
+  if (Math.abs(ball.z) > HALF_WIDTH - EDGE) {
+    ball.z = Math.sign(ball.z) * (HALF_WIDTH - EDGE);
     ball.vz *= -BOUNCE;
     match.counts.bounce++;
   }
@@ -261,10 +270,11 @@ function rollBall(match: Match, ball: Ball) {
     // Bóng nằm lại trong lưới.
     if (Math.abs(ball.x) > HALF_LENGTH + 1.2) { ball.x = side * (HALF_LENGTH + 1.2); ball.vx = 0; ball.vz = 0; }
     if (Math.abs(ball.x) > HALF_LENGTH) ball.z = clamp(ball.z, 0.1 - GOAL_HALF, GOAL_HALF - 0.1);
-  } else if (Math.abs(ball.x) > HALF_LENGTH) {
-    if (Math.abs(ball.z) < GOAL_HALF && ball.y < GOAL_HEIGHT) { concede(match, side > 0 ? 0 : 1); return; }
+  } else if (Math.abs(ball.z) < GOAL_HALF && ball.y < GOAL_HEIGHT) {
+    if (Math.abs(ball.x) > HALF_LENGTH) concede(match, side > 0 ? 0 : 1);
+  } else if (Math.abs(ball.x) > HALF_LENGTH - EDGE) {
     ball.judged = false;
-    ball.x = Math.sign(ball.x) * HALF_LENGTH;
+    ball.x = side * (HALF_LENGTH - EDGE);
     ball.vx *= -BOUNCE;
     match.counts.bounce++;
   }
@@ -272,11 +282,12 @@ function rollBall(match: Match, ball: Ball) {
 
 function touchBall(match: Match) {
   const { ball, players } = match;
-  if (ball.y > 1.2 || Math.hypot(ball.vx, ball.vz) > CONTROL_SPEED) return;
+  const speed = Math.hypot(ball.vx, ball.vz);
+  if (ball.y > 1.2 || speed > CONTROL_SPEED) return;
   let taker = -1;
   let least = TOUCH;
   players.forEach((player: Player, index) => {
-    if (player.stun > 0 || (isKeeper(index) && ball.judged) || (index === ball.lastTouch && ball.free < 0.3)) return;
+    if (player.stun > 0 || (isKeeper(index) && ball.judged && speed >= SHOT_SPEED) || (index === ball.lastTouch && ball.free < 0.3)) return;
     const distance = Math.hypot(player.x - ball.x, player.z - ball.z);
     if (distance < least) { least = distance; taker = index; }
   });
@@ -311,14 +322,15 @@ function control(match: Match, input: Input, passed: boolean, shootDown: boolean
 export function stepMatch(match: Match, input: Input | null): void {
   if (match.phase === "over") return;
   const { ball, previous } = match;
-  const passed = Boolean(input?.pass) && !previous.pass;
-  const shootDown = Boolean(input?.shoot) && !previous.shoot;
-  match.previous = { pass: Boolean(input?.pass), shoot: Boolean(input?.shoot) };
   match.phaseTime += STEP;
   if (match.phase === "kickoff") {
+    // Chưa ghi nhận nút ở đây, để nút bấm sẵn lúc chờ giao bóng có tác dụng ngay khi vào trận.
     if (match.phaseTime < 1) return;
     match.phase = "play";
   }
+  const passed = Boolean(input?.pass) && !previous.pass;
+  const shootDown = Boolean(input?.shoot) && !previous.shoot;
+  match.previous = { pass: Boolean(input?.pass), shoot: Boolean(input?.shoot) };
   if (match.phase === "goal") {
     if (match.phaseTime >= 2) kickOff(match, ball.x > 0 ? 1 : 0);
     else rollBall(match, ball);

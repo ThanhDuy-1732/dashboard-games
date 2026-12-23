@@ -177,3 +177,24 @@ test("điện thoại chơi được khi offline", async ({ browser, baseURL }) 
     await context.close();
   }
 });
+
+test("tạm dừng khi đang lấy đà thì không tự sút, bấm trong lúc chờ giao bóng vẫn được nhận", async ({ page }) => {
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await page.keyboard.down("k");
+  await expect(game(page)).toHaveAttribute("data-match", "play");
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Escape");
+  await page.keyboard.up("k");
+  const kicks = await game(page).getAttribute("data-kicks");
+  await game(page).getByRole("button", { name: "Tiếp tục" }).click();
+  await page.waitForTimeout(150);
+  await expect(game(page)).toHaveAttribute("data-kicks", kicks!);
+  await page.keyboard.press("Escape");
+  await game(page).getByRole("button", { name: "Bỏ trận này" }).click();
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page)).toHaveAttribute("data-match", "kickoff");
+  await page.keyboard.press("j");
+  await expect(game(page)).toHaveAttribute("data-match", "play");
+  await expect(game(page)).not.toHaveAttribute("data-kicks", "0", { timeout: 600 });
+});
