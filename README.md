@@ -20,6 +20,8 @@ Web/PWA đã đạt WEB-PASS (A1–A10): luật truyền thống đầy đủ, o
 
 Triển khai theo `docs/superpowers/plans/2026-11-17-game-hub-implementation.md`. `design/` là bản mẫu tương tác, không phải game hoàn chỉnh. Workspace sản phẩm ở `apps/` và `packages/`.
 
+**Giao Hàng Phố Đèn** là trò lái xe máy 3D giao hàng qua khu phố, có ba ca (Chiều vàng, Giờ tan tầm, Đêm mưa). Mỗi đơn giao xong thắp sáng đèn lồng của một khu nhà. Xe tự chạy; dùng ← → để lái, Space để phanh, ↑ để tăng tốc, hoặc nút cảm ứng trên điện thoại. Âm thanh tổng hợp bằng Web Audio, tắt bằng phím M hoặc nút loa. Kỷ lục lưu trên thiết bị, chơi offline khi PWA đã tải đủ dữ liệu. Luật nằm ở `apps/web/src/delivery/game.ts`.
+
 ## Phát triển
 
 Node 24, npm workspaces. Sau khi checkout: `npm ci`.
