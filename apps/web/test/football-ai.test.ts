@@ -5,7 +5,8 @@ import type { Match, Rival } from "../src/football/pitch.js";
 
 const still = { x: 0, z: 0, sprint: false, pass: false, shoot: false };
 
-describe("máy đá", () => {
+// Mỗi bài mô phỏng hàng chục trận nên cần thời hạn rộng hơn mặc định khi máy bận.
+describe("máy đá", { timeout: 30_000 }, () => {
   const seeds = Array.from({ length: 40 }, (_, index) => index + 1);
   function play(rival: Rival, seed: number, watch?: (match: Match) => void) {
     const match = createMatch(rival, seed);

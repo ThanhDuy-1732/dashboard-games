@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createControls } from "../src/football/controls.js";
 import { createMatch, keeperChance, passTarget, shot, stepMatch, winner } from "../src/football/game.js";
 import { HALF_LENGTH, HALF_WIDTH, RIVALS, STEP } from "../src/football/pitch.js";
 import type { Input, Match } from "../src/football/pitch.js";
@@ -160,13 +161,14 @@ describe("phòng ngự và thủ môn", () => {
     for (let seed = 1; seed <= 100; seed++) {
       const match = arena([5]);
       match.rng = seed;
+      match.rival = { ...rival, keeper: 0.75 };
       put(match, 5, 19, 0);
       Object.assign(match.ball, { x: 13, z: 0, vx: 18, lastTouch: 4 });
       run(match, 1);
       if (match.score[0] === 0) saved++;
       expect(match.counts.save).toBeLessThanOrEqual(1);
     }
-    expect(saved).toBeGreaterThan(45); // 0.95 - 4 * 0.035 rồi nhân 0.75 của đội Dễ
+    expect(saved).toBeGreaterThan(45); // 0.95 - 4 * 0.035 rồi nhân 0.75
     expect(saved).toBeLessThan(80);
   });
 
@@ -250,6 +252,16 @@ describe("phòng ngự và thủ môn", () => {
   });
 });
 
+describe("đồng đội", () => {
+  it("vẫn có người lên áp sát dù người chơi đang đứng gần bóng nhất", () => {
+    const match = arena([1, 2, 3, 4], 9);
+    match.active = 4;
+    put(match, 9, 0, 0); put(match, 4, -3, 0); put(match, 1, -8, 0); put(match, 2, -9, -6); put(match, 3, -9, 6);
+    run(match, 1.2);
+    expect(Math.min(...[1, 2, 3].map((mate) => Math.hypot(match.players[mate]!.x - match.ball.x, match.players[mate]!.z - match.ball.z)))).toBeLessThan(2.5);
+  });
+});
+
 describe("bàn thắng và hết trận", () => {
   const shootAt = (match: Match, z: number, y = 0.5) => Object.assign(match.ball, { x: 18, y, z, vx: 25, vy: 0, vz: 0, owner: null, lastTouch: 4 });
 
@@ -321,5 +333,39 @@ describe("đèn lồng trong trận", () => {
     };
     const dark = goals(0), lit = goals(5);
     expect(lit).toBeGreaterThan(dark + 30);
+  });
+});
+
+describe("điều khiển", () => {
+  it("bấm và thả giữa hai khung hình vẫn được nhận đúng một lần", () => {
+    const controls = createControls();
+    controls.press("p1", "pass");
+    controls.release("p1");
+    expect(controls.read().pass).toBe(true);
+    expect(controls.read().pass).toBe(false);
+  });
+  it("hai nguồn cùng giữ một nút, thả một nguồn thì nút vẫn giữ", () => {
+    const controls = createControls();
+    controls.press("p1", "shoot");
+    controls.press("KeyK", "shoot");
+    controls.read();
+    controls.release("p1");
+    expect(controls.read().shoot).toBe(true);
+    controls.release("KeyK");
+    expect(controls.read().shoot).toBe(false);
+  });
+  it("clear đưa cần về giữa và thả mọi nút", () => {
+    const controls = createControls();
+    controls.stick(1, 0);
+    controls.press("p1", "sprint");
+    controls.press("p2", "pass");
+    controls.clear();
+    expect(controls.read()).toEqual(still);
+  });
+  it("đẩy chéo không nhanh hơn đẩy thẳng", () => {
+    const controls = createControls();
+    controls.stick(1, 1);
+    const { x, z } = controls.read();
+    expect(Math.hypot(x, z)).toBeCloseTo(1);
   });
 });

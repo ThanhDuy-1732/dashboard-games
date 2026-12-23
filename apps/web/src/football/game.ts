@@ -18,9 +18,9 @@ const LIGHT_SECONDS = 4;
 const TACKLE_RANGE = 1.5;
 const KEEPER_REACH = 1.6;
 const KEEPER_HOLD = 3;
-const HOME_KEEPER = 0.9;
+const HOME_KEEPER = 1;
 /** Đồng đội của người chơi suy nghĩ như Đội Vừa. */
-const HOME = RIVALS[1]!;
+const HOME = { ...RIVALS[1]!, reaction: 0.3, line: 1 };
 
 /** Vị trí giao bóng của đội 0; đội 1 đối xứng qua tâm sân. */
 const START = [[-19, 0], [-11, 0], [-5, -6], [-5, 6], [-3.5, 0]] as const;
@@ -338,7 +338,7 @@ export function stepMatch(match: Match, input: Input | null): void {
   match.players.forEach((_, index) => {
     const mind = teamOf(index) === 0 ? HOME : match.rival;
     // Lệch nhịp nhau để cả đội không đổi hướng cùng lúc.
-    if ((match.tick + index * 7) % Math.max(1, Math.round(mind.reaction / STEP)) === 0) match.orders[index] = decide(match, index, mind);
+    if ((match.tick + index * 7) % Math.max(1, Math.round(mind.reaction / STEP)) === 0) match.orders[index] = decide(match, index, mind, input ? match.active : -1);
     movePlayer(match, index, input && index === match.active ? input : match.orders[index]!);
   });
   if (input) control(match, input, passed, shootDown);

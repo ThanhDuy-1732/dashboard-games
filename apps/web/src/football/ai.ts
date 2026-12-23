@@ -16,8 +16,8 @@ function offLine(point: Spot, a: Spot, b: Spot) {
   return Math.hypot(point.x - a.x - dx * along, point.z - a.z - dz * along);
 }
 
-/** Quyết định của một cầu thủ do máy điều khiển; `mind` là lối chơi của đội. */
-export function decide(match: Match, index: number, mind: Rival): Order {
+/** Quyết định của một cầu thủ do máy điều khiển; `mind` là lối chơi của đội, `human` là cầu thủ người chơi đang cầm (không tính vào việc chia người áp sát). */
+export function decide(match: Match, index: number, mind: Rival, human = -1): Order {
   const { ball, players } = match;
   const team = teamOf(index);
   const side = attack(team);
@@ -79,7 +79,7 @@ export function decide(match: Match, index: number, mind: Rival): Order {
     return go({ x: me.x + dx * 6, z: me.z + dz * 6 }, !pressed);
   }
 
-  const mates = players.map((player, mate) => ({ mate, distance: gap(player, ball) })).filter(({ mate }) => teamOf(mate) === team && !isKeeper(mate));
+  const mates = players.map((player, mate) => ({ mate, distance: gap(player, ball) })).filter(({ mate }) => teamOf(mate) === team && !isKeeper(mate) && mate !== human);
   const rank = mates.sort((a, b) => a.distance - b.distance).findIndex(({ mate }) => mate === index);
   if (ball.owner === null && (rank === 0 || ball.pass?.to === index)) {
     return go({ x: ball.x + ball.vx * 0.3, z: ball.z + ball.vz * 0.3 }, true);

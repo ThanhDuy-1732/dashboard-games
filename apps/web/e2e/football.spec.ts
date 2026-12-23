@@ -1,0 +1,103 @@
+import { expect, test } from "@playwright/test";
+import type { Browser, CDPSession, Page } from "@playwright/test";
+
+// Bộ dựng hình phần mềm chỉ đạt khoảng 12 khung/giây, nên dùng GPU khi máy có.
+const gpu = process.platform === "darwin";
+test.use({ launchOptions: async ({ browserName, launchOptions }, use) => {
+  await use(gpu && browserName === "chromium" ? { ...launchOptions, args: ["--use-angle=metal"] } : launchOptions);
+} });
+test.beforeEach(({ browserName }) => {
+  test.skip(browserName !== "chromium", "The 3D suite uses the Chromium WebGL test runner.");
+});
+
+const game = (page: Page) => page.getByRole("region", { name: "Sân Bóng Đèn Lồng" });
+const open = async (page: Page) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Chơi Sân Bóng Đèn Lồng", exact: true }).click();
+  await expect(game(page)).toBeVisible();
+};
+const activeX = async (page: Page) => Number(await game(page).getAttribute("data-active-x"));
+
+async function phone(browser: Browser, baseURL: string | undefined, width: number, height: number, run: (page: Page, touch: CDPSession) => Promise<void>) {
+  const context = await browser.newContext({ baseURL, viewport: { width, height }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await open(page);
+    await game(page).getByRole("button", { name: "Vào trận" }).tap();
+    await expect(game(page)).toHaveAttribute("data-match", "play");
+    await run(page, await context.newCDPSession(page));
+  } finally {
+    await context.close();
+  }
+}
+
+test("bàn phím: vào trận, chạy lên, tạm dừng và tiếp tục", async ({ page }) => {
+  await open(page);
+  await game(page).getByRole("button", { name: "Vào trận" }).click();
+  await expect(game(page)).toHaveAttribute("data-score", "0-0");
+  await expect(game(page)).toHaveAttribute("data-match", "play");
+  const from = await activeX(page);
+  await page.keyboard.down("w");
+  await expect.poll(() => activeX(page)).toBeGreaterThan(from + 1.5);
+  await page.keyboard.up("w");
+  await expect(game(page)).toHaveAttribute("data-moving", "false");
+  await page.keyboard.press("Escape");
+  await expect(game(page)).toHaveAttribute("data-phase", "paused");
+  const clock = game(page).getByLabel("Thời gian còn lại");
+  const before = await clock.innerText();
+  await page.waitForTimeout(1200);
+  await expect(clock).toHaveText(before);
+  await game(page).getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(clock).not.toHaveText(before);
+});
+
+for (const ending of ["touchEnd", "touchCancel"] as const) {
+  test(`cảm ứng 390×844: kéo cần lên thì chạy, ${ending} thì dừng`, async ({ browser, baseURL }) => {
+    await phone(browser, baseURL, 390, 844, async (page, touch) => {
+      const from = await activeX(page);
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 90, y: 700 }] });
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 90, y: 620 }] });
+      await expect.poll(() => activeX(page)).toBeGreaterThan(from + 1.5);
+      await expect(game(page)).toHaveAttribute("data-moving", "true");
+      await touch.send("Input.dispatchTouchEvent", { type: ending, touchPoints: [] });
+      await expect(game(page)).toHaveAttribute("data-moving", "false");
+    });
+  });
+}
+
+test("chạm rất nhanh nút Chuyền vẫn chuyền", async ({ browser, baseURL }) => {
+  await phone(browser, baseURL, 390, 844, async (page) => {
+    await expect(game(page)).toHaveAttribute("data-kicks", "0");
+    // Bấm và thả trong cùng một lượt xử lý, trước khi trò chơi kịp đọc nút.
+    await game(page).getByRole("button", { name: "Chuyền" }).evaluate((button) => {
+      const options = { bubbles: true, cancelable: true, pointerId: 77 };
+      button.dispatchEvent(new PointerEvent("pointerdown", options));
+      button.dispatchEvent(new PointerEvent("pointerup", options));
+    });
+    await expect(game(page)).not.toHaveAttribute("data-kicks", "0", { timeout: 1000 });
+  });
+});
+
+for (const [width, height] of [[390, 844], [844, 390]] as const) {
+  test(`${width}×${height}: các nút và bảng tỉ số nằm gọn, không đè nhau`, async ({ browser, baseURL }) => {
+    await phone(browser, baseURL, width, height, async (page) => {
+      const parts = game(page).locator("[data-hud]");
+      const boxes = await parts.evaluateAll((nodes) => nodes.map((node) => {
+        const { left, top, right, bottom } = node.getBoundingClientRect();
+        return { name: node.getAttribute("data-hud"), left, top, right, bottom };
+      }));
+      expect(boxes.map(({ name }) => name).sort()).toEqual(["pass", "pause", "score", "shoot", "sprint", "stick"]);
+      for (const [index, a] of boxes.entries()) {
+        expect(a.left, a.name!).toBeGreaterThanOrEqual(0);
+        expect(a.top, a.name!).toBeGreaterThanOrEqual(0);
+        expect(a.right, a.name!).toBeLessThanOrEqual(width);
+        expect(a.bottom, a.name!).toBeLessThanOrEqual(height);
+        if (a.name !== "score") expect(Math.min(a.right - a.left, a.bottom - a.top), a.name!).toBeGreaterThanOrEqual(48);
+        for (const b of boxes.slice(index + 1)) {
+          const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+          expect(apart, `${a.name} đè ${b.name}`).toBe(true);
+        }
+      }
+    });
+  });
+}

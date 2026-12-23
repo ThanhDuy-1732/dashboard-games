@@ -115,3 +115,6 @@
 
 .game-art-delivery { background: url("/delivery/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-delivery { --hero-tint: #f8dfbd; --hero-medallion: #eeb46d; --hero-ink: #8a3323; }
+
+.game-art-football { background: url("/football/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-football { --hero-tint: #f3d9c9; --hero-medallion: #dd9a78; --hero-ink: #7d2c22; }

@@ -63,12 +63,12 @@ export const attack = (team: Team) => (team === 0 ? 1 : -1);
 export const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export const RIVALS: readonly Rival[] = [
-  { id: "de", name: "Đội Dễ", color: 0x4a90c2, pace: 0.97, reaction: 0.36, keeper: 0.8, press: 1, line: 0, passing: 0.4 },
-  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: 1, reaction: 0.31, keeper: 0.9, press: 1, line: 1, passing: 0.5 },
-  { id: "kho", name: "Đội Khó", color: 0x4a90c2, pace: 0.98, reaction: 0.29, keeper: 0.98, press: 2, line: 2, passing: 0.6 },
-  { id: "xom-chai", name: "Xóm Chài", color: 0x2f9c95, pace: 0.98, reaction: 0.31, keeper: 0.85, press: 1, line: -3, passing: 0.3 },
-  { id: "pho-co", name: "Phố Cổ", color: 0xe0b23c, pace: 1, reaction: 0.3, keeper: 0.92, press: 1, line: 1, passing: 0.85 },
-  { id: "ben-xe", name: "Bến Xe", color: 0x7a5cc0, pace: 0.98, reaction: 0.3, keeper: 0.95, press: 3, line: 4, passing: 0.5 },
+  { id: "de", name: "Đội Dễ", color: 0x4a90c2, pace: .91, reaction: .43, keeper: .9, press: 1, line: 0, passing: .4 },
+  { id: "vua", name: "Đội Vừa", color: 0x4a90c2, pace: .95, reaction: .36, keeper: .9, press: 1, line: 1, passing: .5 },
+  { id: "kho", name: "Đội Khó", color: 0x4a90c2, pace: .97, reaction: .3, keeper: .98, press: 2, line: 2, passing: .6 },
+  { id: "xom-chai", name: "Xóm Chài", color: 0x2f9c95, pace: .94, reaction: .38, keeper: .85, press: 1, line: -3, passing: .3 },
+  { id: "pho-co", name: "Phố Cổ", color: 0xe0b23c, pace: .95, reaction: .37, keeper: .9, press: 1, line: 1, passing: .8 },
+  { id: "ben-xe", name: "Bến Xe", color: 0x7a5cc0, pace: .96, reaction: .32, keeper: .95, press: 3, line: 4, passing: .5 },
 ];
 export const FRIENDLY = [RIVALS[0]!, RIVALS[1]!, RIVALS[2]!] as const;
 export const CUP = [RIVALS[3]!, RIVALS[4]!, RIVALS[5]!] as const;
