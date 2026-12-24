@@ -4,6 +4,7 @@ import { rmSync, writeFileSync } from "node:fs";
 const titles = [
   "Phiêu Lưu Đảo Đèn", "Bưu Điện Trên Không", "Vịnh Câu Cá",
   "Võ Đài Bến Đèn", "Hành Trình Cứu Sao", "Bí Ẩn Nhà Kính",
+  "Đua Xe Thủy Triều",
 ];
 
 test("all embedded games load while a legacy service worker still controls the page", async ({ page, browserName }) => {
@@ -32,7 +33,7 @@ test("all embedded games load while a legacy service worker still controls the p
       await expect(frame.locator("body")).not.toContainText("Chọn trò để chơi");
       await expect.poll(() => frame.locator("body").evaluate(() => {
         const w = window as unknown as Record<string, unknown>;
-        return Boolean(w.__lanternwing || w.__zephyr || w.__gloam || w.__spark || w.wickfall || w.__glasswing);
+        return Boolean(w.__lanternwing || w.__zephyr || w.__gloam || w.__spark || w.wickfall || w.__glasswing || w.__tideline);
       })).toBe(true);
       await page.getByRole("button", { name: "Nhà Chơi", exact: true }).click();
       await expect(page.locator("iframe")).toHaveCount(0);

@@ -1,5 +1,7 @@
 # Nhà Chơi
 
+**Đua Xe Thủy Triều** (Tideline Rally) có ba đường đua kart, năm đối thủ và bốn vật phẩm. Máy tính dùng phím mũi tên, giữ Shift để trượt, E để dùng vật phẩm; điện thoại có nút cảm ứng và tự chạy ga. Kỷ lục lưu trên thiết bị, chơi offline sau khi PWA tải dữ liệu.
+
 **Vịnh Câu Cá**, **Võ Đài Bến Đèn** và **Hành Trình Cứu Sao** bổ sung ba thể loại câu cá, đối kháng và phiêu lưu vũ trụ. Cả ba có điều khiển cảm ứng và chơi offline khi PWA đã tải dữ liệu; tiến độ câu cá và hành trình vũ trụ lưu trên thiết bị.
 
 **Bí Ẩn Nhà Kính** (Glasswing Hour) là trò giải đố thoát phòng với ba ổ khóa, điều khiển cảm ứng, giao diện tiếng Việt, lưu tiến độ cục bộ và chơi offline sau khi PWA tải dữ liệu.
