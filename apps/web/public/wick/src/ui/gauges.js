@@ -4,7 +4,7 @@ import { clamp } from '../random.js';
 import { drawSketch } from '../render/sketches.js';
 import { daysLeft } from '../voyage.js';
 
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+const SERIF = 'Georgia, "Times New Roman", serif';
 const INK = '#1d1230';
 
 function label(ctx, x, y, value, unit, color = '#fff0cb') {

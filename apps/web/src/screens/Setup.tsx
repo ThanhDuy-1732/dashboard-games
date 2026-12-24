@@ -40,9 +40,16 @@ export function Setup({
       return prepareOnlineConnection(onlineUrl);
   }, [mode, onlineUrl]);
   const [name, setName] = useState("");
-  const [token, setToken] = useState<Token>("car");
+  // Chủ phòng thường giữ quân mặc định, nên người vào bằng link mời nhận một quân khác.
+  const [token, setToken] = useState<Token>(() =>
+    new URLSearchParams(location.search).get("room")
+      ? TOKENS[1 + Math.floor(Math.random() * (TOKENS.length - 1))]!
+      : "car",
+  );
   const [bots, setBots] = useState(3);
-  const [boardSize, setBoardSize] = useState<BoardSize>(40);
+  const [boardSize, setBoardSize] = useState<BoardSize>(() =>
+    window.matchMedia?.("(max-width: 720px)").matches ? 24 : 40,
+  );
   const [roomCode, setRoomCode] = useState(
     new URLSearchParams(location.search).get("room") ?? "",
   );

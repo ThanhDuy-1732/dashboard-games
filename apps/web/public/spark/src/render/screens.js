@@ -89,11 +89,11 @@ function moveRow(ctx, def, key, move, x, y) {
   const reach = moveReach(move);
   const scale = 1.1;
   drawText(ctx, move.name, x, y, 19, '#ffffff', 'left', 800);
-  drawText(ctx, key, x + 196, y, 15, '#c9bfd8', 'left', 700);
-  drawText(ctx, `${move.startup}f / ${move.active}f / ${move.recovery}f`, x + 196, y + 20, 13, '#b9aecb', 'left', 700);
+  drawText(ctx, key, x + 216, y, 15, '#c9bfd8', 'left', 700);
+  drawText(ctx, `${move.startup}f / ${move.active}f / ${move.recovery}f`, x + 216, y + 20, 13, '#b9aecb', 'left', 700);
   drawText(ctx, `${move.damage} sát thương${move.knockdown ? ' · quật ngã' : ''}${move.armor ? ' · giáp' : ''}`, x, y + 20, 13, '#ffb0a0', 'left', 700);
   // Reach drawn to scale from the fighter's centre (the tick), with the hitbox shaded.
-  const barX = x + 320;
+  const barX = x + 340;
   ctx.fillStyle = '#2a2236';
   ctx.fillRect(barX, y - 6, 240, 22);
   ctx.fillStyle = '#ffffff';
@@ -107,7 +107,7 @@ function moveRow(ctx, def, key, move, x, y) {
     drawText(ctx, 'TOÀN MÀN', barX + 130, y + 5, 12, '#ffffff', 'center', 900);
   } else {
     ctx.fillStyle = def.colors.main;
-    ctx.fillRect(barX + move.hit.x / scale, y - 2, Math.min(240, (reach - move.hit.x) / scale), 14);
+    ctx.fillRect(barX + move.hit.x / scale, y - 2, Math.min(240 - move.hit.x / scale, (reach - move.hit.x) / scale), 14);
     const end = barX + Math.min(240, reach / scale);
     drawText(ctx, `${Math.round(reach)} px`, end > barX + 190 ? end - 6 : end + 6, y + 5, 12, '#ffffff', end > barX + 190 ? 'right' : 'left', 800);
   }

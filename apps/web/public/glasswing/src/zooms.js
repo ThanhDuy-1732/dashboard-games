@@ -223,6 +223,6 @@ function gateZoom(c, game, l) {
   rr(c, hb.x, y, hb.w, hb.h, 13, ready ? gl(c, hb.x, hb.y, hb.x, hb.y + hb.h, [z.hover === 'handle' ? '#fff6d2' : '#ffe9a8', '#e0b45c', '#8a6226']) : gl(c, hb.x, hb.y, hb.x, hb.y + hb.h, ['#b9a887', '#8b7a5e', '#4c4030']), ready ? 'rgba(60,38,12,.85)' : 'rgba(40,34,24,.8)', 2);
   c.strokeStyle = ready ? '#2c1c0a' : 'rgba(30,24,16,.75)'; c.lineWidth = 3.6; c.lineCap = 'round';
   c.beginPath(); c.moveTo(552, y + 15); c.lineTo(552, y + 33); c.stroke(); c.beginPath(); c.arc(552, y + 29, 8, Math.PI * 0.1, Math.PI * 1.1, true); c.stroke();
-  text(c, ready ? `${ZOOM_COPY.handle} — the moon is full` : ZOOM_COPY.handle, 654, y + 27, `800 19px ${F.ui}`, ready ? '#2c1c0a' : 'rgba(30,24,16,.75)', 'center');
+  text(c, ready ? 'Trăng tròn, kéo!' : ZOOM_COPY.handle, 654, y + 27, `800 19px ${F.ui}`, ready ? '#2c1c0a' : 'rgba(30,24,16,.75)', 'center');
   text(c, ZOOM_COPY.gateHint, 640, l.footerY, `500 13.5px ${F.ui}`, 'rgba(156,179,184,.85)', 'center');
 }

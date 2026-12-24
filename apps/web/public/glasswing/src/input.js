@@ -10,7 +10,12 @@ export function pointerToRoom(canvas, clientX, clientY) {
 }
 export function attachInput(canvas, h) {
   const move = (e) => { const p = pointerToRoom(canvas, e.clientX, e.clientY); h.onMove(p.x, p.y); };
+  // A finger may be panning the scene: act on the tap (click), not on first contact.
+  let touch = false;
+  const tap = (e) => { if (!touch) return; const p = pointerToRoom(canvas, e.clientX, e.clientY); h.onDown(p.x, p.y, 0); };
   const down = (e) => {
+    touch = e.pointerType === 'touch';
+    if (touch) return;
     const p = pointerToRoom(canvas, e.clientX, e.clientY);
     if (e.button === 2) { h.onContext(p.x, p.y); return; }
     if (e.button === 0) h.onDown(p.x, p.y, e.button);
@@ -23,6 +28,7 @@ export function attachInput(canvas, h) {
   const vis = () => { if (h.onVisibility) h.onVisibility(document.hidden); };
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('click', tap);
   canvas.addEventListener('pointerleave', leave);
   canvas.addEventListener('wheel', wheel, { passive: false });
   canvas.addEventListener('contextmenu', menu);
@@ -33,6 +39,7 @@ export function attachInput(canvas, h) {
     detach() {
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('click', tap);
       canvas.removeEventListener('pointerleave', leave);
       canvas.removeEventListener('wheel', wheel);
       canvas.removeEventListener('contextmenu', menu);

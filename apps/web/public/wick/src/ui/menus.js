@@ -39,7 +39,8 @@ function openMenu(menu, { title, words, controls = false, choices }) {
     row.append(button);
   });
   menu.replaceChildren(...parts, row);
-  row.firstChild.focus();
+  row.firstChild.focus({ preventScroll: true });
+  menu.scrollTop = 0;
 }
 
 export function showTitle(menu, { onStart, onContinue }) {

@@ -352,3 +352,18 @@ button.caro-mode:hover {
     justify-self: start;
   }
 }
+/* Điện thoại xoay ngang: nút Đánh luôn nằm cạnh bàn cờ khi cuộn. */
+@media (max-width: 1050px) and (max-height: 500px) and (orientation: landscape) {
+  .caro-match {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .caro-match-panel {
+    grid-row: auto;
+    position: sticky;
+    top: 8px;
+  }
+  .caro-players,
+  .caro-confirm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

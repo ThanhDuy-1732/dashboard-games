@@ -228,6 +228,23 @@ it("shows the bid minimum, explains the leading state and displays the winning p
   expect(within(log).getByText(/thắng đấu giá .* với giá 2/)).toBeTruthy();
   expect(screen.getByRole("button", { name: /Kết thúc lượt/ })).toBeTruthy();
 });
+it("setup_defaults_to_the_small_board_on_phones_and_avoids_the_host_token_on_invites", async () => {
+  const { Setup } = await import("../src/screens/Setup.js");
+  const matchMedia = window.matchMedia;
+  window.matchMedia = (() => ({ matches: true })) as unknown as typeof matchMedia;
+  try {
+    const { unmount } = render(<Setup onStart={() => {}} onBack={() => {}} />);
+    expect((screen.getByLabelText("Số ô trên bàn cờ") as HTMLSelectElement).value).toBe("24");
+    unmount();
+    history.replaceState(null, "", "/?room=ABC123");
+    const { container } = render(<Setup onStart={() => {}} onBack={() => {}} />);
+    const buttons = [...container.querySelectorAll(".token-button")];
+    expect(buttons.findIndex((button) => button.getAttribute("aria-pressed") === "true")).toBeGreaterThan(0);
+  } finally {
+    history.replaceState(null, "", "/");
+    window.matchMedia = matchMedia;
+  }
+});
 it("explains_unconfigured_native_online_before_creating_a_room", async () => {
   const { Capacitor } = await import("@capacitor/core");
   const { Setup } = await import("../src/screens/Setup.js");

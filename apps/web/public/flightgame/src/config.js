@@ -3,7 +3,7 @@
 export const VIEW = { w: 1280, h: 800, f: 880, cx: 640, cy: 400, near: 1.2 };
 
 export const FONT = {
-  serif: '"Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif',
+  serif: 'Georgia, "Times New Roman", serif',
   sans: '"Avenir Next", "Futura", "Century Gothic", "Trebuchet MS", sans-serif',
   mono: '"SF Mono", Menlo, Consolas, "Courier New", monospace',
 };

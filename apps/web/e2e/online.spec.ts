@@ -58,7 +58,8 @@ async function setup(page: Page, name: string, token: Token, code?: string, size
   if (code) {
     await page.getByLabel("Phòng chơi", { exact: true }).selectOption("join");
     await page.getByRole("textbox", { name: "Mã phòng" }).fill(code);
-  } else if (size !== 40) {
+  } else {
+    // Always pick it: the default is 24 on phones and 40 on wider screens.
     await page.getByLabel("Số ô trên bàn cờ").selectOption(String(size));
   }
   await page

@@ -142,7 +142,7 @@ export function DinoScreen({
 
   useEffect(() => {
     if (phase === "running") stage.current?.focus();
-    else primary.current?.focus();
+    else primary.current?.focus({ preventScroll: phase === "ready" });
   }, [phase]);
 
   useEffect(() => {

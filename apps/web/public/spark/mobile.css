@@ -5,7 +5,7 @@
   #touch-controls .fighters { display: grid; gap: 6px; min-width: 0; }
   #touch-controls .row button { font-size: 12px; padding-inline: 3px; }
   #touch-controls .pause { align-self: stretch; }
-  #mobile-status { grid-template-columns: 1fr 1fr; gap: 4px; }
+  #mobile-status { grid-template-columns: 1fr 1fr; gap: 4px; font-size: min(13px, 3.1vw); white-space: nowrap; }
   #mobile-status span:last-child { grid-column: span 2; color: #ffd27a; }
   @media (orientation: portrait) {
     body[data-screen="fight"][data-versus="false"] #game { height: calc(100% - 169px); }
@@ -15,6 +15,18 @@
   @media (orientation: landscape) and (min-width: 650px) {
     body[data-screen="fight"][data-versus="true"] #game { height: calc(100% - 117px); }
     #touch-controls .fighters { grid-template-columns: 1fr 1fr; }
-    body[data-versus="false"] #touch-controls .fighters { grid-template-columns: 1fr; }
+    /* One player: the stage takes the full height and the buttons sit in the strips beside it. */
+    body[data-screen="fight"][data-versus="false"] #game { inset: 0 124px; width: calc(100% - 248px); height: 100%; }
+    body[data-versus="false"] #mobile-status:not([hidden]) { display: none; }
+    body[data-versus="false"] #touch-controls:not([hidden]) { display: block; padding: 0; background: none; }
+    body[data-versus="false"] #touch-controls button { position: fixed; width: 54px; height: 54px; bottom: 12px; }
+    body[data-versus="false"] #touch-controls .row span { display: none; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(1) { left: 6px; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(2) { left: 64px; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(3) { left: 35px; bottom: 72px; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(4) { right: 64px; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(5) { right: 6px; }
+    body[data-versus="false"] #touch-controls .row button:nth-of-type(6) { right: 35px; bottom: 72px; }
+    body[data-versus="false"] #touch-controls .pause { right: 6px; top: 8px; bottom: auto; height: 44px; }
   }
 }

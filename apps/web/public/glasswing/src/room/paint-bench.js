@@ -40,7 +40,7 @@ function paintHangingTag(c, state) {
   rr(c, -w / 2, -h / 2, w, h, 7, gl(c, -w / 2, -h / 2, w / 4, h / 2, ['#f6ecd2', '#ead9b4', '#cdb688']), 'rgba(96,68,36,.65)', 1.4);
   c.save(); rrPath(c, -w / 2, -h / 2, w, h, 7); c.clip(); c.fillStyle = 'rgba(179,52,74,.9)'; c.fillRect(-w / 2, -h / 2, w, 7); c.restore();
   c.fillStyle = P.br; c.beginPath(); c.arc(0, -h / 2 + 4, 4.6, 0, TAU); c.fill();
-  text2(c, 'Hoa trăng', 0, -6); text2(c, 'uống nước lúc nửa đêm.', 0, 12);
+  text2(c, 'Hoa trăng', 0, -14); text2(c, 'uống nước', 0, 1); text2(c, 'lúc nửa đêm.', 0, 16);
   c.fillStyle = 'rgba(42,123,127,.8)'; c.beginPath(); c.moveTo(0, 25); c.quadraticCurveTo(5, 31, 0, 34); c.quadraticCurveTo(-5, 31, 0, 25); c.closePath(); c.fill();
   c.restore();
 }
