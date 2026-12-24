@@ -6,6 +6,8 @@ export const HUD_BUTTONS = { mute: { x: 924, y: 52, r: 20 }, pause: { x: 970, y:
 const DS = Math.PI * 0.75, DW = Math.PI * 1.5;
 const polar = (x, y, r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 const T = text;
+// Chữ trên canvas điện thoại bị thu nhỏ theo khung, nên phóng riêng phần chữ quanh một điểm.
+const zoomAt = (c, x, y, k) => { c.translate(x, y); c.scale(k, k); c.translate(-x, -y); };
 function dial(c, cx, cy, r, o) {
   c.save();
   const bez = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
@@ -43,9 +45,10 @@ export function drawHud(c, world, f, view, cam, opts = {}) {
   const t = opts.t || 0, mission = world.mission, hdgDeg = wrap360(f.hdg / DEG), speedKt = f.speed * KT, altFt = Math.max(0, f.y * FT), rw = world.runway;
   const pointer = opts.pointer || { x: -999, y: -999 }, hover = (b) => Math.hypot(pointer.x - b.x, pointer.y - b.y) < b.r + 4;
   c.save();
-  drawMarkers(c, world, f, cam, opts.portrait);
+  drawMarkers(c, world, f, cam, opts);
   if (opts.compact) {
-    if (f.activeRing >= world.rings.length && f.phase === 'fly') drawLandingChecks(c, world, f);
+    if (f.activeRing >= world.rings.length && f.phase === 'fly') { c.save(); zoomAt(c, 640, 734, 1.6); drawLandingChecks(c, world, f); c.restore(); }
+    zoomAt(c, 640, 150, 1.6);
     drawToasts(c, f);
     c.restore();
     return;
@@ -222,14 +225,14 @@ function drawLandingChecks(c, world, f) {
     }
   });
 }
-function drawMarkers(c, world, f, cam, portrait) {
+function drawMarkers(c, world, f, cam, opts) {
   const cur = f.activeRing < world.rings.length ? world.rings[f.activeRing] : null, rw = world.runway;
-  if (cur) labelMarker(c, project(cam, cur.x, cur.y + cur.r + 7, cur.z), 'VÒNG ' + (cur.i + 1) + '/' + world.rings.length, Math.round(Math.hypot(cur.x - f.x, cur.z - f.z)) + ' M', world.mission.ringColors.main, f, cur, portrait);
-  else labelMarker(c, project(cam, rw.x, 14, rw.z), rw.name.toUpperCase(), Math.round(Math.hypot(rw.x - f.x, rw.z - f.z)) + ' M', INK.mint, f, { x: rw.x, z: rw.z }, portrait);
+  if (cur) labelMarker(c, project(cam, cur.x, cur.y + cur.r + 7, cur.z), 'VÒNG ' + (cur.i + 1) + '/' + world.rings.length, Math.round(Math.hypot(cur.x - f.x, cur.z - f.z)) + ' M', world.mission.ringColors.main, f, cur, opts);
+  else labelMarker(c, project(cam, rw.x, 14, rw.z), rw.name.toUpperCase(), Math.round(Math.hypot(rw.x - f.x, rw.z - f.z)) + ' M', INK.mint, f, { x: rw.x, z: rw.z }, opts);
 }
-function labelMarker(c, p, label, dist, color, f, target, portrait) {
+function labelMarker(c, p, label, dist, color, f, target, { portrait, compact }) {
   let x, y, offEdge = false;
-  const margin = portrait ? 245 : 90;
+  const margin = portrait ? 440 : 90;
   if (p.ok && p.x > margin && p.x < VIEW.w - margin && p.y > 128 && p.y < 680) { x = p.x; y = p.y - 34; }
   else {
     const ang = wrapPi(Math.atan2(target.x - f.x, target.z - f.z) - f.hdg) - Math.PI / 2;
@@ -245,11 +248,14 @@ function labelMarker(c, p, label, dist, color, f, target, portrait) {
   const tw2 = c.measureText(dist).width;
   c.restore();
   const w = Math.max(tw1, tw2) + 26, h = 36, px = clamp(x - w / 2, margin - 65, VIEW.w - margin + 65 - w), py = clamp(y - h, 126, 700);
+  c.save();
+  if (compact) zoomAt(c, x, y, 1.5);
   pill(c, px, py, w, h, { fill: 'rgba(8,14,30,0.72)', stroke: rgba(color, 0.55), r: 12 });
   T(c, label, px + w / 2, py + 15, { size: 9.5, weight: 800, ls: 1.3, color, align: 'center' });
   T(c, dist, px + w / 2, py + 29, { size: 11, weight: 800, color: INK.cream, align: 'center' });
   if (!offEdge) {
     c.save(); c.fillStyle = rgba(color, 0.9); c.beginPath(); c.moveTo(x, py + h + 6); c.lineTo(x - 6, py + h - 1); c.lineTo(x + 6, py + h - 1); c.closePath(); c.fill(); c.restore();
   }
+  c.restore();
 }
 export function drawDim(c, alpha = 0.55) { c.save(); c.fillStyle = `rgba(5,8,18,${alpha})`; c.fillRect(0, 0, VIEW.w, VIEW.h); c.restore(); }

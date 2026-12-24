@@ -63,6 +63,26 @@ test("delivery raises the river, unlocks the shortcut and allows a five-leg win"
   await expect(marketEntry(page)).toBeVisible();
 });
 
+test("leaving and reloading keep the level and the current run", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  await chooseLevel(page, "Màn 2 Hai đơn một ghe");
+  await button(page, "Chọn lồng tre").click();
+  await button(page, "Chọn bó sen").click();
+  await button(page, "Quán Trà").click();
+  // Trang dài hơn màn hình, nhưng nút giao hàng luôn nằm trong tầm tay.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(button(page, "Giao hàng")).toBeInViewport({ ratio: 1 });
+  await button(page, "Giao hàng").click();
+  await expect(water(page)).toHaveAttribute("aria-valuenow", "1");
+  await button(page, "‹ Nhà Chơi").click();
+  await page.reload();
+  await marketEntry(page).click();
+  await expect(page.getByLabel("Chọn màn chơi, màn hiện tại 2")).toBeVisible();
+  await expect(water(page)).toHaveAttribute("aria-valuenow", "1");
+  await expect(page.getByText("1/2 đơn", { exact: true })).toBeVisible();
+});
+
 test("two paired trips can finish level two in five legs", async ({ page }) => {
   await start(page);
   await chooseLevel(page, "Màn 2 Hai đơn một ghe");

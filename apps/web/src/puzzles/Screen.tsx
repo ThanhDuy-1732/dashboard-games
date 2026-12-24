@@ -22,6 +22,14 @@ export function PuzzleScreen({ game, onBack }: { game: PuzzleGameId; onBack: () 
   const [height, setHeight] = useState(740);
   const frame = useRef<HTMLIFrameElement>(null);
   const controls = useRef<HTMLElement>(null);
+  // Khung cao bằng nội dung nên game bên trong không tự biết điện thoại đang xoay ngang.
+  const sendCompact = () => frame.current?.contentWindow?.postMessage(
+    { type: "nha-choi-compact", compact: window.matchMedia?.("(max-height: 500px) and (orientation: landscape)").matches ?? false }, "*");
+
+  useEffect(() => {
+    window.addEventListener("resize", sendCompact);
+    return () => window.removeEventListener("resize", sendCompact);
+  }, []);
 
   useLayoutEffect(() => {
     function handleMessage(event: MessageEvent) {
@@ -133,6 +141,7 @@ export function PuzzleScreen({ game, onBack }: { game: PuzzleGameId; onBack: () 
         srcDoc={documents[game].replace("__LEVEL__", String(level))}
         style={{ height }}
         onLoad={() => {
+          sendCompact();
           if (game === "tape" && document.activeElement === controls.current) frame.current?.focus({ preventScroll: true });
         }}
       />

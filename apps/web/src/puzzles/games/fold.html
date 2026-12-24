@@ -154,6 +154,13 @@
     .board { width: min(100%, 300px); }
     .controls { gap: 7px; padding: 9px 12px 13px; }
   }
+  .compact .heading { display: none; }
+  .compact .desk { padding: 6px 12px; }
+  .compact .board { width: min(100%, 350px); }
+  .compact .sample { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px 6px; }
+  .compact .postcard { flex: 0 0 108px; margin: 0; }
+  .compact #feedback { padding-inline: 14px; }
+  .compact .controls { gap: 6px; padding: 0 14px 10px; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
 </style>
 </head>
@@ -664,6 +671,9 @@
   render();
   sync();
   if (window.parent !== window) {
+    window.addEventListener("message", event => {
+      if (event.source === window.parent && event.data?.type === "nha-choi-compact") document.documentElement.classList.toggle("compact", event.data.compact === true);
+    });
     new ResizeObserver(() => {
       window.parent.postMessage({type: 'nha-choi-size', height: Math.ceil(document.querySelector('main').getBoundingClientRect().height)}, '*');
     }).observe(document.querySelector('main'));

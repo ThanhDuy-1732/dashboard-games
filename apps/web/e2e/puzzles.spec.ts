@@ -148,3 +148,18 @@ test("previous three-level saves unlock level four and show the ten-level campai
     await page.locator(".puzzle-back").click();
   }
 });
+
+test("a sideways phone shows the targets beside the board and keeps the result in view", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.getByRole("button", { name: `Chơi ${shadow}`, exact: true }).click();
+  const frame = board(page, shadow, 1);
+  await expect(frame.locator("html")).toHaveClass(/compact/);
+  const target = (await frame.locator(".projections").boundingBox())!;
+  const cells = (await frame.locator("#board").boundingBox())!;
+  expect(target.x + target.width).toBeLessThan(cells.x);
+  expect(Math.max(target.y + target.height, cells.y + cells.height) - Math.min(target.y, cells.y)).toBeLessThan(390);
+  await place(frame, [[1, 3, 3], [2, 2, 1], [3, 2, 1], [1, 2, 2]]);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole("button", { name: "Màn tiếp theo", exact: true })).toBeInViewport({ ratio: 1 });
+});

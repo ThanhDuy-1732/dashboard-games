@@ -188,3 +188,6 @@
 @media(max-width:900px){.flower-screen .flower-modes{grid-template-columns:1fr 1fr}.flower-screen .flower-mystery-card{grid-column:1/-1}.flower-screen .flower-modes h2{min-height:0}.flower-screen .flower-mystery-card .button{max-width:350px}}
 @media(max-width:520px){.flower-screen .flower-modes{grid-template-columns:1fr}.flower-screen .flower-modes p{min-height:0;margin-bottom:18px}.flower-screen .flower-modes article{padding:20px}.flower-screen .flower-mystery-card{grid-column:auto}.flower-screen .lock-shackle{border-width:3px}.flower-screen .lock-body strong{font-size:14px}.flower-screen .flower-lock-legend{font-size:11px;gap:10px}}
 @media(prefers-reduced-motion:reduce){.flower-screen .is-unlocking:after{animation:none;display:none}}
+
+/* Bàn vuông: cạnh không vượt chiều cao màn hình. */
+.flower-screen .flower-board{width:min(100%,calc(100dvh - 40px));margin-inline:auto}
