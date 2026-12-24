@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Người Thắp Đèn</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070a1c; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: default; outline: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+<link rel="stylesheet" href="/arcade/arcade.css">
+<link rel="stylesheet" href="./mobile.css">
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="Người Thắp Đèn. Dùng A và D để đi, Shift để chạy, Space để nhảy và lượn, E để tương tác, M mở bản đồ, P tạm dừng."></canvas>
+<section id="touch-menu" aria-label="Người Thắp Đèn" hidden></section>
+<div id="mobile-status" hidden></div>
+<div id="touch-note" aria-hidden="true" hidden></div>
+<section id="touch-talk" aria-label="Lời thoại" hidden></section>
+<div id="touch-controls" hidden></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+#touch-note, #touch-talk { display: none; }
+@media (pointer: coarse), (max-width: 700px) {
+  #mobile-status:not([hidden]) { min-height: 70px; align-content: center; padding-inline: max(8px, env(safe-area-inset-left)) calc(80px + env(safe-area-inset-right)); text-align: left; font-variant-numeric: tabular-nums; }
+  #mobile-status span:first-child { color: #ffd27a; }
+  #touch-controls:not([hidden]) { grid-template: "run map act act" 52px "left right jump jump" 88px / 1fr 1fr 1fr 1fr; }
+  #touch-controls button { -webkit-touch-callout: none; -webkit-user-select: none; }
+  #touch-controls .run { grid-area: run; }
+  #touch-controls .run[aria-pressed="true"] { border-color: #ffd27a; box-shadow: inset 0 0 0 2px #ffd27a; }
+  #touch-controls [data-key="KeyM"] { grid-area: map; }
+  #touch-controls [data-key="KeyE"] { grid-area: act; }
+  #touch-controls [data-key="KeyE"]:not(:disabled) { color: #20172a; background: #ffd27a; }
+  #touch-controls [data-key="ArrowLeft"] { grid-area: left; font-size: 30px; }
+  #touch-controls [data-key="ArrowRight"] { grid-area: right; font-size: 30px; }
+  #touch-controls [data-key="Space"] { grid-area: jump; font-size: 20px; }
+  #touch-controls [data-key="KeyP"] { position: fixed; top: 8px; right: max(8px, env(safe-area-inset-right)); width: 66px; }
+  #touch-note:not([hidden]) { display: block; position: fixed; z-index: 4; top: 80px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 24px); padding: 8px 14px; border: 1px solid #967955; border-radius: 16px; background: rgb(14 17 40 / .9); font-weight: 700; text-align: center; pointer-events: none; }
+  #touch-talk:not([hidden]) { display: flex; flex-direction: column; position: fixed; z-index: 6; inset: auto 0 0; max-height: 70%; overflow: auto; gap: 6px; padding: 12px max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-top: 1px solid #967955; background: #141626; }
+  #touch-talk h2 { margin: 0; font: 700 20px/1.2 Georgia, serif; color: #ffd27a; }
+  #touch-talk p { margin: 0; font-size: 16px; min-height: 5.6em; }
+  #touch-talk button { min-height: 48px; font: 700 16px/1.15 system-ui, sans-serif; color: #20172a; background: #ffd27a; border: 0; border-radius: 10px; }
+  #touch-talk button:focus-visible { outline: 3px solid #fff4df; outline-offset: -5px; }
+  #touch-menu h2 { font-size: 16px; }
+  #touch-menu ul { margin: 0; padding-left: 20px; }
+  @media (orientation: landscape) {
+    #touch-controls:not([hidden]) { grid-template: "run . map" 48px "left-pad . act" 48px "left-pad . jump" 76px / 172px 1fr 172px; background: none; pointer-events: none; }
+    #touch-controls button { pointer-events: auto; opacity: .88; }
+    #touch-controls [data-key="ArrowLeft"], #touch-controls [data-key="ArrowRight"] { grid-area: left-pad; align-self: end; width: 83px; height: 92px; }
+    #touch-controls [data-key="ArrowRight"] { justify-self: end; }
+    #touch-controls .run { width: 83px; }
+    #touch-talk p { min-height: 2.8em; }
+    #touch-menu:not(:has(img)) > * { grid-column: 1 / -1; }
+  }
+}

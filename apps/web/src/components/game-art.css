@@ -123,3 +123,6 @@
 
 .game-art-kart { background: url("/kart/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-kart { --hero-tint: #fbe3c4; --hero-medallion: #8fd6cf; --hero-ink: #12263a; }
+
+.game-art-wickwold { background: url("/wickwold/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-wickwold { --hero-tint: #f4dccb; --hero-medallion: #b9a4dc; --hero-ink: #33275f; }
