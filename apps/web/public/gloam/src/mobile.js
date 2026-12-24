@@ -19,7 +19,7 @@ export function createMobile(action, resize, wake) {
   };
   function drawMenu(state) {
     menu.replaceChildren();
-    const img = document.createElement('img'); img.src = './cover.png'; img.alt = ''; menu.append(img);
+    const img = document.createElement('img'); img.src = './cover.jpg'; img.alt = ''; menu.append(img);
     if (state.mode === 'title') {
       menu.append(element('h1', 'Vịnh Câu Cá'), element('p', 'Chèo thuyền, giữ nút câu rồi thả khi lực lên cao. Đợi cá cắn, giật ngay. Thu dây khi cá nghỉ, nhả tay khi cá vùng vẫy.'), choose(state.restored ? 'Tiếp tục ngày ' + state.day : 'Bắt đầu câu cá', 'start'));
     } else if (state.mode === 'paused') {

@@ -1,8 +1,8 @@
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, ConeGeometry,
   CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh,
-  LineBasicMaterial, LineSegments, Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D,
-  PerspectiveCamera, PlaneGeometry, Scene, SphereGeometry, SRGBColorSpace, WebGLRenderer,
+  LatheGeometry, LineBasicMaterial, LineSegments, Material, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D,
+  PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, Vector2, WebGLRenderer,
 } from "three";
 import { BLOCKS, PITCH, POND, ROAD_HALF, SHOPS, TEMPLE, WALL, blockRect, carPose, keepOnStreet, target } from "./game.js";
 import type { Run, ShiftId, Side } from "./game.js";
@@ -16,8 +16,11 @@ const SKIES = [
 const WALLS = [0xf3cf73, 0xf0dcb4, 0xe9a27c, 0x9fc6b4, 0xd98873, 0xa9c4d8, 0xf5e6cb, 0xe8b95d];
 const CAR_COLORS = [0xf7f3e8, 0xd9483b, 0x2f7d6b, 0xf0b429, 0x46689c, 0x6f7681];
 const SHOP_COLORS = [0xc8402f, 0xd98a1f, 0x2f8060, 0xc2527f];
-const LANTERN_OFF = new Color(0x7a3a30);
-const LANTERN_ON = new Color(0xffc25e);
+/** Đèn chưa giao tới vẫn đỏ; giao xong một khu thì khu đó chuyển vàng rực. */
+const LANTERN_OFF = { day: new Color(0xc9432f), night: new Color(0xe2512f) };
+const LANTERN_ON = new Color(0xffc152);
+const CLOTHES = [0xd9604a, 0x3f7f8a, 0xe0a83c, 0x6d8f5a, 0x8a6aa8, 0xf0e2c4, 0x46689c];
+const FACES = [0xe8b78f, 0xc98f66, 0xf0c7a0, 0xa9714c];
 
 const box = (w: number, h: number, d: number) => new BoxGeometry(w, h, d);
 
@@ -56,6 +59,51 @@ function paint(width: number, height: number, draw: (context: CanvasRenderingCon
   if (context) draw(context);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/** Đèn lồng tròn có nan nổi; bán kính 1, tâm ở giữa. */
+function lanternShape() {
+  const rings = 18;
+  return new LatheGeometry(Array.from({ length: rings + 1 }, (_, index) => {
+    const angle = 0.22 + index / rings * (Math.PI - 0.44);
+    return new Vector2(Math.sin(angle) * (index % 3 === 0 ? 0.94 : 1), -Math.cos(angle));
+  }), 16);
+}
+
+/** Vỏ lụa: giữa sáng, hai đầu và đường nan đậm hơn. Màu thật do từng đèn quyết định. */
+const silkTexture = () => paint(128, 64, (context) => {
+  const silk = context.createLinearGradient(0, 0, 0, 64);
+  silk.addColorStop(0, "#b98a80");
+  silk.addColorStop(0.5, "#ffffff");
+  silk.addColorStop(1, "#b98a80");
+  context.fillStyle = silk;
+  context.fillRect(0, 0, 128, 64);
+  context.fillStyle = "#8a4a3a66";
+  for (let x = 0; x < 128; x += 16) context.fillRect(x, 0, 2, 64);
+});
+
+/** Mặt đường nhựa; đêm mưa có vũng nước loang ánh đèn. */
+function roadTexture(wet: boolean) {
+  const texture = paint(256, 256, (context) => {
+    context.fillStyle = wet ? "#c3c8dc" : "#efe9e6";
+    context.fillRect(0, 0, 256, 256);
+    let seed = 11;
+    const chance = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    if (wet) for (let index = 0; index < 9; index++) {
+      const x = 40 + chance() * 176, y = 40 + chance() * 176, width = 16 + chance() * 24;
+      const puddle = context.createRadialGradient(x, y, 2, x, y, width);
+      puddle.addColorStop(0, index % 3 ? "#ffffffcc" : "#ffcf9acc");
+      puddle.addColorStop(1, "#ffffff00");
+      context.fillStyle = puddle;
+      context.fillRect(x - width, y - width * 0.6, width * 2, width * 1.2);
+    }
+    for (let index = 0; index < 1500; index++) {
+      context.fillStyle = index % 2 ? "#ffffff3c" : "#4b465030";
+      context.fillRect(chance() * 256, chance() * 256, 1 + chance() * 2, 1 + chance() * 2);
+    }
+  });
+  texture.wrapS = texture.wrapT = RepeatWrapping;
   return texture;
 }
 
@@ -110,6 +158,7 @@ function createTown(night: boolean, glow: CanvasTexture) {
   const walls: Parameters<typeof batch>[2] = [], roofs: typeof walls = [], awnings: typeof walls = [];
   const windows: typeof walls = [], doors: typeof walls = [], trunks: typeof walls = [], leaves: typeof walls = [];
   const paths: typeof walls = [], lines: typeof walls = [], posts: typeof walls = [];
+  const bodies: typeof walls = [], heads: typeof walls = [], hats: typeof walls = [], shades: typeof walls = [], bulbs: typeof walls = [];
   let pick = 7;
   const chance = () => (pick = (pick * 48271) % 2147483647) / 2147483647;
 
@@ -139,6 +188,15 @@ function createTown(night: boolean, glow: CanvasTexture) {
     trunks.push({ m: place(x, 1.2 * size, z, size, size, size) });
     leaves.push({ m: place(x, 3.2 * size, z, 1.6 * size, 1.35 * size, 1.6 * size, chance() * 3), color: chance() > 0.5 ? 0x5f8f4e : 0x47794f });
     leaves.push({ m: place(x + 0.7 * size, 2.7 * size, z + 0.4 * size, size, size, size), color: 0x6f9d54 });
+  }
+
+  /** Người đứng sát tường nhà, ngoài tầm xe chạy. */
+  function person(x: number, z: number) {
+    const size = 0.9 + chance() * 0.16;
+    bodies.push({ m: place(x, 0.14 + 0.62 * size, z, size, size, size), color: CLOTHES[Math.floor(chance() * CLOTHES.length)]! });
+    heads.push({ m: place(x, 0.14 + 1.4 * size, z, size, size, size), color: FACES[Math.floor(chance() * FACES.length)]! });
+    if (chance() > 0.45) hats.push({ m: place(x, 0.14 + 1.62 * size, z, size, size, size), color: 0xf0d79a });
+    else heads.push({ m: place(x, 0.14 + 1.5 * size, z, size * 1.06, size * 0.8, size * 1.06), color: 0x2a1d1c });
   }
 
   const lanternSpots: { x: number; y: number; z: number; block: number }[] = [];
@@ -182,6 +240,22 @@ function createTown(night: boolean, glow: CanvasTexture) {
       }
       for (const along of [-12, 12]) posts.push({ m: place(cx + nx * 12 - nz * along, 2, cz + nz * 12 + nx * along), color: 0x4b3a33 });
       lines.push({ m: place(cx + nx * 12, 3.98, cz + nz * 12, nx ? 0.04 : 24, 0.04, nx ? 24 : 0.04), color: 0x3c3230 });
+      if (block !== POND && block !== TEMPLE) {
+        const spot = (along: number, out: number) => [cx + nx * out - nz * along, cz + nz * out + nx * along] as const;
+        for (const along of [-7.6, -6.9, -0.6, 0.5, 4.8, 8.6]) if (chance() > 0.35) person(...spot(along + chance() * 0.4, 11.34));
+        if ((block + side) % 2 === 0) {
+          // Sạp hàng: bàn thấp sát tường, dù tròn, đèn dây.
+          const [sx, sz] = spot(2.6, 11.3);
+          walls.push({ m: place(sx, 0.55, sz, nx ? 0.55 : 1.9, 0.82, nx ? 1.9 : 0.55), color: 0x9a6a44 });
+          for (let fruit = -3; fruit <= 3; fruit++) {
+            const [fx, fz] = spot(2.6 + fruit * 0.25, 11.3);
+            heads.push({ m: place(fx, 1.04, fz, 0.72, 0.72, 0.72), color: [0xe8743b, 0xf2c14e, 0x7fae57][(fruit + 3) % 3]! });
+          }
+          shades.push({ m: place(sx, 2.35, sz), color: CLOTHES[(block + side) % 4]! });
+          posts.push({ m: place(sx, 1.2, sz, 0.6, 0.55, 0.6), color: 0x6d4f3b });
+          for (const at of [-0.7, 0, 0.7]) { const [bx, bz] = spot(2.6 + at, 11.75); bulbs.push({ m: place(bx, 2.02, bz), color: 0xffe2a0 }); }
+        }
+      }
       if (block % 3 !== side) tree(cx + nx * 12.2 - nz * 8, cz + nz * 12.2 + nx * 8, 0.72);
     }
   }
@@ -207,14 +281,33 @@ function createTown(night: boolean, glow: CanvasTexture) {
   }
 
   const unit = box(1, 1, 1);
-  const lanterns = batch(new SphereGeometry(0.34, 10, 8), new MeshBasicMaterial(), lanternSpots.map(({ x, y, z }) => ({ m: place(x, y, z, 1, 1.15, 1), color: 0xffffff })));
-  const pools = batch(
-    new PlaneGeometry(7, 7).rotateX(-Math.PI / 2),
-    new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: night ? 0.62 : 0.4 }),
-    lanternSpots.map(({ x, z }) => ({ m: place(x, 0.17, z), color: 0 })),
+  const silk = silkTexture(), road = roadTexture(night);
+  road.repeat.set((TOWN + 60) / 9, (TOWN + 60) / 9);
+  const spotsAt = (geometry: BufferGeometry, material: Material, drop: number, color: number, lift = 0) =>
+    batch(geometry, material, lanternSpots.map(({ x, y, z }) => ({ m: place(x, lift || y + drop, z), color })));
+  const lanterns = spotsAt(lanternShape().scale(0.42, 0.44, 0.42), new MeshBasicMaterial({ map: silk }), 0, 0xffffff);
+  const glowing = (opacity: number) => new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity });
+  const pools = spotsAt(new PlaneGeometry(7, 7).rotateX(-Math.PI / 2), glowing(night ? 0.7 : 0.4), 0, 0, 0.17);
+  // Hai tấm bắt chéo nên quầng sáng thấy được từ mọi hướng phố.
+  const halos = [0, Math.PI / 2].map((turn) => spotsAt(new PlaneGeometry(2.5, 2.5).rotateY(turn), glowing(night ? 0.75 : 0.35), 0, 0));
+  // Đường ướt kéo bóng đèn thành vệt dài về phía lòng đường.
+  const streaks = night ? [batch(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), glowing(0.55), lanternSpots.map(({ x, z, block }) => {
+    const { x0, x1, z0, z1 } = blockRect(block);
+    const dx = x - (x0 + x1) / 2, dz = z - (z0 + z1) / 2;
+    const alongX = Math.abs(Math.abs(dx) - 12) < 0.01;
+    return { m: place(x + (alongX ? Math.sign(dx) * 3 : 0), 0.05, z + (alongX ? 0 : Math.sign(dz) * 3), alongX ? 6.5 : 1.3, 1, alongX ? 1.3 : 6.5), color: 0 };
+  }))] : [];
+  const lit = [pools, ...halos, ...streaks];
+  const gold = new MeshLambertMaterial({ color: 0xe6b04c });
+  town.add(
+    spotsAt(new CylinderGeometry(0.16, 0.16, 0.09, 10), gold, 0.45, 0xffffff), spotsAt(new CylinderGeometry(0.16, 0.16, 0.09, 10), gold, -0.45, 0xffffff),
+    spotsAt(new ConeGeometry(0.08, 0.42, 7), gold, -0.7, 0xffffff), ...halos, ...streaks,
+    batch(new CapsuleGeometry(0.23, 0.72, 4, 10), plain(), bodies), batch(new SphereGeometry(0.19, 12, 9), plain(), heads),
+    batch(new ConeGeometry(0.4, 0.24, 16), plain(), hats), batch(new ConeGeometry(1.25, 0.5, 10), plain(), shades),
+    batch(new SphereGeometry(0.075, 8, 6), new MeshBasicMaterial(), bulbs),
   );
   town.add(
-    part(new PlaneGeometry(TOWN + 60, TOWN + 60).rotateX(-Math.PI / 2), new MeshLambertMaterial({ color: night ? 0x59607a : 0x8a7f7c }), TOWN / 2, 0, TOWN / 2),
+    part(new PlaneGeometry(TOWN + 60, TOWN + 60).rotateX(-Math.PI / 2), new MeshLambertMaterial({ map: road, color: night ? 0x6c7494 : 0x958a87 }), TOWN / 2, 0, TOWN / 2),
     batch(unit, plain(), paths), batch(unit, plain(), walls), batch(unit, plain(), roofs), batch(unit, plain(), awnings),
     batch(unit, plain(), doors), batch(unit, new MeshBasicMaterial(), windows), batch(unit, plain(), lines),
     batch(new CylinderGeometry(0.06, 0.08, 4, 6), plain(), posts),
@@ -222,7 +315,7 @@ function createTown(night: boolean, glow: CanvasTexture) {
     batch(new IcosahedronGeometry(1, 1), plain(), leaves), lanterns, pools,
   );
 
-  const textures: CanvasTexture[] = [];
+  const textures: CanvasTexture[] = [silk, road];
   SHOPS.forEach((shop, index) => {
     const turn = [Math.PI / 2, 0, -Math.PI / 2, Math.PI][shop.side]!;
     const texture = paint(512, 112, (context) => {
@@ -251,7 +344,7 @@ function createTown(night: boolean, glow: CanvasTexture) {
     sign.add(part(box(8, 0.2, 2), new MeshLambertMaterial({ color: SHOP_COLORS[index]! }), 0, 3, 0.9));
     town.add(sign);
   });
-  return { town, lanterns, pools, lanternSpots, textures };
+  return { town, lanterns, lit, lanternSpots, textures };
 }
 
 export interface DeliveryScene {
@@ -287,7 +380,7 @@ export function createDeliveryScene(canvas: HTMLCanvasElement, shift: ShiftId): 
     context.fillRect(0, 0, 64, 64);
   });
   const shadow = new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false });
-  const { town, lanterns, pools, lanternSpots, textures } = createTown(night, glow);
+  const { town, lanterns, lit: lights, lanternSpots, textures } = createTown(night, glow);
   scene.add(town);
 
   const bike = new Group();
@@ -313,13 +406,19 @@ export function createDeliveryScene(canvas: HTMLCanvasElement, shift: ShiftId): 
   beacon.add(ring, part(new CylinderGeometry(0.9, 0.9, 40, 16, 1, true), beaconPaint, 0, 20, 0), pin);
   scene.add(beacon);
 
+  // Mũi tên to, nghiêng mặt về máy quay để nhìn hướng nào cũng rõ.
   const compass = new Group();
-  const compassPaint = new MeshBasicMaterial({ color: 0xffd34d, fog: false });
-  compass.add(
-    part(new ConeGeometry(0.34, 0.7, 4).rotateX(Math.PI / 2), compassPaint, 0, 0, 0.45),
-    part(box(0.2, 0.14, 0.6), compassPaint, 0, 0, -0.1),
-  );
-  compass.scale.set(0.8, 0.35, 0.8);
+  const compassPaint = new MeshBasicMaterial({ color: 0xffd34d, fog: false, side: DoubleSide, depthTest: false, transparent: true });
+  const arrow = new Shape([[0, 0.95], [0.72, 0.1], [0.28, 0.1], [0.28, -0.7], [-0.28, -0.7], [-0.28, 0.1], [-0.72, 0.1]].map(([px, py]) => new Vector2(px, py)));
+  const needle = new Group();
+  const rimmed = part(new ShapeGeometry(arrow).scale(1.24, 1.18, 1), new MeshBasicMaterial({ color: 0x2b1d2c, fog: false, side: DoubleSide, depthTest: false, transparent: true }), 0, 0, 0);
+  const fill = part(new ShapeGeometry(arrow), compassPaint, 0, 0, 0);
+  rimmed.renderOrder = 3;
+  fill.renderOrder = 4;
+  for (const flat of [rimmed, fill]) flat.rotation.x = Math.PI / 2;
+  needle.add(rimmed, fill);
+  needle.scale.setScalar(0.72);
+  compass.add(needle);
   scene.add(compass);
 
   let rain: LineSegments | undefined;
@@ -344,15 +443,17 @@ export function createDeliveryScene(canvas: HTMLCanvasElement, shift: ShiftId): 
     if (key === lit && lanterns.userData.ready) return;
     lit = key;
     lanterns.userData.ready = true;
-    const black = new Color(0);
+    const off = night ? LANTERN_OFF.night : LANTERN_OFF.day;
+    // Ban đêm đèn đỏ vẫn tỏa sáng nhẹ, khu đã giao thì sáng hẳn.
+    const faint = new Color(night ? 0x7a3324 : 0);
     const white = new Color(0xffffff);
     lanternSpots.forEach(({ block }, index) => {
       const on = blocks.has(block);
-      lanterns.setColorAt(index, on ? LANTERN_ON : LANTERN_OFF);
-      pools.setColorAt(index, on ? white : black);
+      lanterns.setColorAt(index, on ? LANTERN_ON : off);
+      for (const mesh of lights) mesh.setColorAt(index, on ? white : faint);
     });
     lanterns.instanceColor!.needsUpdate = true;
-    pools.instanceColor!.needsUpdate = true;
+    for (const mesh of lights) mesh.instanceColor!.needsUpdate = true;
   }
 
   function resize() {
@@ -404,8 +505,10 @@ export function createDeliveryScene(canvas: HTMLCanvasElement, shift: ShiftId): 
           pin.position.y = 5.6 + Math.sin(seconds * 3.4) * 0.35;
           pin.rotation.y = seconds * 1.6;
         }
-        compass.position.set(x, 2.5, z);
-        compass.rotation.y = Math.atan2(stop.x - x, stop.z - z);
+        const view = follow ?? heading;
+        compass.position.set(x, 2.85, z);
+        compass.rotation.set(-0.75, view, 0, "YXZ");
+        needle.rotation.y = Math.atan2(stop.x - x, stop.z - z) - view;
       }
       light(run);
 

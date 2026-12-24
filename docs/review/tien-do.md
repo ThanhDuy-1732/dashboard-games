@@ -1,7 +1,7 @@
 # Tiến độ – Review ứng dụng Nhà Chơi
 Cập nhật: 2026-12-24
 
-Review đã xong. Đợt 1 đã vào `main` (PR #10). Đợt 2 đã sửa trên nhánh `fix/review-dot-2`, chưa commit. Đợt 3 chờ người dùng quyết định.
+Review đã xong. Đợt 1 đã vào `main` (PR #10). Đợt 2 đã vào `main` (PR #11). Đợt 3 đã vào `main` (PR #12).
 
 | Việc | Phụ trách | Trạng thái | File kết quả | Việc tiếp theo |
 |---|---|---|---|---|
@@ -12,14 +12,14 @@ Review đã xong. Đợt 1 đã vào `main` (PR #10). Đợt 2 đã sửa trên 
 | So sánh đối thủ | – | bỏ qua có chủ đích | – | Chỉ làm khi người dùng yêu cầu |
 | Nhập vai người dùng | – | bỏ qua có chủ đích | – | Chỉ làm khi người dùng yêu cầu |
 | Đợt 1: 10 lỗi S2 và nhóm "Sửa nhanh" | phiên chính | xong, đã vào `main` | PR #10 | Không |
-| Đợt 2: bố cục xoay ngang cho game bàn và giải đố; vùng chơi game bay, câu cá; lưu ván Chợ Nổi | phiên chính | đã sửa, đã kiểm thử, chưa commit | nhánh `fix/review-dot-2` | Commit và mở PR |
-| Đợt 3: làm lại hình Thằn Lằn, Bóng Đèn Lồng, đèn lồng ở Giao Hàng; thống nhất ảnh bìa | phòng Design rồi IT (đề xuất) | chưa làm, chờ quyết định | – | Người dùng duyệt |
+| Đợt 2: bố cục xoay ngang cho game bàn và giải đố; vùng chơi game bay, câu cá; lưu ván Chợ Nổi | phiên chính | xong, đã vào `main` | PR #11 | Không |
+| Đợt 3: làm lại hình Thằn Lằn, Bóng Đèn Lồng, đèn lồng ở Giao Hàng; vẽ lại Võ Đài Bến Đèn; thống nhất ảnh bìa | phiên chính | xong, đã vào `main` | PR #12 | Không |
 
 Lý do bỏ qua hai việc: người dùng chỉ hỏi về layout, lỗi và hình ảnh.
 
-## Bị chặn / cần quyết định
-- Có làm đợt 3 không.
-- Võ Đài Bến Đèn (đợt 3): vẽ lại nhân vật hay bỏ, gộp vào Tò He.
+## Đã quyết định
+- Võ Đài Bến Đèn: giữ game và luật chơi, vẽ lại võ sĩ và cảnh bến (người dùng chọn ngày 2026-12-24).
+- Ảnh bìa: 9 game dùng ảnh chụp từ chính game, không có bảng điểm và chữ. Trò Tò He giữ ảnh cũ. Các game bàn và giải đố giữ biểu tượng riêng.
 
 ## Chưa kiểm tra
 - Điện thoại thật, Safari, Firefox.
@@ -29,4 +29,4 @@ Lý do bỏ qua hai việc: người dùng chỉ hỏi về layout, lỗi và h�
 - Game tay lái và đối kháng do script chơi, chưa có người chơi thử.
 
 ## Tiếp theo
-Commit và mở PR cho đợt 2, rồi quyết định đợt 3.
+Cả ba đợt đã xong. Nên thử trên điện thoại thật, Safari và Firefox, trước hết là Võ Đài Bến Đèn.

@@ -1,8 +1,9 @@
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry,
-  DirectionalLight, Fog, HemisphereLight, IcosahedronGeometry, InstancedMesh, LineBasicMaterial, LineSegments, Material,
+  AdditiveBlending, BackSide, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, Color, ConeGeometry,
+  CylinderGeometry, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight, IcosahedronGeometry, InstancedMesh, LatheGeometry,
+  LineBasicMaterial, LineSegments, Material,
   Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene,
-  SphereGeometry, SRGBColorSpace, WebGLRenderer,
+  SphereGeometry, SRGBColorSpace, Vector2, WebGLRenderer,
 } from "three";
 import { passTarget } from "./game.js";
 import { GOAL_HALF, GOAL_HEIGHT, HALF_LENGTH, HALF_WIDTH, MAX_LIGHTS, clamp, isKeeper, teamOf } from "./pitch.js";
@@ -14,12 +15,12 @@ const KEEPERS = [0xf0b429, 0x4fae7a];
 const SKIN = [0xe8b78f, 0xc98f66, 0xf0c7a0, 0xa9714c];
 const WALLS = [0xb98a4c, 0xa8685a, 0x6f8f8a, 0xb6a27c, 0x8a6f94, 0xa07050];
 const CROWD = [0xc8574a, 0xd9a441, 0x5b8fa8, 0x7aa06a, 0xb7a6c9, 0xe6d3b0];
-const LANTERN_OFF = new Color(0x5e2a2a);
-const LANTERN_ON = new Color(0xffb84d);
+const LANTERN_OFF = new Color(0xa8382c);
+const LANTERN_ON = new Color(0xffb347);
 const BALL_COLD = new Color(0xffffff);
 const BALL_HOT = new Color(0xffc861);
 
-type Item = { x: number; y: number; z: number; w?: number; h?: number; d?: number; turn?: number; color?: number };
+type Item = { x: number; y: number; z: number; w?: number; h?: number; d?: number; turn?: number; tilt?: number; color?: number };
 
 function paint(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
@@ -49,10 +50,10 @@ function batch(geometry: BufferGeometry, material: Material, items: Item[]) {
   const mesh = new InstancedMesh(geometry, material, items.length);
   const at = new Object3D();
   const tint = new Color();
-  items.forEach(({ x, y, z, w = 1, h = 1, d = 1, turn = 0, color }, index) => {
+  items.forEach(({ x, y, z, w = 1, h = 1, d = 1, turn = 0, tilt = 0, color }, index) => {
     at.position.set(x, y, z);
     at.scale.set(w, h, d);
-    at.rotation.y = turn;
+    at.rotation.set(0, turn, tilt);
     at.updateMatrix();
     mesh.setMatrixAt(index, at.matrix);
     if (color !== undefined) mesh.setColorAt(index, tint.setHex(color));
@@ -61,20 +62,79 @@ function batch(geometry: BufferGeometry, material: Material, items: Item[]) {
   return mesh;
 }
 
+/** Đèn lồng tròn có nan nổi; bán kính 1, tâm ở giữa. */
+function lanternShape() {
+  const rings = 24;
+  return new LatheGeometry(Array.from({ length: rings + 1 }, (_, index) => {
+    const angle = 0.2 + index / rings * (Math.PI - 0.4);
+    return new Vector2(Math.sin(angle) * (index % 3 === 0 ? 0.95 : 1), -Math.cos(angle));
+  }), 20);
+}
+
+/** Vỏ ngoài phồng ra theo pháp tuyến, vẽ mặt trong để thành nét viền. */
+function inflated(source: BufferGeometry, by: number) {
+  const geometry = source.clone();
+  const at = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
+  for (let index = 0; index < at.count; index++) {
+    at.setXYZ(index, at.getX(index) + normal.getX(index) * by, at.getY(index) + normal.getY(index) * by, at.getZ(index) + normal.getZ(index) * by);
+  }
+  return geometry;
+}
+
+/** Số áo 1–5, mỗi số một ô. */
+const numbersTexture = () => paint(320, 64, (context) => {
+  context.font = "900 58px system-ui, sans-serif";
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = "#fff8e6";
+  for (let index = 0; index < 5; index++) context.fillText(String(index + 1), index * 64 + 32, 35);
+});
+
+/** Mặt người: nhìn về +z của quả cầu. */
+const faceTexture = () => paint(256, 128, (context) => {
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, 256, 128);
+  context.fillStyle = "#2b1a1c";
+  for (const x of [51, 77]) {
+    context.beginPath();
+    context.ellipse(x, 60, 5, 8, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.fillStyle = "#f2a08c";
+  for (const x of [41, 87]) {
+    context.beginPath();
+    context.ellipse(x, 74, 6, 4, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.strokeStyle = "#7c2f2c";
+  context.lineWidth = 4;
+  context.lineCap = "round";
+  context.beginPath();
+  context.arc(64, 72, 9, 0.25, Math.PI - 0.25);
+  context.stroke();
+});
+
 /** Mặt sân gạch và vạch vôi, vẽ một lần. */
 const pitchTexture = () => paint(1280, 768, (context) => {
   const scale = 32;
-  context.fillStyle = "#5d4a50";
+  context.fillStyle = "#a96d57";
   context.fillRect(0, 0, 1280, 768);
   for (let row = 0; row < 48; row++) {
     for (let column = -1; column < 40; column++) {
       const shade = (row * 7 + column * 13 + (row * column) % 5) % 6;
-      context.fillStyle = ["#a35f4c", "#9a5846", "#a86652", "#93523f", "#a05b49", "#9d6350"][Math.abs(shade)]!;
+      context.fillStyle = ["#bd7a60", "#b8755b", "#c18066", "#b37058", "#bb785e", "#b97c64"][Math.abs(shade)]!;
       context.fillRect(column * 32 + (row % 2) * 16 + 1, row * 16 + 1, 30, 14);
     }
   }
-  context.strokeStyle = "#f6e6c8";
-  context.lineWidth = 4;
+  // Dải sáng tối xen kẽ như sân cắt cỏ, giúp thấy khoảng cách mà không rối mắt.
+  context.fillStyle = "#6e33280f";
+  for (let band = 0; band < 10; band += 2) context.fillRect(band * 128, 0, 128, 768);
+  context.fillStyle = "#ffe3b01c";
+  context.beginPath();
+  context.arc(640, 384, 3 * scale, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "#fff0d2";
+  context.lineWidth = 5;
   context.strokeRect(6, 6, 1268, 756);
   context.beginPath();
   context.moveTo(640, 6);
@@ -123,6 +183,8 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
   const ground = pitchTexture();
   const glow = radial("#ffb75c", "#000000");
   const blob = radial("#000a", "#0000");
+  const face = faceTexture();
+  const numbers = numbersTexture();
   const lambert = (color = 0xffffff) => new MeshLambertMaterial({ color });
   const cube = () => new BoxGeometry(1, 1, 1);
 
@@ -172,65 +234,119 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
   for (let index = 0; index < 5; index++) addHouse(32, -12.4 + index * 6.2, -Math.PI / 2, index + 2);
   scene.add(batch(cube(), lambert(), houses), batch(cube(), lambert(), roofs), batch(cube(), new MeshBasicMaterial(), windows));
 
-  const crowd: Item[] = [];
-  for (let index = 0; index < 64; index++) {
-    const side = index % 2 ? 1 : -1;
-    crowd.push({ x: -19 + Math.floor(index / 2) * 1.24 + (index * 7 % 5) * 0.1, z: side * (14 + (index * 11 % 4) * 0.45), y: 0.75, h: 1 + (index * 5 % 4) * 0.08, color: CROWD[index * 5 % CROWD.length] });
-  }
-  scene.add(
-    batch(new BoxGeometry(0.55, 1.2, 0.4), lambert(), crowd),
-    batch(new SphereGeometry(0.22, 8, 6), lambert(), crowd.map((fan, index) => ({ x: fan.x, y: 1.62 + (fan.h! - 1) * 0.6, z: fan.z, color: SKIN[index % SKIN.length] }))),
-  );
+  // Khán giả chia hai nhóm, nhún so le nhau.
+  const fanBody = new CapsuleGeometry(0.27, 0.62, 4, 10), fanHead = new SphereGeometry(0.27, 16, 12).rotateY(-Math.PI / 2);
+  const fanHair = new SphereGeometry(0.285, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), fanArm = new CapsuleGeometry(0.075, 0.42, 3, 6).translate(0, 0.25, 0);
+  const flagCloth = new PlaneGeometry(0.72, 0.46).translate(0.38, 1.15, 0), flagPole = new CylinderGeometry(0.025, 0.025, 1.4, 5).translate(0, 0.7, 0);
+  const cloth = lambert(), faces = new MeshLambertMaterial({ map: face }), flags = new MeshLambertMaterial({ side: DoubleSide });
+  const stands = [0, 1].map((half) => {
+    const stand = new Group();
+    const fans = Array.from({ length: 34 }, (_, slot) => {
+      const index = slot * 2 + half;
+      const side = slot % 2 ? 1 : -1;
+      const row = Math.floor(index / 4) % 2;
+      return {
+        index, side, turn: side > 0 ? Math.PI : 0,
+        x: -19.5 + Math.floor(index / 4) * 2.3 + (index % 4) * 0.5 + (index * 7 % 5) * 0.06, y: 0.62 + row * 0.42, z: side * (13.6 + row * 0.95),
+      };
+    });
+    const arms = fans.flatMap(({ index, x, y, z, turn }) => [-1, 1].map((arm) => ({
+      x: x + arm * 0.27, y: y + 0.32, z, turn, tilt: (turn ? 1 : -1) * arm * (index % 3 ? 0.55 : 2.5), color: CROWD[index * 5 % CROWD.length],
+    })));
+    const waving = fans.filter(({ index }) => index % 5 === 0);
+    stand.add(
+      batch(fanBody, cloth, fans.map(({ x, y, z, index }) => ({ x, y, z, color: CROWD[index * 5 % CROWD.length] }))),
+      batch(fanHead, faces, fans.map(({ x, y, z, turn, index }) => ({ x, y: y + 0.8, z, turn, color: SKIN[index % SKIN.length] }))),
+      batch(fanHair, cloth, fans.map(({ x, y, z, side, index }) => ({ x, y: y + 0.84, z: z + side * 0.03, color: index % 4 ? 0x2a1d1c : 0x6b3d26 }))),
+      batch(fanArm, cloth, arms),
+      batch(flagPole, cloth, waving.map(({ x, y, z, index }) => ({ x: x + 0.45, y: y + 0.45, z, tilt: index % 2 ? 0.15 : -0.15, color: 0xe6c893 }))),
+      batch(flagCloth, flags, waving.map(({ x, y, z, index }) => ({ x: x + 0.45, y: y + 0.45, z, tilt: index % 2 ? 0.15 : -0.15, color: index % 2 ? HOME_SHIRT : 0xffd166 }))),
+    );
+    scene.add(stand);
+    return stand;
+  });
+  // Bậc đứng cho hàng sau.
+  scene.add(batch(cube(), lambert(), [-1, 1].map((side) => ({ x: 0, y: 0.2, z: side * 14.7, w: long, h: 0.42, d: 1.2, color: 0x5b4658 }))));
 
   // Năm đèn ở mỗi bên và sau khung thành báo số đèn của đội đang có bóng; hàng sau khung thành luôn thấy được khi cầm dọc.
   const spots = [-1, 1].flatMap((side) => Array.from({ length: MAX_LIGHTS }, (_, order) => ({ x: -14 + order * 7, y: 3.5, z: side * (HALF_WIDTH + 0.7), order })));
   for (let order = 0; order < MAX_LIGHTS; order++) spots.push({ x: HALF_LENGTH + 2, y: 4.4, z: -6 + order * 3, order });
   scene.add(batch(new CylinderGeometry(0.07, 0.09, 3.6, 6), lambert(0x4a3a40), spots.map(({ x, y, z }) => ({ x, y: y / 2, z, h: y / 3.6 }))));
-  const lanterns = batch(new SphereGeometry(0.62, 14, 10), new MeshBasicMaterial(), spots.map(({ x, y, z }) => ({ x, y, z, h: 0.82, color: 0 })));
-  const caps = batch(new CylinderGeometry(0.26, 0.26, 0.16, 10), lambert(0x8c2f28), spots.flatMap(({ x, y, z }) => [{ x, y: y + 0.55, z }, { x, y: y - 0.55, z }]));
+  const lanterns = batch(lanternShape(), new MeshBasicMaterial(), spots.map(({ x, y, z }) => ({ x, y, z, w: 0.68, h: 0.6, d: 0.68, color: 0 })));
+  const caps = batch(new CylinderGeometry(0.24, 0.24, 0.14, 12), lambert(0xe6b85c), spots.flatMap(({ x, y, z }) => [{ x, y: y + 0.6, z }, { x, y: y - 0.6, z }]));
+  const tassels = batch(new ConeGeometry(0.11, 0.55, 8), lambert(0xf0b64a), spots.map(({ x, y, z }) => ({ x, y: y - 0.92, z })));
+  // Quầng sáng luôn quay mặt về máy quay vì máy quay chỉ nhìn theo +x.
+  const halos = batch(
+    new PlaneGeometry(4.4, 4.4).rotateY(-Math.PI / 2),
+    new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.5 }),
+    spots.map(({ x, y, z }) => ({ x: x + 0.8, y, z, color: 0 })),
+  );
   const pools = batch(
     new PlaneGeometry(9, 9).rotateX(-Math.PI / 2),
     new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false, opacity: 0.75 }),
     spots.map(({ x, z }, index) => ({ x: Math.min(x, HALF_LENGTH - 1), y: 0.03 + index * 0.001, z: Math.abs(z) > HALF_WIDTH ? z * 0.88 : z, color: 0 })),
   );
-  scene.add(lanterns, caps, pools);
+  scene.add(lanterns, caps, tassels, halos, pools);
 
   // Một bộ khung mẫu, dùng lại để tính vị trí từng phần cơ thể của mười cầu thủ.
   const rig = new Object3D();
   const joint = (x: number, y: number, z: number) => { const node = new Object3D(); node.position.set(x, y, z); rig.add(node); return node; };
-  const torso = joint(0, 1.05, 0), hips = joint(0, 0.7, 0), head = joint(0, 1.56, 0), hair = joint(0, 1.68, -0.03);
-  const legs = [joint(-0.13, 0.66, 0), joint(0.13, 0.66, 0)];
-  const arms = [joint(-0.33, 1.28, 0), joint(0.33, 1.28, 0)];
-  const parts = (geometry: BufferGeometry, count: number) => {
-    const mesh = new InstancedMesh(geometry, lambert(), count);
+  rig.scale.setScalar(1.22);
+  const torso = joint(0, 0.98, 0), hips = joint(0, 0.68, 0), head = joint(0, 1.54, 0.02), hair = joint(0, 1.58, -0.02);
+  const badge = new Object3D();
+  badge.position.set(0, 0.06, -0.262);
+  badge.rotation.y = Math.PI;
+  torso.add(badge);
+  const legs = [joint(-0.13, 0.62, 0), joint(0.13, 0.62, 0)];
+  const arms = [joint(-0.29, 1.2, 0), joint(0.29, 1.2, 0)];
+  const ink = new MeshBasicMaterial({ color: 0x2a1626, side: BackSide });
+  const parts = (geometry: BufferGeometry, count: number, material: Material = lambert(), inked = true) => {
+    const mesh = new InstancedMesh(geometry, material, count);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    if (!inked) return mesh;
+    const outline = new InstancedMesh(inflated(geometry, 0.032), ink, count);
+    outline.instanceMatrix = mesh.instanceMatrix;
+    outline.frustumCulled = false;
+    scene.add(outline);
+    return mesh;
+  };
+  const shirts = parts(new CapsuleGeometry(0.25, 0.26, 6, 16).scale(1.05, 1, 0.86), 10);
+  const shorts = parts(new CapsuleGeometry(0.23, 0.08, 5, 14).scale(1.08, 0.9, 0.95), 10);
+  const heads = parts(new SphereGeometry(0.245, 20, 14).rotateY(-Math.PI / 2), 10, new MeshLambertMaterial({ map: face }));
+  const hairs = parts(new SphereGeometry(0.262, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.47).rotateX(-0.35), 10, lambert(), false);
+  const legMesh = parts(new CapsuleGeometry(0.095, 0.36, 4, 10).translate(0, -0.26, 0), 20);
+  const shoes = parts(new CapsuleGeometry(0.085, 0.14, 4, 10).rotateX(Math.PI / 2).translate(0, -0.54, 0.06), 20);
+  const armMesh = parts(new CapsuleGeometry(0.075, 0.34, 4, 10).translate(0, -0.2, 0), 20);
+  const numberPaint = new MeshBasicMaterial({ map: numbers, transparent: true, depthWrite: false });
+  const badges = Array.from({ length: 10 }, (_, index) => {
+    const geometry = new PlaneGeometry(0.3, 0.3);
+    const uv = geometry.getAttribute("uv");
+    for (let corner = 0; corner < uv.count; corner++) uv.setX(corner, (uv.getX(corner) + index % 5) / 5);
+    const mesh = new Mesh(geometry, numberPaint);
+    mesh.matrixAutoUpdate = false;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh;
-  };
-  const shirts = parts(new BoxGeometry(0.52, 0.62, 0.32), 10);
-  const shorts = parts(new BoxGeometry(0.5, 0.26, 0.34), 10);
-  const heads = parts(new SphereGeometry(0.2, 12, 9), 10);
-  const hairs = parts(new SphereGeometry(0.205, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), 10);
-  const legMesh = parts(new BoxGeometry(0.17, 0.62, 0.2).translate(0, -0.33, 0), 20);
-  const armMesh = parts(new BoxGeometry(0.13, 0.52, 0.15).translate(0, -0.24, 0), 20);
+  });
   const flat = (geometry: BufferGeometry, material: MeshBasicMaterial) => {
     const mesh = new Mesh(geometry.rotateX(-Math.PI / 2), material);
     scene.add(mesh);
     return mesh;
   };
   const shadowPaint = new MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false });
-  const shadows = new InstancedMesh(new PlaneGeometry(1.4, 1.4).rotateX(-Math.PI / 2), shadowPaint, 11);
+  const shadows = new InstancedMesh(new PlaneGeometry(1.75, 1.75).rotateX(-Math.PI / 2), shadowPaint, 11);
   shadows.frustumCulled = false;
   scene.add(shadows);
 
   const ringPaint = (color: number, opacity: number) => new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-  const activeRing = flat(new RingGeometry(0.55, 0.75, 32), ringPaint(0xffe066, 0.95));
-  const mateRing = flat(new RingGeometry(0.58, 0.66, 32), ringPaint(0xffffff, 0.8));
+  const activeRing = flat(new RingGeometry(0.66, 0.88, 40), ringPaint(0xffe066, 0.95));
+  const mateRing = flat(new RingGeometry(0.7, 0.79, 40), ringPaint(0xffffff, 0.8));
   const pointer = new Mesh(new ConeGeometry(0.2, 0.36, 4).rotateX(Math.PI), new MeshBasicMaterial({ color: 0xffe066 }));
   scene.add(pointer);
 
   const ballPaint = new MeshLambertMaterial({ color: 0xffffff, flatShading: true, emissive: 0x555555 });
-  const ball = new Mesh(new IcosahedronGeometry(0.24, 1), ballPaint);
+  const ball = new Mesh(new IcosahedronGeometry(0.28, 1), ballPaint);
   const aura = flat(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: glow, transparent: true, blending: AdditiveBlending, depthWrite: false }));
   scene.add(ball);
 
@@ -248,11 +364,12 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
       heads.setColorAt(index, tint.setHex(skin));
       hairs.setColorAt(index, tint.setHex(index % 3 ? 0x2a1d1c : 0x5a3524));
       for (const limb of [index * 2, index * 2 + 1]) {
-        legMesh.setColorAt(limb, tint.setHex(team === 0 ? 0xc9705c : 0x5a5f7a));
+        legMesh.setColorAt(limb, tint.setHex(team === 0 ? 0xfff1d6 : 0x4a5273));
+        shoes.setColorAt(limb, tint.setHex(team === 0 ? 0x7a2430 : 0xf2efe6));
         armMesh.setColorAt(limb, tint.setHex(skin));
       }
     });
-    for (const mesh of [shirts, shorts, heads, hairs, legMesh, armMesh]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    for (const mesh of [shirts, shorts, heads, hairs, legMesh, shoes, armMesh]) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
 
   let shown = -1;
@@ -263,8 +380,9 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
     const bright = new Color(0xffffff);
     spots.forEach(({ order }, index) => {
       lanterns.setColorAt(index, order < count ? LANTERN_ON : LANTERN_OFF);
-      pools.setColorAt(index, order < count ? bright : dark);
+      for (const mesh of [pools, halos]) mesh.setColorAt(index, order < count ? bright : dark);
     });
+    halos.instanceColor!.needsUpdate = true;
     lanterns.instanceColor!.needsUpdate = true;
     pools.instanceColor!.needsUpdate = true;
   }
@@ -288,8 +406,10 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
       shorts.setMatrixAt(index, hips.matrixWorld);
       heads.setMatrixAt(index, head.matrixWorld);
       hairs.setMatrixAt(index, hair.matrixWorld);
+      badges[index]!.matrix.copy(badge.matrixWorld);
       for (const limb of [0, 1]) {
         legMesh.setMatrixAt(index * 2 + limb, legs[limb]!.matrixWorld);
+        shoes.setMatrixAt(index * 2 + limb, legs[limb]!.matrixWorld);
         armMesh.setMatrixAt(index * 2 + limb, arms[limb]!.matrixWorld);
       }
       shade.position.set(player.x, 0.05, player.z);
@@ -301,7 +421,7 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
     shade.scale.setScalar(0.5);
     shade.updateMatrix();
     shadows.setMatrixAt(10, shade.matrix);
-    for (const mesh of [shirts, shorts, heads, hairs, legMesh, armMesh, shadows]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [shirts, shorts, heads, hairs, legMesh, shoes, armMesh, shadows]) mesh.instanceMatrix.needsUpdate = true;
   }
 
   function resize() {
@@ -324,6 +444,8 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
       last = seconds;
       dress(match);
       pose(match, passed, reducedMotion);
+      const cheer = match.phase === "goal" ? 0.34 : 0.1;
+      stands.forEach((stand, half) => { stand.position.y = reducedMotion ? 0 : Math.abs(Math.sin(seconds * 4.5 + half * 1.6)) * cheer; });
 
       const { active, players } = match;
       const ours = match.ball.owner === active;
@@ -332,7 +454,7 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
 
       const me = players[active]!;
       activeRing.position.set(me.x, 0.07, me.z);
-      pointer.position.set(me.x, 2.25 + (reducedMotion ? 0 : Math.sin(seconds * 5) * 0.08), me.z);
+      pointer.position.set(me.x, 2.6 + (reducedMotion ? 0 : Math.sin(seconds * 5) * 0.08), me.z);
       mateRing.visible = ours;
       if (ours) {
         const mate = players[passTarget(match, active, 0, 0)]!;
@@ -344,7 +466,7 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
       // Vẽ bóng lệch sang chân phải để người giữ bóng không che mất.
       const x = match.ball.x + (holder ? -Math.cos(holder.heading) * 0.42 : 0);
       const z = match.ball.z + (holder ? Math.sin(holder.heading) * 0.42 : 0);
-      ball.position.set(x, y + 0.24, z);
+      ball.position.set(x, y + 0.28, z);
       const [rollX, rollZ] = holder ? [Math.sin(holder.heading) * holder.speed, Math.cos(holder.heading) * holder.speed] : [vx, vz];
       ball.rotation.z -= rollX * passed * 3;
       ball.rotation.x += rollZ * passed * 3;
@@ -364,7 +486,7 @@ export function createFootballScene(canvas: HTMLCanvasElement): FootballScene {
     },
     dispose() {
       observer.disconnect();
-      const seen = new Set<{ dispose(): void }>([ground, glow, blob]);
+      const seen = new Set<{ dispose(): void }>([ground, glow, blob, face, numbers]);
       scene.traverse((object) => {
         if (!(object instanceof Mesh || object instanceof LineSegments)) return;
         seen.add(object.geometry as BufferGeometry);

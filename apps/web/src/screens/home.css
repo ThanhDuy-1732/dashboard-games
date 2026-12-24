@@ -138,7 +138,9 @@
   .piece-photo .piece-title { font-size: clamp(0.8125rem, 3.7vw, 1rem); }
   .piece-large.piece-photo .piece-title { font-size: 1.125rem; }
   .piece-photo .piece-label { padding: 5px 9px 6px; border-radius: 9px; }
-  .piece-wide:not(.piece-phone-full) .piece-genre { display: none; }
+  .piece-wide.piece-photo:not(.piece-phone-full) .piece-title { font-size: 0.8125rem; }
+  .piece-wide:not(.piece-phone-full) .piece-genre,
+  .piece-large.piece-photo .piece-genre { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .piece .game-art { transition: none; }
