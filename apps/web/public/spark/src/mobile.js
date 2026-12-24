@@ -23,7 +23,7 @@ export function createMobile(choose, pause, resize, wake) {
   };
   function drawMenu(screen, match) {
     menu.replaceChildren();
-    const img = document.createElement('img'); img.src = './cover.png'; img.alt = ''; menu.append(img);
+    const img = document.createElement('img'); img.src = './cover.jpg'; img.alt = ''; menu.append(img);
     if (screen === 'title') {
       menu.append(element('h1', 'Võ Đài Bến Đèn'), element('p', 'Di chuyển, nhảy và phối hợp đòn nhẹ, mạnh, đặc biệt. Lùi ra xa đối thủ để thủ. Đầy năng lượng thì đòn đặc biệt trở thành tuyệt chiêu. Xoay ngang điện thoại để đấu thoải mái hơn.'));
     } else if (screen === 'moves') {

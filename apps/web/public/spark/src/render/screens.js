@@ -62,25 +62,30 @@ const showcase = ROSTER.map((def, side) => createFighter(def, side));
 
 function drawShowcase(ctx, frame) {
   const [volta, morrah] = showcase;
-  volta.x = 250;
-  morrah.x = 1030;
+  volta.x = 215;
+  morrah.x = 1105;
   for (const f of showcase) {
     f.age = frame;
     f.facing = f.side === 0 ? 1 : -1;
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.scale(1.25, 1.25);
+    ctx.translate(-f.x, -f.y);
     drawShadow(ctx, f, f.y);
     drawFighter(ctx, f);
+    ctx.restore();
   }
 }
 
 export function drawTitle(ctx, frame, selected) {
   drawStage(ctx, frame);
-  ctx.fillStyle = 'rgba(10,8,18,0.45)';
+  ctx.fillStyle = 'rgba(20,10,34,0.42)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   drawShowcase(ctx, frame);
   drawText(ctx, 'VÕ ĐÀI BẾN ĐÈN', VIEW.width / 2, 150, 78, '#ffd23f');
   drawText(ctx, 'ĐỐI KHÁNG TRÊN BẾN ĐÈN', VIEW.width / 2, 232, 20, '#e6dcf2', 'center', 800);
-  drawText(ctx, 'VOLTA  •  Sứ giả Sét', 250, 330, 20, '#ffd23f');
-  drawText(ctx, 'MORRAH  •  Hộ vệ Triều', 1030, 330, 20, '#2fd8c8');
+  drawText(ctx, 'VOLTA  •  Sứ giả Sét', 215, 330, 20, '#ffd23f');
+  drawText(ctx, 'MORRAH  •  Hộ vệ Triều', 1080, 330, 20, '#2fd8c8');
   drawButtons(ctx, 'title', selected);
   drawText(ctx, 'P1 A D đi · W nhảy · F/G/H đánh   P2 ← → · ↑ · , . / đánh   Lùi để thủ', VIEW.width / 2, 690, 15, '#c9bfd8', 'center', 700);
 }

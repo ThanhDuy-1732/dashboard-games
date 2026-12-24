@@ -1,6 +1,6 @@
 import {
   AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Mesh,
-  PerspectiveCamera, Scene, WebGLRenderer,
+  PerspectiveCamera, Scene, Texture, WebGLRenderer,
 } from "three";
 import type { Material } from "three";
 import type { DinoMap, DinoRun } from "@nha-choi/game-core";
@@ -9,7 +9,7 @@ import {
   DINO_FIRE_RANGE_M, DINO_LANE_WIDTH, DINO_FALL_WARNING_M, DINO_FALL_START_M,
   DINO_FALL_LAND_M, DINO_PIT_REVEAL_M, dinoBoulderOffsetM, dinoObstacleCenterX,
 } from "@nha-choi/game-core";
-import { createDinoArt, createDinoSky } from "./art.js";
+import { LAVA_TILE_M, createDinoArt, createDinoSky } from "./art.js";
 import { DINO_MAPS } from "./maps.js";
 import { DINO_FORMS, DINO_RUNNERS } from "./runners.js";
 import type { DinoRunner } from "./runners.js";
@@ -35,7 +35,7 @@ export function createDinoScene(canvas: HTMLCanvasElement, map: DinoMap, runner:
   scene.fog = new Fog(theme.mist, 28, 142);
   const sun = new DirectionalLight(theme.sun, 2.25);
   sun.position.set(-7, 12, -4);
-  scene.add(new HemisphereLight(theme.sun, 0x765869, 1.55), new AmbientLight(0xffad85, 0.16), sun);
+  scene.add(new HemisphereLight(theme.sun, map === "volcano" ? 0xc04a24 : 0x765869, 1.55), new AmbientLight(0xffad85, 0.16), sun);
   const art = createDinoArt(map, runner);
   scene.add(art.world);
   const fixedModels = [
@@ -124,8 +124,8 @@ export function createDinoScene(canvas: HTMLCanvasElement, map: DinoMap, runner:
       art.shield.visible = third && (run.hasArmor || shieldFlash > 0);
       art.shield.position.x = run.xM;
       art.shield.position.y = run.heightM + (run.ducking ? 0.28 : 0.59 * size);
-      art.shield.scale.set(0.63 * size, run.ducking ? 0.32 : 0.78 * size, 0.87 * size);
-      art.shieldMaterial.opacity = run.hasArmor ? 0.33 : shieldFlash * 0.76;
+      art.shield.scale.set(1.75 * size, run.ducking ? 1 : 1.75 * size, 1);
+      art.shieldMaterial.opacity = run.hasArmor ? 0.72 : shieldFlash;
       const eyeHeight = run.ducking ? 0.44 : (art.mouthY + 0.32) * size;
       // Khung dọc hẹp: bám sát làn đang chạy, không lệch vai, để nhân vật không ra ngoài khung.
       const narrow = camera.aspect < 1;
@@ -282,9 +282,9 @@ export function createDinoScene(canvas: HTMLCanvasElement, map: DinoMap, runner:
       art.smoke.forEach((puff, index) => {
         puff.position.x = -6 + index * 1.72 + (reducedMotion ? 0 : Math.sin(distance * 0.11 + index) * 0.75);
       });
-      if (map === "volcano" && !reducedMotion) {
-        art.floorMaterial.emissiveIntensity = 0.65 + Math.sin(distance * 0.28) * 0.12;
-      }
+      // Vân dung nham trôi cùng mặt đất, chảy chậm sang ngang và sáng tối nhẹ.
+      art.lavaMap?.offset.set(reducedMotion ? 0 : distance * 0.006, distance / LAVA_TILE_M % 1);
+      if (art.lavaMap && !reducedMotion) art.floorMaterial.emissiveIntensity = 0.95 + Math.sin(distance * 0.28) * 0.12;
       redraw();
     },
     dispose() {
@@ -295,11 +295,13 @@ export function createDinoScene(canvas: HTMLCanvasElement, map: DinoMap, runner:
         if (!(object instanceof Mesh)) return;
         geometries.add(object.geometry);
         if (Array.isArray(object.material)) object.material.forEach((material: Material) => materials.add(material));
-        else materials.add(object.material);
+        else materials.add(object.material as Material);
       });
       geometries.forEach((geometry) => geometry.dispose());
-      materials.forEach((material) => material.dispose());
-      art.rockMap?.dispose();
+      materials.forEach((material) => {
+        for (const value of Object.values(material)) if (value instanceof Texture) value.dispose();
+        material.dispose();
+      });
       sky?.dispose();
       renderer.dispose();
     },
