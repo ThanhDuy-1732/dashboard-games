@@ -1,8 +1,8 @@
 import {
   BoxGeometry, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry,
-  DodecahedronGeometry, DoubleSide, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, Shape, ShapeGeometry,
-  SphereGeometry, SRGBColorSpace, TorusGeometry,
+  DoubleSide, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, OctahedronGeometry, PlaneGeometry, RepeatWrapping, Shape, ShapeGeometry,
+  SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2,
 } from "three";
 
 import { DINO_DUCK_CLEARANCE_M, DINO_LANE_WIDTH } from "@nha-choi/game-core";
@@ -11,6 +11,122 @@ import { DINO_MAPS } from "./maps.js";
 import { DINO_RUNNERS } from "./runners.js";
 import type { DinoRunner } from "./runners.js";
 const standard = (color: number) => new MeshStandardMaterial({ color, roughness: 0.92 });
+
+function paint(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  draw(context);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}
+
+/** Một ô vân dung nham dài bao nhiêu mét; cảnh dùng số này để vân trôi khớp với đường. */
+export const LAVA_TILE_M = 13;
+
+/** Vỏ dung nham nguội với khe nứt sáng, lặp liền mạch. */
+function lavaTexture() {
+  const size = 128;
+  const texture = paint(size, size, (context) => {
+    const image = context.createImageData(size, size);
+    const cells = Array.from({ length: 15 }, (_, index) => [(index * 47.3) % size, (index * 79.1 + (index % 4) * 17) % size] as const);
+    const wrap = (value: number) => Math.min(Math.abs(value), size - Math.abs(value));
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const px = x + Math.sin(y * Math.PI / 16) * 3;
+      const py = y + Math.sin(x * Math.PI / 16) * 3;
+      let near = 1e9, next = 1e9;
+      for (const [cx, cy] of cells) {
+        const far = Math.hypot(wrap((px - cx) % size), wrap((py - cy) % size));
+        if (far < near) { next = near; near = far; } else if (far < next) next = far;
+      }
+      const heat = Math.exp(-(next - near) / 4.2);
+      image.data.set([95 + 160 * Math.min(1, heat * 2.1), 22 + 190 * heat ** 1.35, 14 + 70 * heat ** 3, 255], (y * size + x) * 4);
+    }
+    context.putImageData(image, 0, 0);
+  });
+  if (texture) texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+/** Ánh dung nham hắt lên chân đá: sáng ở đáy, tắt dần lên trên. */
+const emberTexture = () => paint(4, 64, (context) => {
+  const heat = context.createLinearGradient(0, 64, 0, 0);
+  heat.addColorStop(0, "#ff5a1c");
+  heat.addColorStop(0.3, "#a02a10");
+  heat.addColorStop(0.62, "#1c0805");
+  heat.addColorStop(1, "#000");
+  context.fillStyle = heat;
+  context.fillRect(0, 0, 4, 64);
+});
+
+/** Các dòng dung nham chảy từ miệng núi xuống. */
+const streamTexture = () => paint(256, 128, (context) => {
+  context.fillStyle = "#000";
+  context.fillRect(0, 0, 256, 128);
+  context.lineCap = "round";
+  for (let index = 0; index < 9; index++) {
+    const x = index * 29 + 8;
+    const reach = 46 + (index * 37) % 62;
+    for (const [color, width] of [["#7a1c08", 9], ["#ff5b16", 5], ["#ffd27a", 2]] as const) {
+      context.strokeStyle = color;
+      for (let y = 0; y < reach; y += 4) {
+        context.lineWidth = width * (1 - y / reach * 0.75);
+        context.beginPath();
+        context.moveTo(x + Math.sin(y * 0.09 + index) * 7, y);
+        context.lineTo(x + Math.sin((y + 4) * 0.09 + index) * 7, y + 4);
+        context.stroke();
+      }
+    }
+  }
+});
+
+const haloTexture = () => paint(128, 128, (context) => {
+  const light = context.createRadialGradient(64, 64, 18, 64, 64, 64);
+  light.addColorStop(0, "#ffe9b4cc");
+  light.addColorStop(0.4, "#ffc98055");
+  light.addColorStop(1, "#ffb36000");
+  context.fillStyle = light;
+  context.fillRect(0, 0, 128, 128);
+});
+
+/** Bong bóng giáp: ruột trong, viền sáng, một vệt bóng. */
+const bubbleTexture = () => paint(256, 256, (context) => {
+  const skin = context.createRadialGradient(128, 128, 60, 128, 128, 126);
+  skin.addColorStop(0, "#ffffff14");
+  skin.addColorStop(0.7, "#ffffff50");
+  skin.addColorStop(0.93, "#ffffffe0");
+  skin.addColorStop(1, "#ffffff00");
+  context.fillStyle = skin;
+  context.fillRect(0, 0, 256, 256);
+  context.strokeStyle = "#fffffff0";
+  context.lineCap = "round";
+  context.lineWidth = 11;
+  context.beginPath();
+  context.arc(128, 128, 96, Math.PI * 1.08, Math.PI * 1.36);
+  context.stroke();
+  context.beginPath();
+  context.arc(128, 128, 96, Math.PI * 1.42, Math.PI * 1.46);
+  context.stroke();
+});
+
+/** Khối đất nặn: quả cầu hơi méo, mặt trơn. */
+function clayRock() {
+  const geometry = new SphereGeometry(1, 18, 12);
+  const at = geometry.getAttribute("position");
+  for (let index = 0; index < at.count; index++) {
+    const x = at.getX(index), y = at.getY(index), z = at.getZ(index);
+    const bump = 1 + Math.sin(x * 3.1 + y * 1.7) * 0.08 + Math.sin(z * 3.7 - y * 2.3) * 0.08;
+    at.setXYZ(index, x * bump, y * bump, z * bump);
+  }
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const lathe = (sides: number, ...profile: readonly (readonly [number, number])[]) =>
+  new LatheGeometry(profile.map(([radius, y]) => new Vector2(radius, y)), sides);
 
 function roadTexture(map: DinoMap) {
   const canvas = document.createElement("canvas");
@@ -80,6 +196,7 @@ export function createDinoSky(map: DinoMap) {
 
 export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   const theme = DINO_MAPS[map];
+  const volcano = map === "volcano";
   const terrain = theme.terrain;
   const stone = [
     standard(terrain[0]), standard(terrain[1]), standard(terrain[2]),
@@ -87,12 +204,16 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   ] as const;
   const rockMaterial = (index: number) => stone[index % stone.length] ?? stone[0];
   const rockMap = roadTexture(map);
-  const pavement = terrain.map((color) => new MeshStandardMaterial({ color, map: rockMap, roughness: map === "ice" ? 0.45 : 1 }));
+  const pavement = (volcano ? [0x8a6a58, 0x80614f, 0x927160, 0x86665a, 0x775a4b] : terrain).map((color) => new MeshStandardMaterial({ color, map: rockMap, roughness: map === "ice" ? 0.45 : 1 }));
   const green = standard(DINO_RUNNERS[runner].color);
   const belly = standard(runner === "lizard" ? 0xe7cf93 : 0xb6be73);
   const darkGreen = standard(0x405735);
   const eye = new MeshBasicMaterial({ color: 0x181517 });
-  const floorMaterial = new MeshStandardMaterial({ color: theme.floor, emissive: theme.floorGlow, emissiveIntensity: map === "volcano" ? 0.65 : 0.28 });
+  const lavaMap = volcano ? lavaTexture() : null;
+  const emberMap = volcano ? emberTexture() : null;
+  const floorMaterial = lavaMap
+    ? new MeshStandardMaterial({ color: 0x3a120a, emissive: 0xffffff, emissiveMap: lavaMap, emissiveIntensity: 0.95 })
+    : new MeshStandardMaterial({ color: theme.floor, emissive: theme.floorGlow, emissiveIntensity: 0.28 });
   const flare = new MeshBasicMaterial({ color: 0xffa23e });
   const rim = new MeshBasicMaterial({ color: theme.rim });
   const dustMaterial = new MeshBasicMaterial({ color: 0xcf9370, transparent: true, opacity: 0, depthWrite: false });
@@ -100,11 +221,11 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   const itemMaterial = new MeshBasicMaterial({ color: 0xffc064 });
   const cube = new BoxGeometry();
   const plane = new PlaneGeometry();
-  const round = new SphereGeometry(1, 16, 10);
-  const rock = new DodecahedronGeometry(1);
+  const round = new SphereGeometry(1, 24, 16);
+  const rock = clayRock();
   const facet = new IcosahedronGeometry(1, 0);
-  const column = new CylinderGeometry(0.48, 0.65, 1, 6);
-  const cone = new ConeGeometry(1, 1, 7);
+  const column = lathe(11, [0.65, -0.5], [0.6, -0.2], [0.55, 0.12], [0.51, 0.36], [0.45, 0.46], [0.3, 0.5], [0, 0.5]);
+  const cone = new ConeGeometry(1, 1, 12);
   const crystal = new OctahedronGeometry(1);
   const ring = new TorusGeometry(1, 0.08, 5, 24);
   const world = new Group();
@@ -121,21 +242,24 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
     return shape;
   }
 
-  mesh(world, cube, floorMaterial, 0, -1.6, -42, 130, 0.4, 150);
-  const smoke = [];
-  if (map === "volcano") {
-    const sunset = new MeshBasicMaterial({ color: 0xf5c779, fog: false });
-    mesh(world, round, sunset, 24, 31, -110, 11, 11, 11);
-    mesh(world, cone, stone[4], -16, 9, -88, 25, 28, 21);
-    mesh(world, cone, stone[1], -6, 10, -96, 16, 31, 16);
-    mesh(world, column, floorMaterial, -6, 24.65, -96, 2.7, 1.2, 2.7);
-    const lavaFlow = mesh(world, cube, flare, -3.3, 17.4, -87.35, 0.52, 14.7, 0.25);
-    lavaFlow.rotation.z = 0.36;
-    lavaFlow.rotation.x = 0.76;
-    const smokeMaterial = standard(0x564555);
+  if (lavaMap) {
+    const lake = new PlaneGeometry(130, 150);
+    const uv = lake.getAttribute("uv");
+    for (let index = 0; index < uv.count; index++) uv.setXY(index, uv.getX(index) * 130 / LAVA_TILE_M, uv.getY(index) * 150 / LAVA_TILE_M);
+    mesh(world, lake, floorMaterial, 0, -1.4, -42, 1, 1, 1).rotation.x = -Math.PI / 2;
+  } else mesh(world, cube, floorMaterial, 0, -1.6, -42, 130, 0.4, 150);
+  const smoke: Mesh[] = [];
+  if (volcano) {
+    const sunset = new MeshBasicMaterial({ color: 0xffe2a0, fog: false });
+    mesh(world, plane, new MeshBasicMaterial({ map: haloTexture(), transparent: true, depthWrite: false, fog: false }), 24, 31, -111, 62, 62, 1);
+    mesh(world, new SphereGeometry(1, 48, 24), sunset, 24, 31, -110, 8.5, 8.5, 1);
+    const slope = lathe(28, [1, -0.5], [0.62, -0.24], [0.36, 0.08], [0.2, 0.36], [0.15, 0.5], [0.1, 0.46], [0, 0.44]);
+    mesh(world, slope, new MeshStandardMaterial({ color: 0x6b4a48, roughness: 1 }), -20, 7, -92, 27, 24, 21);
+    mesh(world, slope, new MeshStandardMaterial({ color: 0x5d3a3c, roughness: 1, emissive: 0xffffff, emissiveMap: streamTexture(), emissiveIntensity: 1 }), -6, 10, -96, 21, 31, 18);
+    const smokeMaterial = new MeshStandardMaterial({ color: 0x8b6568, emissive: 0x3a1c18, roughness: 1 });
     for (let index = 0; index < 7; index++) {
-      const size = 1.7 + index * 0.45;
-      const puff = mesh(world, facet, smokeMaterial, -6 + index * 1.72, 26 + index * 1.28, -96 + (index % 3), size, size * 0.72, size);
+      const size = 1.9 + index * 0.55;
+      const puff = mesh(world, rock, smokeMaterial, -6 + index * 1.72, 26 + index * 1.28, -96 + (index % 3), size, size * 0.78, size);
       puff.rotation.y = index * 0.74;
       smoke.push(puff);
     }
@@ -166,6 +290,10 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
       return slab;
     }),
   ));
+  const bankStone = emberMap
+    ? [0x6b5048, 0x7a5c4e, 0x5a4342].map((color) => new MeshStandardMaterial({ color, roughness: 0.92, emissive: 0xffffff, emissiveMap: emberMap, emissiveIntensity: 0.9 }))
+    : stone;
+  const bankMaterial = (index: number) => bankStone[index % bankStone.length] ?? stone[0];
   const banks = Array.from({ length: 26 }, (_, index) => {
     const bank = new Group();
     world.add(bank);
@@ -173,9 +301,9 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
       const height = 1.25 + ((index * 37 + side * 5) % 11 + 11) % 11 * 0.29;
       if (map === "volcano") {
         const ridgeHeight = height * 0.72;
-        const pillar = mesh(bank, column, rockMaterial(index + (side === 1 ? 2 : 0)), side * (4.9 + (index % 3) * 0.45), ridgeHeight / 2 - 0.85, 0, 2.05, ridgeHeight, 3.25);
+        const pillar = mesh(bank, column, bankMaterial(index + (side === 1 ? 2 : 0)), side * (4.9 + (index % 3) * 0.45), ridgeHeight / 2 - 0.85, 0, 2.05, ridgeHeight, 3.25);
         pillar.rotation.y = index * 0.73;
-        mesh(bank, rock, rockMaterial(index + 2), side * 7.5, height / 2 - 0.6, 0.6, 2.6, height * 0.7, 2).rotation.y = index;
+        mesh(bank, rock, bankMaterial(index + 1), side * 7.5, height / 2 - 0.6, 0.6, 2.6, height * 0.7, 2).rotation.y = index;
       } else if (map === "forest") {
         const x = side * (5.4 + (index % 3) * 0.5);
         mesh(bank, rock, accent, side * 4.15, -0.31, 0, 1.35, 0.72, 2.1);
@@ -230,7 +358,7 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   });
   const bark = standard(0x4e2a22);
   const wood = standard(0xb37443);
-  const logGeometry = new CylinderGeometry(1, 1, 1, 9);
+  const logGeometry = new CylinderGeometry(1, 1, 1, 20);
   const logs = Array.from({ length: 3 }, () => {
     const group = new Group();
     world.add(group);
@@ -246,8 +374,9 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
     world.add(group);
     mesh(group, column, stone[4], 0, 1.17, 0, 0.89, 2.34, 0.92).rotation.y = 0.16;
     mesh(group, rock, stone[1], 0, 2.27, 0, 0.42, 0.15, 0.43);
-    const fissure = mesh(group, cube, flare, -0.2, 1.13, 0.5, 0.055, 1.38, 0.07);
-    fissure.rotation.z = -0.14;
+    for (const [x, y, height, turn] of [[-0.2, 1.62, 0.5, -0.32], [-0.08, 1.12, 0.6, 0.24], [-0.17, 0.62, 0.55, -0.2]] as const) {
+      mesh(group, round, flare, x, y, 0.5, 0.045, height / 2, 0.05).rotation.z = turn;
+    }
     return group;
   });
   const archWarning = new MeshBasicMaterial({ color: 0xffc678 });
@@ -361,8 +490,8 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   }
   if (isLizard) {
     const amber = standard(0xe3a641);
-    for (const [y, z, size] of [[1.14, -0.28, .10], [1.01, -0.12, .11], [.89, .02, .10], [.85, .18, .08]] as const) {
-      mesh(dino, round, amber, 0, y, z, size * .7, size, size * .58).rotation.x = -.32;
+    for (const [y, z, size] of [[1.2, -0.4, .12], [1.12, -0.23, .15], [.98, -0.07, .165], [.91, .11, .16], [.84, .29, .13]] as const) {
+      mesh(dino, cone, amber, 0, y, z, size * .5, size * 1.75, size * .95).rotation.x = .28;
     }
   }
   for (const side of [-1, 1]) {
@@ -386,7 +515,15 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   dino.add(tail);
   mesh(tail, round, green, 0, 0.015, 0.22, 0.178, 0.164, 0.39).rotation.x = -0.14;
   mesh(tail, round, green, 0, 0.08, 0.64, 0.096, 0.09, 0.26).rotation.x = -0.25;
-  for (let index = 0; index < 5; index++) {
+  if (isLizard) {
+    const amber = standard(0xe3a641);
+    for (const [y, z, size] of [[.19, .16, .1], [.2, .36, .085], [.19, .56, .065], [.18, .74, .045]] as const) {
+      mesh(tail, cone, amber, 0, y, z, size * .5, size * 1.7, size).rotation.x = .3;
+    }
+    for (const [x, z, size] of [[.13, .1, .05], [-.12, .28, .045], [.08, .46, .035]] as const) {
+      mesh(tail, round, darkGreen, x, .1, z, size, size * .7, size);
+    }
+  } else for (let index = 0; index < 5; index++) {
     const ridge = mesh(dino, cone, darkGreen, 0, 0.87 - index * 0.025, index * 0.112 - 0.13, 0.11 - index * 0.009, 0.16, 0.1);
     ridge.rotation.x = 0.3;
   }
@@ -421,28 +558,35 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
   });
   const wingShape = new Shape();
   wingShape.moveTo(0, 0);
-  wingShape.lineTo(0.37, 0.24);
-  wingShape.lineTo(1.07, 0.16);
-  wingShape.lineTo(0.73, -0.07);
-  wingShape.lineTo(0.54, -0.03);
-  wingShape.lineTo(0.33, -0.22);
+  wingShape.quadraticCurveTo(0.3, 0.34, 0.5, 0.33);
+  wingShape.quadraticCurveTo(0.86, 0.32, 1.12, 0.1);
+  wingShape.quadraticCurveTo(0.88, 0.1, 0.82, -0.12);
+  wingShape.quadraticCurveTo(0.64, 0.02, 0.52, -0.2);
+  wingShape.quadraticCurveTo(0.36, -0.04, 0.16, -0.24);
   wingShape.closePath();
   const wingGeometry = new ShapeGeometry(wingShape);
-  const membrane = new MeshBasicMaterial({ color: 0xb786fa, side: DoubleSide });
+  const membrane = new MeshStandardMaterial({ color: 0xb786fa, side: DoubleSide, roughness: 0.8 });
   const wings = [-1, 1].map((side) => {
     const joint = new Group();
     joint.position.set(side * 0.22, 0.72, 0.05);
     dino.add(joint);
-    mesh(joint, wingGeometry, membrane, 0, 0, 0, side, 1, 1).rotation.x = -0.48;
+    const sail = new Group();
+    sail.rotation.x = -0.48;
+    joint.add(sail);
+    mesh(sail, wingGeometry, membrane, 0, 0, 0, side, 1, 1);
+    for (const [x, y, length, turn] of [[0.27, 0.17, 0.33, 0.57], [0.8, 0.22, 0.33, -0.33], [0.65, 0.12, 0.27, -0.95], [0.5, 0.06, 0.27, -1.5]] as const) {
+      mesh(sail, round, green, side * x, y, 0.012, length, 0.032, 0.032).rotation.z = side * turn;
+    }
     return joint;
   });
   const trailMaterial = new MeshBasicMaterial({ color: 0xffdc69, transparent: true, opacity: 0.65, depthWrite: false });
   const speedTrails = Array.from({ length: 10 }, () => mesh(world, cube, trailMaterial, 0, 0, 0, 0.022, 0.022, 0.7));
   const shadow = mesh(world, round, new MeshBasicMaterial({ color: 0x241923, transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.007, 0.08, 0.36, 0.005, 0.58);
   const shieldMaterial = new MeshBasicMaterial({
-    color: 0x68ffbf, wireframe: true, transparent: true, opacity: 0.33, depthWrite: false,
+    color: 0x7dffcb, map: bubbleTexture(), transparent: true, opacity: 0.33, depthWrite: false, depthTest: false,
   });
-  const shield = mesh(world, rock, shieldMaterial, 0, 0.59, -0.04, 0.63, 0.78, 0.87);
+  const shield = mesh(world, plane, shieldMaterial, 0, 0.59, 0, 1.7, 1.7, 1);
+  shield.renderOrder = 2;
   const dust = Array.from({ length: 8 }, () => mesh(world, facet, dustMaterial, 0, 0, 0, 0.11, 0.1, 0.11));
   const ash = Array.from({ length: 22 }, (_, index) =>
     mesh(world, facet, ashMaterial, 0, 0, 0, 0.027 + index % 3 * 0.01, 0.03, 0.026),
@@ -459,7 +603,7 @@ export function createDinoArt(map: DinoMap, runner: DinoRunner) {
     world, dino, legs, tail, road, banks, boulders, gaps, logs, pillars, arches, overhangs,
     vents, iceSpikes, puddles, items,
     giantCrest, wings, membrane, speedTrails, green, mouthY,
-    smoke, shadow, dust, dustMaterial, ash, floorMaterial, rockMap, flames, debris,
-    shield, shieldMaterial, pickupShapes: { fire: cone, armor: rock, gem: crystal },
+    smoke, shadow, dust, dustMaterial, ash, floorMaterial, lavaMap, flames, debris,
+    shield, shieldMaterial, pickupShapes: { fire: cone, armor: facet, gem: crystal },
   };
 }

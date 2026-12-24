@@ -103,9 +103,9 @@
 .game-art-zephyr { background: url("/zephyr/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-zephyr { --hero-tint: #e1ebe2; --hero-medallion: #a9cbbb; --hero-ink: #24534d; }
 
-.game-art-spark { background: url("/spark/cover.png") center / cover no-repeat; border-radius: 12%; }
-.game-art-gloam { background: url("/gloam/cover.png") center / cover no-repeat; border-radius: 12%; }
-.game-art-wick { background: url("/wick/cover.png") center / cover no-repeat; border-radius: 12%; }
+.game-art-spark { background: url("/spark/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.game-art-gloam { background: url("/gloam/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.game-art-wick { background: url("/wick/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-spark { --hero-tint: #e9dfe9; --hero-medallion: #c7abc8; --hero-ink: #52334d; }
 .hero-theme-gloam { --hero-tint: #dcece8; --hero-medallion: #a4cdc6; --hero-ink: #33534f; }
 .hero-theme-wick { --hero-tint: #e5e0f3; --hero-medallion: #b9b0e2; --hero-ink: #413975; }

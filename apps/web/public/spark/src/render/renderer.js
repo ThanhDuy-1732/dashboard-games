@@ -4,18 +4,18 @@
 import { compact } from '../../../arcade/controls.js';
 import { ARENA, VIEW } from '../config.js';
 import { drawFighter, drawShadow } from './fighters.js';
-import { drawStage } from './stage.js';
+import { SKY_TOP, drawStage } from './stage.js';
 import { drawBanner, drawHud } from './hud.js';
 import { drawEffects, drawFlash, drawProjectiles } from './effects.js';
 
-const ZOOM = 1.18;
+const CLOSE = 1.45;
 
 /** Zoom in on the fight, following the midpoint of the two fighters and never past the stage's edges. */
 function applyCamera(ctx, match, top) {
   const [a, b] = match.fighters;
   const mid = (a.x + b.x) / 2;
   // On an upright phone there is height to spare: close in as far as both fighters still fit.
-  const zoom = top < 0 ? Math.max(ZOOM, Math.min(2.2, VIEW.width / (Math.abs(a.x - b.x) + 360))) : ZOOM;
+  const zoom = Math.max(1.05, Math.min(top < 0 ? 2.2 : CLOSE, VIEW.width / (Math.abs(a.x - b.x) + 360)));
   const offsetX = Math.max(VIEW.width - VIEW.width * zoom, Math.min(0, VIEW.width / 2 - mid * zoom));
   ctx.translate(offsetX, VIEW.height - top - VIEW.height * zoom);
   ctx.scale(zoom, zoom);
@@ -53,7 +53,7 @@ export function createRenderer(canvas) {
 
   function drawFight(match) {
     begin();
-    ctx.fillStyle = '#141228';
+    ctx.fillStyle = SKY_TOP;
     ctx.fillRect(0, top, VIEW.width, VIEW.height - 2 * top);
     ctx.save();
     applyCamera(ctx, match, top);
