@@ -120,3 +120,6 @@
 
 .game-art-football { background: url("/football/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-football { --hero-tint: #f3d9c9; --hero-medallion: #dd9a78; --hero-ink: #7d2c22; }
+
+.game-art-kart { background: url("/kart/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-kart { --hero-tint: #fbe3c4; --hero-medallion: #8fd6cf; --hero-ink: #12263a; }

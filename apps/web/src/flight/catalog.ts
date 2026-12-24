@@ -4,6 +4,7 @@ export const embeddedGames = {
   spark: { title: "Võ Đài Bến Đèn", path: "spark" },
   gloam: { title: "Vịnh Câu Cá", path: "gloam" },
   glasswing: { title: "Bí Ẩn Nhà Kính", path: "glasswing" },
+  kart: { title: "Đua Xe Thủy Triều", path: "kart" },
   wick: { title: "Hành Trình Cứu Sao", path: "wick" },
 };
 export type EmbeddedGame = keyof typeof embeddedGames;

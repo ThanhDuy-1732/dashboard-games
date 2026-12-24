@@ -10,6 +10,7 @@ const GAME_ROTATION_MS = 5000;
 
 /** Order and size of the mosaic. A new game only needs a line here; layoutMosaic closes the gaps. */
 export const gameTiles: Record<GameArtId, { size: TileSize; photo?: true }> = {
+  kart: { size: "large", photo: true },
   football: { size: "large", photo: true },
   tohe: { size: "wide", photo: true },
   delivery: { size: "wide", photo: true },
@@ -56,7 +57,7 @@ export function Home({
   onDino: () => void;
   onFlight: () => void;
   onZephyr: () => void;
-  onRestored: (game: "spark" | "gloam" | "wick" | "glasswing") => void;
+  onRestored: (game: "spark" | "gloam" | "wick" | "glasswing" | "kart") => void;
   onMarket: () => void;
   onDelivery: () => void;
   onFootball: () => void;
@@ -74,6 +75,7 @@ export function Home({
     play: () => onPuzzle(id),
   })) : [];
   const restored = [
+    { id: "kart", title: "Đua Xe Thủy Triều", genre: "Đua kart", description: "Trượt qua khúc cua, nhặt vật phẩm và về đích trước năm tay đua đáy biển.", play: () => onRestored("kart") },
     { id: "gloam", title: "Vịnh Câu Cá", genre: "Câu cá", description: "Câu cá, bán cá và nâng cấp bộ đồ câu qua từng ngày.", play: () => onRestored("gloam") },
     { id: "spark", title: "Võ Đài Bến Đèn", genre: "Đối kháng", description: "Đấu máy hoặc so tài cùng bạn với combo và tuyệt chiêu.", play: () => onRestored("spark") },
     { id: "wick", title: "Hành Trình Cứu Sao", genre: "Khám phá vũ trụ", description: "Du hành, khai quật tàn lửa và hồi sinh ngôi sao đang tắt.", play: () => onRestored("wick") },
