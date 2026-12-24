@@ -85,3 +85,6 @@
   .puzzle-achievements { padding: 6px 10px; }
   .puzzle-achievements[open] { flex-basis: 100%; }
 }
+
+/* Kết quả bám mép dưới màn hình tới khi cuộn tới chỗ của nó. */
+.puzzle-result { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 2; }

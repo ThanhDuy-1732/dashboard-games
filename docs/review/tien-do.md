@@ -1,7 +1,7 @@
 # Tiến độ – Review ứng dụng Nhà Chơi
 Cập nhật: 2026-12-24
 
-Review đã xong. Đợt 1 đã sửa trên nhánh `fix/review-dot-1`. Đợt 2 và 3 chờ người dùng quyết định.
+Review đã xong. Đợt 1 đã vào `main` (PR #10). Đợt 2 đã sửa trên nhánh `fix/review-dot-2`, chưa commit. Đợt 3 chờ người dùng quyết định.
 
 | Việc | Phụ trách | Trạng thái | File kết quả | Việc tiếp theo |
 |---|---|---|---|---|
@@ -11,14 +11,14 @@ Review đã xong. Đợt 1 đã sửa trên nhánh `fix/review-dot-1`. Đợt 2 
 | Kiểm chứng và tổng hợp | trưởng phòng điều phối | xong | [2026-12-24-tong-hop-review-ung-dung.md](2026-12-24-tong-hop-review-ung-dung.md) | Người dùng đọc và chọn đợt sửa |
 | So sánh đối thủ | – | bỏ qua có chủ đích | – | Chỉ làm khi người dùng yêu cầu |
 | Nhập vai người dùng | – | bỏ qua có chủ đích | – | Chỉ làm khi người dùng yêu cầu |
-| Đợt 1: 10 lỗi S2 và nhóm "Sửa nhanh" | phiên chính | đã sửa, đã commit | nhánh `fix/review-dot-1` | Mở PR |
-| Đợt 2: bố cục xoay ngang cho game bàn và giải đố; vùng chơi game bay, câu cá; lưu ván Chợ Nổi | phòng IT (đề xuất) | chưa làm, chờ quyết định | – | Người dùng duyệt |
+| Đợt 1: 10 lỗi S2 và nhóm "Sửa nhanh" | phiên chính | xong, đã vào `main` | PR #10 | Không |
+| Đợt 2: bố cục xoay ngang cho game bàn và giải đố; vùng chơi game bay, câu cá; lưu ván Chợ Nổi | phiên chính | đã sửa, đã kiểm thử, chưa commit | nhánh `fix/review-dot-2` | Commit và mở PR |
 | Đợt 3: làm lại hình Thằn Lằn, Bóng Đèn Lồng, đèn lồng ở Giao Hàng; thống nhất ảnh bìa | phòng Design rồi IT (đề xuất) | chưa làm, chờ quyết định | – | Người dùng duyệt |
 
 Lý do bỏ qua hai việc: người dùng chỉ hỏi về layout, lỗi và hình ảnh.
 
 ## Bị chặn / cần quyết định
-- Có làm đợt 2 và đợt 3 không.
+- Có làm đợt 3 không.
 - Võ Đài Bến Đèn (đợt 3): vẽ lại nhân vật hay bỏ, gộp vào Tò He.
 
 ## Chưa kiểm tra
@@ -29,4 +29,4 @@ Lý do bỏ qua hai việc: người dùng chỉ hỏi về layout, lỗi và h�
 - Game tay lái và đối kháng do script chơi, chưa có người chơi thử.
 
 ## Tiếp theo
-Mở PR cho đợt 1, rồi chọn đợt tiếp theo.
+Commit và mở PR cho đợt 2, rồi quyết định đợt 3.

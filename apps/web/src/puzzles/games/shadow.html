@@ -311,6 +311,16 @@
       .layer { padding-inline: 8px; }
       .cell { width: 100%; min-height: 44px; }
     }
+    /* Điện thoại xoay ngang: bóng cần tạo nằm cạnh bàn xếp. */
+    .compact .game { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+    .compact .theater { align-content: center; padding: 10px 12px; border-bottom: 0; }
+    .compact :is(.theater__caption, h1, .premise, h2, .instructions:not(#attempt-stars)) { display: none; }
+    .compact .projections[data-top="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compact .top-screen { grid-column: 1 / -1; width: calc(50% - 4px); justify-self: center; }
+    .compact .screen figcaption { padding: 4px; font-size: .68rem; }
+    .compact .legend { margin-top: 8px; gap: 4px 8px; }
+    .compact .workbench { grid-template-columns: minmax(96px, 1fr) min(var(--board-width, 238px), 290px); gap: 0 14px; padding: 10px 14px; }
+    .compact .cell { min-height: 0; }
   </style>
 </head>
 <body>
@@ -626,6 +636,9 @@
 
     reset();
     if (window.parent !== window) {
+      window.addEventListener("message", event => {
+        if (event.source === window.parent && event.data?.type === "nha-choi-compact") document.documentElement.classList.toggle("compact", event.data.compact === true);
+      });
       const updateHeight = () => window.parent.postMessage({
         type: "nha-choi-size",
         height: Math.ceil(document.querySelector("main").getBoundingClientRect().height),

@@ -50,7 +50,7 @@ function fitCanvas() {
   canvas.width = Math.round(VIEW.w * dpr);
   canvas.height = Math.round(VIEW.h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const zoom = matchMedia("(orientation: portrait) and (max-width: 700px)").matches && app.screen === "flight" ? 1.38 : 1;
+  const zoom = matchMedia("(orientation: portrait) and (max-width: 700px)").matches && app.screen === "flight" ? 2.2 : 1;
   const s = Math.min(bounds.width * zoom / VIEW.w, bounds.height / VIEW.h);
   canvas.style.width = `${Math.floor(VIEW.w * s)}px`;
   canvas.style.height = `${Math.floor(VIEW.h * s)}px`;

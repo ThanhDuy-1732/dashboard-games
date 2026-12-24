@@ -373,6 +373,9 @@
       .instruction p { font-size: .9rem }
       .console { gap: 15px }
     }
+    .compact .game { padding: 8px 12px }
+    .compact .game-head { display: none }
+    .compact .console { gap: 8px }
     @media (prefers-reduced-motion: no-preference) {
       .tile, .rewind { transition: background-color 120ms, border-color 120ms }
     }
@@ -694,6 +697,9 @@
       move(position + directions[direction]);
     });
     const game = document.querySelector(".game");
+    window.addEventListener("message", event => {
+      if (event.source === window.parent && event.data?.type === "nha-choi-compact") document.documentElement.classList.toggle("compact", event.data.compact === true);
+    });
     const reportHeight = () => parent.postMessage({ type: "nha-choi-size", height: Math.ceil(game.getBoundingClientRect().height) }, "*");
     new ResizeObserver(reportHeight).observe(game);
     render();

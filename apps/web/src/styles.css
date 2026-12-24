@@ -2460,9 +2460,6 @@ dialog .location-figure + .tag + h2 {
 }
 .assets-list {
   margin-top: 20px;
-  max-height: 52vh;
-  max-height: 52dvh;
-  overflow: auto;
 }
 .asset-item {
   padding: 15px 0;
@@ -2653,10 +2650,6 @@ dialog .location-figure + .tag + h2 {
   }
   .decision-box p {
     font-size: 12px;
-  }
-  .assets-list {
-    max-height: 53vh;
-    max-height: 53dvh;
   }
 }
 .decision-box .location-figure {

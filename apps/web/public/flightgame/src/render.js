@@ -8,6 +8,13 @@ import { drawSky, drawSea } from './paint-terrain.js';
 import { drawWorld } from './paint-world.js';
 import { drawPlayerCraft, drawCraftShadow, drawCraftTrails } from './paint-craft.js';
 
+// Chữ trên canvas điện thoại bị thu nhỏ theo khung, nên phóng riêng phần chữ quanh một điểm.
+function zoomAt(ctx, x, y, k) {
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  ctx.translate(-x, -y);
+}
+
 export function drawVignette(ctx, th) {
   const g = ctx.createRadialGradient(VIEW.cx, VIEW.cy - 20, 230, VIEW.cx, VIEW.cy, 780);
   g.addColorStop(0, 'rgba(0,0,0,0)');
@@ -125,7 +132,10 @@ export function drawHud(ctx, flight, world, t, ui) {
     drawObjectiveBar(ctx, flight, world, th, tt, onFinal, target, dist, bearing, landed);
     drawTopButtons(ctx, th, ui, tt);
   }
+  ctx.save();
+  if (ui.compact) zoomAt(ctx, VIEW.cx, 126, 1.4);
   drawToasts(ctx, flight, th, tt);
+  ctx.restore();
   if (!landed) drawGuideArrow(ctx, flight, th, target, onFinal, bearing, ui);
   if (onFinal && !landed) drawFinalGuide(ctx, flight, world, th, tt, ui);
 
@@ -672,7 +682,7 @@ function drawToasts(ctx, flight, th) {
 function drawGuideArrow(ctx, flight, th, target, onFinal, bearing, ui) {
   if (!ui || !ui.cam) return;
   const p = project(ui.cam, target.x, target.y, target.z);
-  const margin = ui.portrait ? 245 : 150;
+  const margin = ui.portrait ? 400 : 150;
   const onScreen = p && p.x > margin && p.x < VIEW.w - margin && p.y > 150 && p.y < 600;
   if (onScreen) return;
   const diff = wrapAngle(bearing - flight.heading);
@@ -680,6 +690,7 @@ function drawGuideArrow(ctx, flight, th, target, onFinal, bearing, ui) {
   const py = 112;
   ctx.save();
   ctx.translate(px, py);
+  if (ui.compact) ctx.scale(1.4, 1.4);
   ctx.fillStyle = th.hudPanelDeep;
   roundRect(ctx, -34, -15, 68, 30, 15);
   ctx.fill();
@@ -723,12 +734,14 @@ function drawFinalGuide(ctx, flight, world, th, t, ui) {
   const alignedX = Math.abs(flight.x - rw.x) < 26;
   const alignedH = Math.abs(deg(wrapAngle(flight.heading))) < 26;
   const aligned = alignedX && alignedH;
-  let sx = clamp(thp.x, ui.portrait ? 300 : 150, VIEW.w - (ui.portrait ? 300 : 150));
+  let sx = clamp(thp.x, ui.portrait ? 495 : 150, VIEW.w - (ui.portrait ? 495 : 150));
   let sy = clamp(thp.y - 76, 150, 640);
   const chipW = 208;
   const chipH = 86;
   const x = sx - chipW / 2;
   const y = sy - chipH / 2;
+  ctx.save();
+  if (ui.compact) zoomAt(ctx, sx, y + chipH, 1.35);
   roundRect(ctx, x, y, chipW, chipH, 14);
   ctx.fillStyle = th.hudPanelDeep;
   ctx.fill();
@@ -760,6 +773,7 @@ function drawFinalGuide(ctx, flight, world, th, t, ui) {
     ctx.fillStyle = r.ok ? rgba(th.hudTeal, 0.9) : rgba(th.hudCoral, 0.95);
     ctx.fillText(r.hint, x + 82, yy);
   });
+  ctx.restore();
   // Small chase line to the threshold.
   ctx.strokeStyle = rgba(okSpeed && aligned ? th.hudTeal : th.hudGold, 0.55);
   ctx.lineWidth = 1.2;

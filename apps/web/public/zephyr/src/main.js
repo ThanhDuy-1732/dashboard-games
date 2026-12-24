@@ -44,7 +44,7 @@ function boot() {
   function resize() {
     const bounds = stageEl.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const zoom = isPortrait() && document.body.dataset.screen === 'flight' ? 1.5 : 1;
+    const zoom = isPortrait() && document.body.dataset.screen === 'flight' ? 2.2 : 1;
     const scale = Math.min(bounds.width * zoom / VIEW.w, bounds.height / VIEW.h);
     const w = Math.min(bounds.width, VIEW.w * scale), h = VIEW.h * scale;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);

@@ -2,6 +2,7 @@
   body[data-mode="fishing"] #game { top: 64px; height: calc(100% - 210px); }
   #touch-controls .primary-key { background: #c28e48; color: #20172a; min-width: 108px; }
   #touch-controls .primary-key.held { background: #ffd27a; }
+  #touch-menu > button.primary, #touch-menu > button:last-child { text-align: center; }
   #mobile-status { gap: 3px; }
   #mobile-status .danger { color: #ffb19e; }
   #mobile-status progress { width: 100%; height: 10px; accent-color: #ffd27a; }

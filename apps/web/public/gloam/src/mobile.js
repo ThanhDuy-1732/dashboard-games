@@ -15,13 +15,13 @@ export function createMobile(action, resize, wake) {
   let previous = '', last = 0, castButton, lureButtons, sellButton, retrieveButton, gauge, hint, stats;
   const clear = bindKeys(controls, wake);
   const choose = (label, id, disabled = false) => {
-    const el = element('button', label); el.disabled = disabled; el.onclick = () => { wake(); action(id); }; return el;
+    const el = element('button', label, ['start', 'resume', 'continue', 'nextDay'].includes(id) ? 'primary' : ''); el.disabled = disabled; el.onclick = () => { wake(); action(id); }; return el;
   };
   function drawMenu(state) {
     menu.replaceChildren();
     const img = document.createElement('img'); img.src = './cover.png'; img.alt = ''; menu.append(img);
     if (state.mode === 'title') {
-      menu.append(element('h1', 'Vịnh Câu Cá'), element('p', 'Chèo thuyền, giữ nút câu rồi thả khi lực lên cao. Đợi cá cắn, giật ngay. Thu dây khi cá nghỉ, nhả tay khi cá vùng vẫy. Xoay ngang để theo dõi mặt nước rộng hơn.'), choose(state.restored ? 'Tiếp tục ngày ' + state.day : 'Bắt đầu câu cá', 'start'));
+      menu.append(element('h1', 'Vịnh Câu Cá'), element('p', 'Chèo thuyền, giữ nút câu rồi thả khi lực lên cao. Đợi cá cắn, giật ngay. Thu dây khi cá nghỉ, nhả tay khi cá vùng vẫy.'), choose(state.restored ? 'Tiếp tục ngày ' + state.day : 'Bắt đầu câu cá', 'start'));
     } else if (state.mode === 'paused') {
       menu.append(element('h1', 'Tạm dừng'), element('p', 'Tiến độ nghề câu đã được lưu.'), choose('Tiếp tục', 'resume'));
     } else if (state.mode === 'card') {
@@ -81,7 +81,7 @@ export function createMobile(action, resize, wake) {
     gauge.hidden = !f && c.phase !== 'charging';
     gauge.value = f ? Math.min(1, f.tension) : c.power;
     hint.className = f?.tension > .8 || fish?.state === 'bite' ? 'danger' : '';
-    if (f) { text = 'Dây ' + Math.round(f.tension * 100) + '% · ' + (f.phase === 'run' ? 'NHẢ TAY!' : 'Kéo dây'); label = 'Giữ kéo'; }
+    if (f) { text = 'Dây ' + Math.round(f.tension * 100) + '% · ' + (f.phase === 'run' ? 'NHẢ TAY!' : 'Kéo dây') + ' · sức cá ' + Math.round(100 * Math.max(0, f.stamina / f.maxStamina)) + '%'; label = 'Giữ kéo'; }
     else if (c.phase === 'charging') { text = 'Lực ném ' + Math.round(c.power * 100) + '% · thả tay để ném'; label = 'Thả để ném'; }
     else if (c.phase === 'waiting' || c.phase === 'flying') { text = fish?.state === 'bite' ? 'CÁ CẮN · GIẬT NGAY!' : fish?.state === 'nibble' ? 'Cá rỉa mồi · chờ cắn' : 'Đợi cá cắn hoặc thu dây'; label = fish?.state === 'bite' ? 'Giật ngay!' : 'Giật / kéo'; }
     hint.textContent = text;

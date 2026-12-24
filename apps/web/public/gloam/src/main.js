@@ -17,7 +17,7 @@ import { applyShot } from './shots.js';
 import { clamp } from './random.js';
 import { loadProgress, saveProgress } from './save.js';
 import { createMobile } from './mobile.js';
-import { background } from '../../arcade/controls.js';
+import { background, compact } from '../../arcade/controls.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -36,12 +36,23 @@ function resize() {
   const width = canvas.clientWidth || innerWidth, height = canvas.clientHeight || innerHeight;
   canvas.width = Math.round(width * view.dpr);
   canvas.height = Math.round(height * view.dpr);
-  view.scale = Math.min(width / W, height / H);
+  // Điện thoại: phủ hết chiều cao, máy quay chạy theo thuyền và phao thay vì thu nhỏ cả vịnh.
+  view.scale = compact.matches ? height / H : Math.min(width / W, height / H);
+  view.span = width / view.scale;
   view.ox = (width - W * view.scale) / 2;
   view.oy = (height - H * view.scale) / 2;
 }
 addEventListener('resize', resize);
 resize();
+
+function followBoat() {
+  if (!compact.matches || view.span >= W) { state.viewX = W / 2; return; }
+  const { lure, phase, dir } = state.cast;
+  const lead = view.span * 0.3;
+  const target = clamp(state.hooked?.x ?? (lure ? lure.x - dir * lead / 2 : state.boat.x + (phase === 'charging' ? dir : state.boat.facing) * lead), view.span / 2, W - view.span / 2);
+  state.viewX = state.viewX === undefined ? target : state.viewX + (target - state.viewX) * 0.08;
+  view.ox = (view.span / 2 - state.viewX) * view.scale;
+}
 
 function say(text) {
   if (status.textContent !== text) status.textContent = text;
@@ -276,7 +287,7 @@ if (shot) {
     last = now;
     update(dt);
     mobile.update(state);
-    if (canvas.clientWidth) draw();
+    if (canvas.clientWidth) { followBoat(); draw(); }
     requestAnimationFrame(frame);
   };
   window.__gloam = { state };

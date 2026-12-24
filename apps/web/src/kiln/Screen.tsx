@@ -62,6 +62,7 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
   const blocked = useRef<"conflict" | "corrupt" | null>(null);
   const writes = useRef(Promise.resolve());
   const storageAction = useRef(false);
+  const result = useRef<HTMLDivElement>(null);
 
   function show(next: Session) {
     current.current = next;
@@ -97,6 +98,11 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
     });
     return () => { cancelled = true; };
   }, [active]);
+
+  const status = session?.game.status;
+  useEffect(() => {
+    if (active && status && status !== "playing") result.current?.scrollIntoView?.({ block: "nearest" });
+  }, [active, status]);
 
   const inGame = dirty || saving || working || (active && session?.game.status === "playing");
   useEffect(() => {
@@ -414,7 +420,7 @@ export function KilnScreen({ active, onHome, onRules, onInGame }: Props) {
               )}
             </div>
           </div>
-          <div className="kiln-state">
+          <div className="kiln-state" ref={result}>
             <p role="status">{statusText}</p>
             {nextLevel && <button type="button" disabled={working} onClick={() => start(nextLevel, game.size)}>Màn tiếp theo</button>}
           </div>

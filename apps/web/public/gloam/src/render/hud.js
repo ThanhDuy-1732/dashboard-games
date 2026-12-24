@@ -1,6 +1,7 @@
 // The heads-up display, kept in the sky: day and clock, purse and tackle, the spot below, today's creel,
 // the line-tension dial during a fight, the strike cue and the message toast.
 import { W, WATER_Y, COLORS, TITLE_FONT, DAY_START_HOUR, DAY_END_HOUR } from '../config.js';
+import { compact } from '../../../arcade/controls.js';
 import { formatClock, periodOf, PERIOD_LABEL } from '../clock.js';
 import { spotAt, seabedY, depthMetres, surfaceY } from '../spots.js';
 import { RODS, LINES, LURES } from '../gear.js';
@@ -9,6 +10,8 @@ import { panel, text, coin } from './ui.js';
 import { drawFish } from './fishArt.js';
 
 export function drawHud(ctx, state) {
+  // Điện thoại đã có dải trạng thái riêng phía trên canvas.
+  if (compact.matches) { drawStrikeCue(ctx, state); drawToast(ctx, state); return; }
   drawDayPanel(ctx, state);
   drawSpotChip(ctx, state);
   if (state.mode !== 'card') drawCreel(ctx, state);
@@ -129,7 +132,7 @@ function drawTensionDial(ctx, state) {
   const cx = W / 2;
   const cy = 190;
   const r = 70;
-  panel(ctx, cx - 130, 96, 260, 150);
+  panel(ctx, cx - 130, 96, 260, 156);
   const zones = [[0, 0.6, '#5fbf7a'], [0.6, 0.85, '#f2b84e'], [0.85, 1, '#ff5e57']];
   ctx.save();
   ctx.lineWidth = 14;
@@ -168,7 +171,7 @@ function drawTensionDial(ctx, state) {
   ctx.beginPath();
   ctx.roundRect(cx - 100, cy + 34, 200 * k, 9, 4);
   ctx.fill();
-  text(ctx, 'sức còn lại', cx + 104, cy + 43, { size: 11, color: COLORS.dim });
+  text(ctx, 'sức còn lại', cx, cy + 56, { size: 11, align: 'center', color: COLORS.dim });
 }
 
 // The bite: a big "!" over the water where the line goes in, with a burst ring.
@@ -198,7 +201,8 @@ function drawToast(ctx, state) {
   ctx.globalAlpha = a;
   ctx.font = `bold 22px ${'"Trebuchet MS", sans-serif'}`;
   const w = ctx.measureText(t.text).width + 48;
-  panel(ctx, W / 2 - w / 2, WATER_Y - 96, w, 42, { r: 21 });
-  text(ctx, t.text, W / 2, WATER_Y - 67, { size: 22, weight: 'bold', align: 'center', color: t.color });
+  const cx = state.viewX ?? W / 2;
+  panel(ctx, cx - w / 2, WATER_Y - 96, w, 42, { r: 21 });
+  text(ctx, t.text, cx, WATER_Y - 67, { size: 22, weight: 'bold', align: 'center', color: t.color });
   ctx.restore();
 }

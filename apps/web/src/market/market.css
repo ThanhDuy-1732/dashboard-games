@@ -414,6 +414,9 @@
   box-shadow: 0 3px 0 #d8c9ad;
 }
 
+/* Luôn thấy nút giao hàng và kết quả dù bảng đơn dài hơn màn hình. */
+.market-voyage { position: sticky; bottom: 8px; z-index: 4; }
+
 .market-manifest-header {
   justify-content: space-between;
   gap: 6px;
@@ -532,8 +535,16 @@
 #market-main .market-stop:focus-visible { outline-color: #783b2a; }
 
 @media (max-width: 720px) {
-  .market-layout { grid-template-columns: minmax(0, 1fr); }
-  .market-side { margin: 0; }
+  /* Khối giao hàng bám mép dưới suốt chiều dài trang, nên các cột phải cùng một khung. */
+  .market-layout { display: flex; flex-direction: column; align-items: stretch; }
+  .market-side { display: contents; }
+  .market-voyage {
+    bottom: 0;
+    margin-inline: -4px;
+    padding: 10px 13px max(10px, env(safe-area-inset-bottom));
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -5px 16px #26413726;
+  }
 }
 
 @media (max-width: 500px) {

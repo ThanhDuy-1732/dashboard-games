@@ -5,6 +5,7 @@ import {
   currentDirection, deliveryBlock, initialVoyage, levels, orders, peakDepth, routeBlock, routeTo, stops,
   tidalCycle, tideDepth, tidePhaseIndex, tidePhases, turnsTaken,
 } from "./game.js";
+import { loadMarket, saveMarket } from "./save.js";
 import type { Destination, LevelId, Stop, Voyage } from "./game.js";
 import "./market.css";
 
@@ -29,12 +30,12 @@ const ebbMessages = [
   "Nước đạt đỉnh. Ghe chở hai đơn qua sân được.",
   "Nước đang rút. Qua sân khi chở tối đa một đơn.",
 ];
-type Run = { voyage: Voyage; message: string };
-
 export function MarketScreen({ onBack }: { onBack: () => void }) {
   const levelPicker = useRef<HTMLDetailsElement>(null);
-  const [level, setLevel] = useState<LevelId>(1);
-  const [runs, setRuns] = useState<Partial<Record<LevelId, Run>>>({});
+  const [saved] = useState(loadMarket);
+  const [level, setLevel] = useState<LevelId>(saved.level);
+  const [runs, setRuns] = useState(saved.runs);
+  const [saveFailed, setSaveFailed] = useState(false);
   const { voyage, message } = runs[level] ?? { voyage: initialVoyage, message: firstMessages[level] };
   const { orders: orderIds, capacity, best, turnLimit, deadline, timedOrders = [] } = levels[level];
   const orderCount = orderWords[orderIds.length] ?? String(orderIds.length);
@@ -76,6 +77,10 @@ export function MarketScreen({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     document.getElementById("market-title")?.focus({ preventScroll: true });
   }, []);
+
+  useEffect(() => {
+    setSaveFailed(!saveMarket({ level, runs }));
+  }, [level, runs]);
 
   function update(next: Voyage, feedback: string) {
     setRuns(current => ({ ...current, [level]: { voyage: next, message: feedback } }));
@@ -373,6 +378,7 @@ export function MarketScreen({ onBack }: { onBack: () => void }) {
                 : lost
                 ? allDelivered ? "Đã giao đủ hàng, nhưng ghe vẫn chưa về Bến xuất phát." : "Đã hết lượt trước khi giao đủ hàng và về bến."
                 : message}</p>
+              {saveFailed && <p>Trình duyệt chưa lưu được ván này trên thiết bị.</p>}
               {won && score === best && <p>{timedTide ? "Bạn đã hoàn thành với số lượt ít nhất." : "Bạn đã đi tuyến ngắn nhất."}</p>}
               {won && score !== best && <p>{timedTide ? `Bạn có thể hoàn thành trong ${best} lượt.` : `Tuyến ngắn nhất chỉ cần ${best} chặng chèo.`}</p>}
             </div>

@@ -459,3 +459,20 @@
   .kiln-layout { grid-template-columns: minmax(0, 1fr); }
   .kiln-state { grid-row: 1; }
 }
+
+.kiln-state { scroll-margin-block: 90px; }
+
+/* Điện thoại xoay ngang: khay nằm cạnh bàn để kéo mảnh lên mọi hàng mà không cần cuộn. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .kiln-screen { padding: 10px; }
+  .kiln-layout { grid-template-columns: minmax(0, 2.2fr) minmax(174px, 1fr); gap: 12px; }
+  .kiln-play {
+    display: grid;
+    grid-template-columns: minmax(0, calc(100dvh - 24px)) minmax(84px, 1fr);
+    gap: 0 10px;
+    align-items: start;
+  }
+  .kiln-board { grid-row: 1 / span 2; }
+  .kiln-tray { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  .kiln-screen .kiln-input-help { font-size: 12px; }
+}
