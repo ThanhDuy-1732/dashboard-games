@@ -127,8 +127,10 @@ export function createDinoScene(canvas: HTMLCanvasElement, map: DinoMap, runner:
       art.shield.scale.set(0.63 * size, run.ducking ? 0.32 : 0.78 * size, 0.87 * size);
       art.shieldMaterial.opacity = run.hasArmor ? 0.33 : shieldFlash * 0.76;
       const eyeHeight = run.ducking ? 0.44 : (art.mouthY + 0.32) * size;
-      camera.position.set(third ? run.xM * 0.6 + 0.65 : run.xM, (third ? 2.2 + (size - 1) : eyeHeight) + run.heightM + (reducedMotion ? 0 : bob), third ? 3.75 + (size - 1) * 1.2 : -0.64 * size);
-      camera.lookAt(third ? run.xM * 0.3 : run.xM * 0.28, third ? 0.65 + run.heightM * 0.42 : run.ducking ? 0.36 : 0.48 + run.heightM * 0.72, third ? -5 : -12);
+      // Khung dọc hẹp: bám sát làn đang chạy, không lệch vai, để nhân vật không ra ngoài khung.
+      const narrow = camera.aspect < 1;
+      camera.position.set(third ? (narrow ? run.xM * 0.85 + 0.2 : run.xM * 0.6 + 0.65) : run.xM, (third ? 2.2 + (size - 1) : eyeHeight) + run.heightM + (reducedMotion ? 0 : bob), third ? 3.75 + (size - 1) * 1.2 : -0.64 * size);
+      camera.lookAt(third ? run.xM * (narrow ? 0.7 : 0.3) : run.xM * 0.28, third ? 0.65 + run.heightM * 0.42 : run.ducking ? 0.36 : 0.48 + run.heightM * 0.72, third ? -5 : -12);
 
       function placeSlab(slab: (typeof art.road)[number][number][number] | undefined, start: number, end: number) {
         if (!slab) return;

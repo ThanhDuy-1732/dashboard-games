@@ -6,7 +6,7 @@ import { canRelight, findsLeft, wickLife } from '../voyage.js';
 import { STAR, worldById } from '../worlds.js';
 import { drawHarbour, drawMoth, drawWreck } from './vessels.js';
 
-const SERIF = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+const SERIF = 'Georgia, "Times New Roman", serif';
 
 export function createCamera() {
   return { x: 0, y: 0, zoom: 0.42, wantZoom: 0.42, shake: 0, centreX: 0, centreY: 0 };

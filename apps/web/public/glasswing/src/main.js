@@ -29,12 +29,14 @@ function createGame() {
     hintCard: null, hintCardTtl: 0, winRecord: null, winT: 0, transition: null, autoCloseT: 0,
   };
 }
-function fitStage() {
+/** `room`: the open room, drawn larger than an upright phone so it can be panned sideways. */
+function fitStage(room = false) {
   if (SHOT_MODE) { canvas.width = 1280; canvas.height = 800; canvas.style.width = '1280px'; canvas.style.height = '800px'; return; }
   const vw = Math.max(320, window.innerWidth || 1280), vh = Math.max(200, window.innerHeight || 800), sc = Math.min(vw / 1280, vh / 800);
   const compact = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-  const cw = compact ? Math.min(vw, 760) : Math.max(320, Math.round(1280 * sc)), ch = Math.round(cw * 800 / 1280), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const cw = compact ? Math.min(760, vh > vw ? (room ? Math.max(vw, Math.round(vh * 0.8)) : vw) : Math.min(vw, Math.round(vh * 1.6))) : Math.max(320, Math.round(1280 * sc)), ch = Math.round(cw * 800 / 1280), dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`; canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  const stage = canvas.parentElement; stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
 }
 function beginFrame() { ctx.setTransform(canvas.width / 1280, 0, 0, canvas.height / 800, 0, 0); }
 function runShot(name) {
@@ -343,7 +345,8 @@ function runInteractive() {
     onBlur() { game.pointer = { x: -1, y: -1 }; updateHover(); },
     onVisibility(hidden) { if (hidden && game.screen === SCREEN.room && !game.zoom && !game.transition) game.paused = true; },
   });
-  window.addEventListener('resize', () => fitStage());
+  let roomOpen = false;
+  window.addEventListener('resize', () => fitStage(roomOpen));
   fitStage();
   announce(SCREEN_TEXT.title);
   let last = performance.now(), acc = 0, lastSave = last;
@@ -353,6 +356,8 @@ function runInteractive() {
     let n = 0;
     while (acc >= STEP && n < 8) { update(STEP); acc -= STEP; n += 1; }
     if (n >= 8) acc = 0;
+    const open = game.screen === SCREEN.room && !game.zoom && !game.paused && !game.notesOpen;
+    if (open !== roomOpen) { roomOpen = open; fitStage(open); window.scrollTo(0, 0); }
     updateHover(); updateCursor(); beginFrame(); renderFrame(ctx, game); refreshMobile();
     if (now - lastSave >= 1500) { persist(); lastSave = now; }
   })(last);

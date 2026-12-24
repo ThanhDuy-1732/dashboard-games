@@ -15,7 +15,7 @@ export const CAMERA = { dist: 24, distPerSpeed: 0.055, distMin: 21, distMax: 27,
 export const STORAGE_KEY = 'zephyr-post-v1';
 export const FONT = {
   ui: '"Avenir Next", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif',
-  display: '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
+  display: 'Georgia, "Times New Roman", serif',
   mono: '"SF Mono", Menlo, Consolas, monospace',
 };
 export const INK = {

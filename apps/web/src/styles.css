@@ -1963,12 +1963,12 @@ dialog > .button {
     height: 4px;
   }
   .board-cell .cell-name {
-    font-size: 5.5px;
+    font-size: calc(16px - var(--board-tracks) * 1px);
     line-height: 1.2;
     font-weight: 550;
   }
   .cell-price {
-    font-size: 5px;
+    font-size: calc(55px / var(--board-tracks));
     line-height: 1;
   }
   .cell-symbol {
@@ -2183,14 +2183,14 @@ dialog > .button {
     height: 4px;
   }
   .board-cell.has-photo .cell-name {
-    font-size: 5px;
+    font-size: calc(16px - var(--board-tracks) * 1px);
     min-height: 13px;
     line-height: 1.05;
     padding: 1px 0;
   }
   .has-photo .cell-price {
     top: 4px;
-    font-size: 4.5px;
+    font-size: calc(50px / var(--board-tracks));
     padding: 1px;
     right: 0;
   }
@@ -2255,7 +2255,7 @@ dialog .location-figure + .tag + h2 {
 .cell-owner {
   position: absolute;
   left: 1px;
-  bottom: 1px;
+  top: 5px;
   width: 6px;
   height: 6px;
   z-index: 3;
@@ -2264,7 +2264,7 @@ dialog .location-figure + .tag + h2 {
 }
 .cell-buildings {
   position: absolute;
-  left: 1px;
+  left: 14px;
   top: 5px;
   background: #f4f8e9e8;
   font-size: 9px;
@@ -2274,7 +2274,7 @@ dialog .location-figure + .tag + h2 {
 }
 .cell-mortgage {
   position: absolute;
-  left: 1px;
+  left: 14px;
   top: 5px;
   font-size: 7px;
   background: #b76a53;

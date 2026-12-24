@@ -13,7 +13,8 @@ function text(ctx, value, x, y, size, color, align = 'center', weight = 900) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = Math.max(4, size / 7);
   ctx.strokeStyle = '#0d0a10';
-  ctx.strokeText(value, x, y);
+  // Dark text sits on a light button: a dark outline would only smear it.
+  if (!['#1a1220', '#3a2a1a'].includes(color)) ctx.strokeText(value, x, y);
   ctx.fillStyle = color;
   ctx.fillText(value, x, y);
 }
@@ -90,11 +91,11 @@ function clock(ctx, match) {
   text(ctx, String(seconds), cx, 54, 40, seconds <= 10 ? '#ff6a5b' : '#ffffff');
 }
 
-function surgeMeter(ctx, fighter, side, frame) {
+function surgeMeter(ctx, fighter, side, frame, bottom) {
   const w = 300;
   const h = 16;
   const x = side === 0 ? 70 : VIEW.width - 70 - w;
-  const y = VIEW.height - 46;
+  const y = bottom - 46;
   const full = fighter.surge >= MATCH.maxSurge;
   slanted(ctx, x - 3, y - 3, w + 6, h + 6, 8);
   ctx.fillStyle = '#0d0a10';
@@ -137,15 +138,15 @@ export function drawBanner(ctx, banner) {
   ctx.restore();
 }
 
-export function drawHud(ctx, match) {
+export function drawHud(ctx, match, bottom = VIEW.height) {
   const [a, b] = match.fighters;
   healthBar(ctx, a, 0);
   healthBar(ctx, b, 1);
   roundPips(ctx, match.wins[0], 0);
   roundPips(ctx, match.wins[1], 1);
   clock(ctx, match);
-  surgeMeter(ctx, a, 0, match.frame);
-  surgeMeter(ctx, b, 1, match.frame);
+  surgeMeter(ctx, a, 0, match.frame, bottom);
+  surgeMeter(ctx, b, 1, match.frame, bottom);
   comboCounter(ctx, match.effects.combo[0], 0);
   comboCounter(ctx, match.effects.combo[1], 1);
   text(ctx, `HIỆP ${match.round}`, VIEW.width / 2, 112, 16, '#c9bfd8', 'center', 800);

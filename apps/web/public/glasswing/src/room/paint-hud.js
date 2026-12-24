@@ -115,6 +115,7 @@ export function paintInventoryBar(c, game) {
     if (status === 'empty') { c.save(); c.setLineDash([5, 5]); rr(c, x + 12, y + 12, w - 24, h - 24, 7, null, 'rgba(156,179,184,.18)', 1.2); c.restore(); }
     text(c, String(slot), x + 12, y + 15, `800 10.5px ${F.ui}`, ready || used ? 'rgba(246,217,138,.92)' : 'rgba(156,179,184,.6)');
     if (!item) continue;
+    if (status === 'empty') { text(c, 'chưa tìm thấy', x + w / 2, y + h / 2, `italic 500 12px ${F.ui}`, 'rgba(156,179,184,.6)', 'center'); continue; }
     paintItemIcon(c, item.id, x + 42, y + 42, 46, used);
     let sz = 12.5, mw = w - 78;
     c.font = `800 ${sz}px ${F.ui}`;

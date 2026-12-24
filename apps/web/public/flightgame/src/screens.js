@@ -69,7 +69,7 @@ function kicker(ctx, text, x, y, color, size = 12, spacing = 2.6, align = 'left'
   if (align === 'left') spacedText(ctx, text, x, y, spacing);
   else {
     const w = measureSpaced(ctx, text, spacing);
-    spacedText(ctx, text, x - w, y, spacing);
+    spacedText(ctx, text, x - w / 2, y, spacing);
   }
 }
 

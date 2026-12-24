@@ -31,7 +31,9 @@ test('flower campaign awards stars, unlocks the next level and preserves indepen
   const quickGame=createFlowerGame('quick');
   await page.goto('/');await page.evaluate(({key,game,quickGame})=>localStorage.setItem(key,JSON.stringify({version:1,levels:Array.from({length:12},()=>({stars:0,score:0})),quick:quickGame,journey:game})),{key:KEY,game,quickGame});
   await page.reload();await page.getByRole('button',{name:'Chơi Vườn Hoa',exact:true}).click();await flower(page).getByRole('button',{name:'Tiếp tục Hành trình'}).click();
+  await page.setViewportSize({width:1280,height:640});await cell(page,30).scrollIntoViewIfNeeded();
   await drag(page,16,23);await expect(flower(page).getByRole('heading',{name:'Khu vườn bừng nở!'})).toBeVisible({timeout:25000});
+  await expect(flower(page).locator('.flower-result')).toBeInViewport({ratio:1});
   await expect.poll(()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)!).levels[0].stars,KEY)).toBe(3);
   expect((await saved(page)).movesLeft).toBe(20);
   await flower(page).getByRole('button',{name:'Chơi màn tiếp'}).click();await expect(flower(page).getByRole('heading',{name:'Một sắc hồng'})).toBeVisible();

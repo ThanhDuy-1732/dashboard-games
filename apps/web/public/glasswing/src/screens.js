@@ -206,7 +206,7 @@ export function drawNotesOverlay(c, game) {
   rr(c, k.x, k.y, k.w, k.h, 22, gl(c, k.x, k.y, k.x + k.w * 0.4, k.y + k.h, ['rgba(14,38,50,.975)', 'rgba(8,26,38,.98)', 'rgba(4,16,26,.985)']), 'rgba(201,150,63,.78)', 2.4);
   text(c, NOTES_COPY.title, k.x + 48, k.y + 54, `700 40px ${F.title}`, '#f8f2e0');
   text(c, NOTES_COPY.sub, k.x + 50, k.y + 90, `500 17px ${F.ui}`, 'rgba(190,212,214,.9)');
-  caps(c, 'WHAT YOU HAVE NOTICED', k.x + 50, k.y + 140, { size: 11.5, spacing: 2.2, weight: 800, color: 'rgba(246,217,138,.9)' });
+  caps(c, 'MANH MỐI ĐÃ THẤY', k.x + 50, k.y + 140, { size: 11.5, spacing: 2.2, weight: 800, color: 'rgba(246,217,138,.9)' });
   c.fillStyle = 'rgba(201,150,63,.35)'; c.fillRect(k.x + 48, k.y + 156, 780, 1.2);
   let y = k.y + 190;
   for (const id of ['fanlight', 'frames', 'rose', 'tag', 'urnDry']) {
@@ -214,13 +214,14 @@ export function drawNotesOverlay(c, game) {
     if (seen) check(c, k.x + 60, y, 9.5); else { c.strokeStyle = 'rgba(156,179,184,.45)'; c.lineWidth = 1.6; c.beginPath(); c.arc(k.x + 60, y, 8.5, 0, TAU); c.stroke(); }
     text(c, o.title, k.x + 82, y, `800 12px ${F.ui}`, seen ? P.bh : 'rgba(156,179,184,.65)');
     text(c, seen ? o.note : 'chưa phát hiện', k.x + 232, y, seen ? `600 15px ${F.ui}` : `italic 500 15px ${F.title}`, seen ? '#eef2ea' : 'rgba(156,179,184,.55)');
-    y += 50;
+    y += 38;
   }
-  y = k.y + 196;
-  for (const [name, st] of [['Tủ dụng cụ', s.keypad.solved ? 'đã lấy kéo' : 'khóa ba số'], ['Dây leo gai', s.vineCut ? 'đã cắt' : 'quấn quanh tủ'], ['Tủ hạt giống', s.seedDial.solved ? 'đã lấy bình tưới' : 'khóa LÁ · NỤ · HOA'], ['Chậu hoa trăng', s.urn.keyTaken ? 'đã lấy chìa' : s.urn.bloomed ? 'chìa trong nhụy' : s.urn.watered ? 'đang nở…' : 'nụ khô'], ['Cổng trăng', s.moonGate.unlocked ? 'đã mở' : s.moonGate.socketed ? 'đã gắn chìa' : 'khe khóa trống']]) {
-    text(c, name, k.x + 520, y, `700 16px ${F.ui}`, '#f4eedb');
-    text(c, st, k.x + 682, y, `500 14px ${F.ui}`, /đã/.test(st) ? 'rgba(143,227,163,.95)' : 'rgba(156,179,184,.85)');
-    y += 52;
+  caps(c, 'CÁC Ổ KHÓA', k.x + 50, k.y + 396, { size: 11.5, spacing: 2.2, weight: 800, color: 'rgba(246,217,138,.9)' });
+  c.fillStyle = 'rgba(201,150,63,.35)'; c.fillRect(k.x + 48, k.y + 412, 780, 1.2);
+  for (const [i, [name, st]] of [['Tủ dụng cụ', s.keypad.solved ? 'đã lấy kéo' : 'khóa ba số'], ['Dây leo gai', s.vineCut ? 'đã cắt' : 'quấn quanh tủ'], ['Tủ hạt giống', s.seedDial.solved ? 'đã lấy bình tưới' : 'khóa LÁ · NỤ · HOA'], ['Chậu hoa trăng', s.urn.keyTaken ? 'đã lấy chìa' : s.urn.bloomed ? 'chìa trong nhụy' : s.urn.watered ? 'đang nở…' : 'nụ khô'], ['Cổng trăng', s.moonGate.unlocked ? 'đã mở' : s.moonGate.socketed ? 'đã gắn chìa' : 'khe khóa trống']].entries()) {
+    const x = k.x + 50 + (i % 2) * 400; y = k.y + 442 + Math.floor(i / 2) * 38;
+    text(c, name, x, y, `700 16px ${F.ui}`, '#f4eedb');
+    text(c, st, x + 162, y, `500 14px ${F.ui}`, /đã/.test(st) ? 'rgba(143,227,163,.95)' : 'rgba(156,179,184,.85)');
   }
   text(c, `${NOTES_COPY.close}   ·   chạm để đóng`, 640, k.y + k.h - 26, `500 14px ${F.ui}`, 'rgba(156,179,184,.8)', 'center');
 }

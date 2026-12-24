@@ -78,7 +78,7 @@ export function drawHud(c, world, f, view, cam, opts = {}) {
   T(c, `${String(Math.round(hdgDeg) % 360).padStart(3, '0')}°`, rx + rwW - 40, ry + 49, { size: 22, weight: 800, color: INK.cream, align: 'center' });
   T(c, 'LA BÀN', rx + rwW - 40, ry + 62, { size: 7.5, weight: 700, ls: 1.4, color: INK.faint, align: 'center' });
   if (mission.mode === 'storm') {
-    const danger = f.stormLeft < 15, pulse = 0.75 + 0.25 * Math.sin(t * 7), bw = 236, bx = 640 - bw / 2, by = 96, bxx = bx + 112, bwid = bw + 98 - bxx;
+    const danger = f.stormLeft < 15, pulse = 0.75 + 0.25 * Math.sin(t * 7), bw = 236, bx = 640 - bw / 2, by = 96, bxx = bx + 112, bwid = bx + bw - 14 - bxx;
     panel(c, bx, by, bw, 40, 14, { fill: danger ? 'rgba(60,14,20,0.8)' : 'rgba(40,18,20,0.7)', edge: danger ? rgba('#ff7d6b', 0.85) : 'rgba(255,150,110,0.45)' });
     T(c, 'BÃO ĐANG ĐẾN', bx + 14, by + 17, { size: 8.5, weight: 800, ls: 1.4, color: danger ? INK.coral : '#ffb08a' });
     T(c, `${Math.max(0, f.stormLeft).toFixed(1)}s`, bx + 14, by + 33, { size: 16, weight: 800, color: danger ? rgba('#ffb3a6', pulse) : INK.cream });

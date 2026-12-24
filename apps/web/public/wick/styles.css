@@ -6,7 +6,7 @@
   --gold: #ffcf6b;
   --coral: #c94f34;
   --book: 324px;
-  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-family: Georgia, "Times New Roman", serif;
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #0d0e22; color: var(--paper); user-select: none; }

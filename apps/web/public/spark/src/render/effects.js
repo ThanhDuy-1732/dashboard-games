@@ -93,5 +93,5 @@ export function drawEffects(ctx, effects) {
 export function drawFlash(ctx, effects) {
   if (effects.flash <= 0) return;
   ctx.fillStyle = `rgba(255,255,255,${effects.flash / 18})`;
-  ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  ctx.fillRect(0, -VIEW.height * 2, VIEW.width, VIEW.height * 5); // clipped to the visible stage
 }

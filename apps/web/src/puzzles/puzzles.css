@@ -72,3 +72,16 @@
 .puzzle-earned-stars { color: #855400; font-size: 1.25rem; }
 .puzzle-earned-stars span:last-child { font-size: .86rem; }
 .puzzle-campaign-back { grid-column: 1 / -1; justify-self: start; }
+
+/* Điện thoại xoay ngang: gom đầu trang còn hai hàng để thấy bàn chơi. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .puzzle-shell { padding-top: max(6px, env(safe-area-inset-top)); }
+  .puzzle-toolbar { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 6px; }
+  .puzzle-level-title { order: -1; flex: 1 1 180px; }
+  .puzzle-back { order: -2; }
+  .puzzle-levels { flex: 1 1 500px; }
+  .puzzle-daily { padding: 0; border: 0; background: none; }
+  .puzzle-daily > div { display: none; }
+  .puzzle-achievements { padding: 6px 10px; }
+  .puzzle-achievements[open] { flex-basis: 100%; }
+}
