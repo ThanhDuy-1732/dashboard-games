@@ -204,11 +204,11 @@ test("viền của nút chính không che chữ nằm ngay dưới", async ({ pa
   });
   for (const size of [{ width: 1280, height: 720 }, { width: 390, height: 700 }, { width: 800, height: 380 }]) {
     await page.setViewportSize(size);
-    expect(await covered()).toBeLessThanOrEqual(0);
+    expect(await covered()).toBeLessThan(0.01); // Firefox trả về sai số làm tròn cỡ 0,00002 px
     await button(page, "Vào đấu").click();
     await page.keyboard.press("Escape");
     await expect(button(page, "Tiếp tục")).toBeVisible();
-    expect(await covered()).toBeLessThanOrEqual(0);
+    expect(await covered()).toBeLessThan(0.01); // Firefox trả về sai số làm tròn cỡ 0,00002 px
     await button(page, "Bỏ trận, chọn lại").click();
   }
 });

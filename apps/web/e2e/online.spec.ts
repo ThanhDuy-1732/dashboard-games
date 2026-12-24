@@ -8,6 +8,8 @@ test("an unreachable room request can be cancelled, times out, and can be retrie
   context,
 }) => {
   await page.clock.install();
+  // WebKit keeps WebSockets working while offline, so close them here; the retry then uses HTTP polling.
+  await page.routeWebSocket("**/socket.io/**", (socket) => socket.close());
   await page.goto("/");
   await context.setOffline(true);
   await page.getByRole("button", { name: "Chơi Cờ tỷ phú" }).click();
@@ -31,7 +33,6 @@ test("an unreachable room request can be cancelled, times out, and can be retrie
   await expect(page.getByRole("alert")).toHaveText(/Máy chủ chưa phản hồi/);
   await expect(create).toBeEnabled();
 
-  await page.routeWebSocket("**/socket.io/**", (socket) => socket.close());
   await context.setOffline(false);
   await create.click();
   await expect(page.getByTestId("room-code")).toBeVisible();

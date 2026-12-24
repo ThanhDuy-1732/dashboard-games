@@ -38,6 +38,8 @@ interface Options {
   admin?: AdminOptions;
   revision?: string;
   telemetryPeerLimit?: number;
+  /** Room creates, joins and resumes allowed per address each minute. */
+  roomJoinLimit?: number;
   allowWriterHandoff?: boolean;
 }
 export async function createGameServer({
@@ -51,6 +53,7 @@ export async function createGameServer({
   admin,
   revision,
   telemetryPeerLimit = 30,
+  roomJoinLimit = 30,
   allowWriterHandoff = false,
 }: Options = {}) {
   let healthy = true,
@@ -262,7 +265,7 @@ export async function createGameServer({
             joining
               ? `join:${socket.handshake.address}`
               : `room:${rooms.sessionKey(socket.id)}`,
-            joining ? 30 : 20,
+            joining ? roomJoinLimit : 20,
             joining ? 60000 : 1000,
           )
         ) {

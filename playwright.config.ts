@@ -35,6 +35,8 @@ export default defineConfig({
     {
       command: "npm run start --workspace @nha-choi/server",
       env: {
+        // Every test shares one address, so a full run would hit the real limit of 30 joins a minute.
+        ROOM_JOIN_LIMIT: "1000",
         DATABASE_URL: "", NODE_ENV: "test", ADMIN_ORIGIN: "http://127.0.0.1:5173",
         ADMIN_PASSWORD_HASH: testSalt + ":" + scryptSync("fixture-only", testSalt, 64).toString("hex"),
       },

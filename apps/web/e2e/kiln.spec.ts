@@ -35,6 +35,9 @@ async function drag(page: Page, from: Locator, to: Locator, preview?: { cleared:
 }
 
 async function scan(page: Page) {
+  // Firefox 159 crashes when axe reads this property once the service worker is ready.
+  // Without it axe resolves the aria-labelledby attribute itself, so the checks stay the same.
+  await page.evaluate(() => { delete (Element.prototype as Partial<Element>).ariaLabelledByElements; });
   const result = await new AxeBuilder({ page }).include(".kiln-screen").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(result.violations.map(violation => ({
     id: violation.id,
