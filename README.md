@@ -1,5 +1,7 @@
 # Nhà Chơi
 
+**Người Thắp Đèn** (Wickwold: The Long Dusk) là trò phiêu lưu thế giới mở: đi qua bảy vùng của Xứ Đèn, giúp bốn nhân vật và thắp năm tháp đèn để gọi bình minh. Máy tính dùng A/D để đi, Shift chạy, Space nhảy (giữ để lượn), E tương tác, M mở bản đồ, P tạm dừng; điện thoại có nút cảm ứng. Hành trình đang dở và kỷ lục lưu trên thiết bị, chơi offline sau khi PWA tải dữ liệu.
+
 **Đua Xe Thủy Triều** (Tideline Rally) có ba đường đua kart, năm đối thủ và bốn vật phẩm. Máy tính dùng phím mũi tên, giữ Shift để trượt, E để dùng vật phẩm; điện thoại có nút cảm ứng và tự chạy ga. Kỷ lục lưu trên thiết bị, chơi offline sau khi PWA tải dữ liệu.
 
 **Vịnh Câu Cá**, **Võ Đài Bến Đèn** và **Hành Trình Cứu Sao** bổ sung ba thể loại câu cá, đối kháng và phiêu lưu vũ trụ. Cả ba có điều khiển cảm ứng và chơi offline khi PWA đã tải dữ liệu; tiến độ câu cá và hành trình vũ trụ lưu trên thiết bị.
