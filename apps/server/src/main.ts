@@ -13,6 +13,9 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
 const telemetryPeerLimit = Number(process.env.TELEMETRY_PEER_LIMIT ?? 30);
 if (!Number.isInteger(telemetryPeerLimit) || telemetryPeerLimit < 1 || telemetryPeerLimit > 1000)
   throw new Error("TELEMETRY_PEER_LIMIT must be 1–1000");
+const roomJoinLimit = Number(process.env.ROOM_JOIN_LIMIT ?? 30);
+if (!Number.isInteger(roomJoinLimit) || roomJoinLimit < 1 || roomJoinLimit > 1000)
+  throw new Error("ROOM_JOIN_LIMIT must be 1–1000");
 const origins = (
   process.env.ALLOWED_ORIGINS ?? "http://127.0.0.1:5173,http://localhost:5173"
 )
@@ -41,6 +44,7 @@ try {
     store,
     metrics: store,
     telemetryPeerLimit,
+    roomJoinLimit,
     revision: process.env.RENDER_GIT_COMMIT,
     allowWriterHandoff: Boolean(process.env.RENDER_SERVICE_ID),
     admin: adminIssue ? undefined : admin,
