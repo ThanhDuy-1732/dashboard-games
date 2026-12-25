@@ -5,7 +5,7 @@ type Game = {
   time: number; screen: string; paused: boolean;
   lit: Record<string, boolean>;
   collected: { tinder: boolean[]; shrines: Record<string, boolean> };
-  quests: { talked: Record<string, boolean> };
+  quests: { talked: Record<string, boolean>; lamp: boolean };
   player: { x: number; y: number; vx: number; grounded: boolean; mode: string };
   skiff: { x: number; riding: boolean };
   audio: { state: () => string | null };
@@ -151,6 +151,36 @@ test("the arrow leads to something reachable and sleeping towers name the right 
   await expect(page.locator("#status")).toHaveText("Tháp Triều còn ngủ. Rung Chuông Triều trên đảo nhỏ.");
 });
 
+test("a new journey lights a lamp at once, then Maren asks for everything on one page", async ({ page }) => {
+  await page.goto("/wickwold/index.html");
+  const body = page.locator("body");
+  const goal = () => page.evaluate(async () => {
+    const { activeQuest } = await import(/* @vite-ignore */ `${location.origin}/wickwold/src/quests.js`) as { activeQuest: (game: Game) => { targetLabel: string } };
+    return activeQuest((window as unknown as Wickwold).__wickwold.game).targetLabel;
+  });
+  const lamp = () => page.evaluate(() => (window as unknown as Wickwold).__wickwold.game.quests.lamp);
+  await page.keyboard.press("Enter");
+  await expect(body).toHaveAttribute("data-screen", "play");
+  expect(await goal()).toBe("Ngọn đèn bên đường");
+  // No walking needed: the lamp is in reach of the starting spot.
+  await page.waitForTimeout(200);
+  await page.keyboard.press("e");
+  await expect.poll(lamp).toBe(true);
+  expect(await goal()).toBe("Maren");
+  await page.evaluate(() => { (window as unknown as Wickwold).__wickwold.game.player.x = 866; });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-screen", "talk");
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-screen", "play");
+  expect(await goal()).toBe("Cành mồi lửa");
+  await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key) ?? "null") as { quests: { talked: { maren: boolean } } } | null)?.quests.talked.maren, runKey)).toBe(true);
+  await page.reload();
+  await page.keyboard.press("Enter");
+  await expect(body).toHaveAttribute("data-screen", "play");
+  expect(await lamp()).toBe(true);
+});
+
 test("P pauses a conversation, and Space keeps the results that explain the stars", async ({ page }) => {
   await page.goto("/wickwold/index.html");
   const body = page.locator("body");
@@ -164,7 +194,7 @@ test("P pauses a conversation, and Space keeps the results that explain the star
   await expect(body).toHaveAttribute("data-screen", "pause");
   await page.keyboard.press("p");
   await expect(body).toHaveAttribute("data-screen", "talk");
-  for (let i = 0; i < 3; i++) { await page.keyboard.press("e"); await page.waitForTimeout(100); }
+  await page.keyboard.press("e");
   await expect(body).toHaveAttribute("data-screen", "play");
 
   await page.evaluate(() => {
@@ -217,8 +247,6 @@ test("mobile journey walks and jumps with separate fingers, talks, reaches dawn 
     await game.getByRole("button", { name: "Nói chuyện với Maren" }).tap();
     await expect(body).toHaveAttribute("data-screen", "talk");
     await expect(game.getByRole("heading", { name: "Maren" })).toBeVisible();
-    await game.getByRole("button", { name: "Tiếp", exact: true }).tap();
-    await game.getByRole("button", { name: "Tiếp", exact: true }).tap();
     await game.getByRole("button", { name: "Đóng", exact: true }).tap();
     await expect(body).toHaveAttribute("data-screen", "play");
     expect(await read(page, (g) => g.quests.talked.maren)).toBe(true);

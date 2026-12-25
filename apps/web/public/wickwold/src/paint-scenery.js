@@ -4,6 +4,12 @@ import { TAU, hash1, rgba, rgbCss, mixRgb, drawGlow, roundRect } from './util.js
 const vis=(v,x,p=120)=>x>v.x0-p&&x<v.x1+p;
 const LAMPS=[560,1360,1800,2260,2480,2960,3360,3980,5730,6160,10140,10560,10860,13250,13350,14240,14690];
 const ridgeH=(w,base,amp)=>{const h=(0.5+0.5*Math.sin(w*0.0019+1.3))*0.55+(0.5+0.5*Math.sin(w*0.0051+0.4))*0.3+(0.5+0.5*Math.sin(w*0.013+2.1))*0.15;return base-h*amp*(w>7240&&w<10240?0.12:w>6320&&w<7280?0.35:1);};
+export function lampPost(ctx,x,t,lit,scale=1){
+  ctx.save();ctx.translate(x,groundAt(x));ctx.scale(scale,scale);
+  ctx.strokeStyle='#3c2a2e';ctx.lineWidth=4.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,2);ctx.lineTo(0,-50);ctx.quadraticCurveTo(0,-62,12,-62);ctx.stroke();
+  if(lit)drawGlow(ctx,13,-52,52*(0.85+0.15*Math.sin(t*4.2+x)),'#ffc56e',0.5);
+  ctx.fillStyle=lit?'#ffdf9a':'#4c5a8c';roundRect(ctx,7,-60,12,15,3);ctx.fill();ctx.fillStyle='#7a4a30';ctx.fillRect(5,-63,16,4);ctx.restore();
+}
 export function paintBackdrop(ctx,g,pal){
   const cam=g.camera.x,t=g.clock;
   [[0.28,602,66,0.72],[0.46,606,44,0.9]].forEach(([p,base,amp,al],li)=>{
@@ -35,7 +41,7 @@ function house(ctx,g,h){
   ctx.fillStyle='#59352c';roundRect(ctx,dx-17,gy-58,34,58,15);ctx.fill();ctx.fillStyle='#7d4c38';roundRect(ctx,dx-13,gy-53,26,53,12);ctx.fill();
   for(const w of[0.26,0.74]){
     const wx=x0+h.w*w,wy=top+h.h*0.3;
-    drawGlow(ctx,wx,wy+18,40,'#ffbf66',0.42);ctx.fillStyle='#ffdf9c';roundRect(ctx,wx-15,wy,30,36,6);ctx.fill();
+    if(g.quests.lamp)drawGlow(ctx,wx,wy+18,40,'#ffbf66',0.42);ctx.fillStyle=g.quests.lamp?'#ffdf9c':'#3a3558';roundRect(ctx,wx-15,wy,30,36,6);ctx.fill();
     ctx.strokeStyle='#4a2f28';ctx.lineWidth=3.4;ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx,wy+36);ctx.moveTo(wx-15,wy+18);ctx.lineTo(wx+15,wy+18);ctx.strokeRect(wx-15,wy,30,36);ctx.stroke();
   }
 }
@@ -177,10 +183,5 @@ export function paintScenery(ctx,g,pal,v){
       ctx.fillStyle='#ffd27a';ctx.beginPath();ctx.arc(bx+17,gy-66+sw*0.5,5,0,TAU);ctx.fill();
     }
   }
-  for(const lx of LAMPS){
-    if(!vis(v,lx,60))continue;
-    const gy=groundAt(lx),fl=0.85+0.15*Math.sin(t*4.2+lx),ly=gy-52;
-    ctx.strokeStyle='#3c2a2e';ctx.lineWidth=4.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(lx,gy+2);ctx.lineTo(lx,gy-50);ctx.quadraticCurveTo(lx,gy-62,lx+12,gy-62);ctx.stroke();
-    drawGlow(ctx,lx+13,ly,52*fl,'#ffc56e',0.5);ctx.fillStyle='#ffdf9a';roundRect(ctx,lx+7,ly-8,12,15,3);ctx.fill();ctx.fillStyle='#7a4a30';ctx.fillRect(lx+5,ly-11,16,4);
-  }
+  for(const lx of LAMPS)if(vis(v,lx,60))lampPost(ctx,lx,t,true);
 }

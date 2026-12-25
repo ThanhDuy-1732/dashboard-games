@@ -1,5 +1,5 @@
 // Quest logic: one thread per Waybeacon, HUD focus, journal totals, scoring and star rating.
-import { BEACONS, SHRINES, WAYSTONES } from './world-data.js';
+import { BEACONS, SHRINES, WAYSTONES, FIRST_LAMP } from './world-data.js';
 import { regionAt } from './terrain.js';
 export const QUESTS=[
   {key:'ember',region:'hearthglen',giver:'maren',beacon:'ember',collect:'tinder',need:3,title:'Thắp Tháp Lửa',gather:'Nhặt cành mồi lửa',meet:'Tìm Maren ở sân làng Bếp Lửa',kindle:'Thắp Tháp Lửa trên đồi làng',done:'Tháp Lửa đã sáng trên làng Bếp Lửa.',ember:'Hòn Than Lửa'},
@@ -12,7 +12,7 @@ const SPOTS={tinder:[[180,1210,2215],'Cành mồi lửa'],chime:[[5020,5620,4650
 // Chimes hang above the boughs, out of reach from the ground, so walkers are sent to the ladder first.
 const CANOPY={y:440,ladderX:5040,label:'Thang lên tán cây',gather:'Leo thang rồi rung chuông gió'};
 const GIVERS={maren:['ember',866,'Maren'],fennel:['root',4280,'Fennel'],pike:['tide',7320,'Pike'],wren:['gale',10690,'Wren']};
-export const createQuestState=()=>({talked:{maren:false,fennel:false,pike:false,wren:false},bell:false,orrery:false});
+export const createQuestState=()=>({talked:{maren:false,fennel:false,pike:false,wren:false},lamp:false,bell:false,orrery:false});
 export const questDef=key=>key==='crown'?CROWN:BY[key];
 export function litCount(g){let n=0;for(const q of QUESTS)if(g.lit[q.beacon])n++;return n;}
 export function isAwake(g,def){
@@ -36,6 +36,7 @@ export function questInfo(g,key){
     else{phase='kindle';objective=def.kindle;targetX=b.x;targetLabel=b.name;}
   }else if(!g.quests.talked[def.giver]){
     const [,x,label]=GIVERS[def.giver];phase='meet';objective=def.meet;targetX=x;targetLabel=label;
+    if(key==='ember'&&!g.quests.lamp){objective='Thắp ngọn đèn bên đường';targetX=FIRST_LAMP.x;targetLabel='Ngọn đèn bên đường';}
   }else{
     phase='gather';const [xs]=SPOTS[def.collect];let bi=null,bd=Infinity;
     xs.forEach((x,i)=>{if(list[i])return;const d=Math.abs(x-g.player.x);if(d<bd){bd=d;bi=i;}});

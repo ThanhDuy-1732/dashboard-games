@@ -41,6 +41,8 @@ export const ORRERY={x:12245};
 export const OBSERVATORY={x:12335};
 export const COTTAGES=[{x:590,w:172,h:128,wall:'#d9c6a8',roof:'#a84a3f',door:0.35},{x:768,w:146,h:112,wall:'#c9b79c',roof:'#7d4a6e',door:0.62},{x:962,w:178,h:136,wall:'#e0cdae',roof:'#b8613f',door:0.3}];
 export const WELL_X=682;
+// The first thing to light, within reach of where a new journey starts.
+export const FIRST_LAMP={x:785};
 export const WINDMILL={x:2082};
 export const HORNBEAM={x:5112,base:550};
 export const SIGNPOSTS=[

@@ -58,7 +58,7 @@ export function createGame(input,audio){
   g.startRun=()=>{
     g.resetRun();g.screen='play';snapCamera(g.camera,0);g.fade.a=1;g.fade.target=0;g.fade.speed=1.6;
     g.banner('Làng Bếp Lửa','Nơi ngọn đèn cuối còn cháy',3.6);
-    g.toast('Hoàng hôn dài đã phủ xuống. Hãy nói chuyện với Maren.','gold',4);
+    g.toast('Hoàng hôn dài đã phủ xuống. Hãy thắp ngọn đèn bên đường.','gold',4);
     g.saveRun();
   };
   g.resumeRun=()=>{
