@@ -71,7 +71,7 @@ export function paintHud(ctx,g){
   roundRect(ctx,28,92,qw,86,14);ctx.fillStyle='rgba(8,11,28,0.68)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.36)';ctx.lineWidth=1.2;ctx.stroke();
   ctx.save();roundRect(ctx,28,92,qw,86,14);ctx.clip();const ag=ctx.createLinearGradient(28,0,178,0);ag.addColorStop(0,'rgba(255,205,120,0.22)');ag.addColorStop(1,'rgba(255,205,120,0)');ctx.fillStyle=ag;ctx.fillRect(28,92,150,86);ctx.restore();
   ctx.fillStyle='#ffd27a';ctx.fillRect(29,104,3.4,62);
-  txt(ctx,{lit:'HOÀN THÀNH',kindle:'NHIỆM VỤ · THẮP THÁP',awaken:'NHIỆM VỤ · ĐÁNH THỨC',gather:'NHIỆM VỤ · THU THẬP',meet:'NHIỆM VỤ · TÌM NGƯỜI CHỈ ĐƯỜNG'}[info.phase],48,116,`700 13.5px ${SANS}`,'#ffd27a');
+  txt(ctx,info.key==='ember'&&info.phase==='meet'&&!g.quests.lamp?'NHIỆM VỤ · THẮP ĐÈN':{lit:'HOÀN THÀNH',kindle:'NHIỆM VỤ · THẮP THÁP',awaken:'NHIỆM VỤ · ĐÁNH THỨC',gather:'NHIỆM VỤ · THU THẬP',meet:'NHIỆM VỤ · TÌM NGƯỜI CHỈ ĐƯỜNG'}[info.phase],48,116,`700 13.5px ${SANS}`,'#ffd27a');
   txt(ctx,info.title,48,141,`600 22px ${FONT.serif}`,'#fbf3e2');txt(ctx,info.objective,48,163,`500 15px ${SANS}`,'#e2dcc8');
   // waybeacon tracker + compass line
   const tw=344,tx=640-tw/2;

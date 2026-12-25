@@ -19,7 +19,7 @@ export function parseRun(d){
   return{v:1,time:d.time,x:clamp(d.x,WORLD.minX,WORLD.maxX),y:d.y,sky:d.sky,riding:d.riding===true,
     lit:bools(d.lit,['ember','root','tide','gale','crown']),
     collected:{...Object.fromEntries(Object.keys(COLLECTIBLES).map(k=>[k,list(k)])),lore:flags(d.collected?.lore,WAYSTONES.map(w=>w.key)),shrines:flags(d.collected?.shrines,SHRINES.map(s=>s.key))},
-    quests:{talked:bools(d.quests?.talked,['maren','fennel','pike','wren']),bell:d.quests?.bell===true,orrery:d.quests?.orrery===true},
+    quests:{talked:bools(d.quests?.talked,['maren','fennel','pike','wren']),lamp:d.quests?.lamp===true,bell:d.quests?.bell===true,orrery:d.quests?.orrery===true},
     trail:Array.isArray(d.trail)?d.trail.filter(Number.isFinite).slice(0,420):[]};
 }
 export const loadRun=()=>parseRun(read(RUN_KEY));

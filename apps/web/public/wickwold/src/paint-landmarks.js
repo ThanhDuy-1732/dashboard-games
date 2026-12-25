@@ -1,6 +1,7 @@
-import { BEACONS, SHRINES, WAYSTONES, SIGNPOSTS, BELL, ORRERY } from './world-data.js';
+import { BEACONS, SHRINES, WAYSTONES, SIGNPOSTS, BELL, ORRERY, FIRST_LAMP } from './world-data.js';
 import { BEACON_STYLE, FONT, WORLD } from './config.js';
 import { groundAt } from './terrain.js';
+import { lampPost } from './paint-scenery.js';
 import { beaconStatus } from './landmarks.js';
 import { activeQuest, litCount } from './quests.js';
 import { TAU, rgba, drawGlow, roundRect, drawBeam } from './util.js';
@@ -182,6 +183,7 @@ function objective(ctx,g,t){
 }
 export function paintLandmarks(ctx,g,pal,v){
   const t=g.clock;
+  if(FIRST_LAMP.x>v.x0-90&&FIRST_LAMP.x<v.x1+90)lampPost(ctx,FIRST_LAMP.x,t,g.quests.lamp,1.45);
   for(const s of SHRINES)if(s.x>v.x0-70&&s.x<v.x1+70)shrine(ctx,g,s,t);
   for(const w of WAYSTONES)if(w.x>v.x0-60&&w.x<v.x1+60)waystone(ctx,g,w,t);
   for(const sp of SIGNPOSTS)if(sp.x>v.x0-60&&sp.x<v.x1+60)signpost(ctx,g,sp,t);

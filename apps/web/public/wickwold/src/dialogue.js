@@ -4,7 +4,7 @@ export function npcLines(g,npc){
   if(k==='maren'){
     const q=questInfo(g,'ember');
     if(q.phase==='lit')return['Tháp Lửa sáng lại rồi. Aurel, cháu có đôi tay của người thắp đèn.','Đường phía đông qua Đồng Đèn Lồng tới Rừng Thì Thầm. Hãy đánh thức Tháp Rễ ở đó.'];
-    if(!g.quests.talked.maren)return['Aurel! Mặt trời đã lặn dưới rìa thế giới, hoàng hôn dài phủ xuống rồi. Giờ chúng ta chỉ còn trông vào các tháp đèn.','Hãy đánh thức Tháp Lửa trên đồi. Có ba cành mồi lửa quanh đây: một ở phía tây, qua cầu gỗ; một ở hàng rào cây; một gần cối xay gió phía đông.','Nhặt đủ ba cành, mang tới tháp rồi thắp bằng gậy đèn của cháu.'];
+    if(!g.quests.talked.maren)return['Aurel! Hoàng hôn dài đã phủ xuống. Hãy nhặt ba cành mồi lửa quanh làng, rồi thắp Tháp Lửa trên đồi.'];
     return[`Cháu đã nhặt ${q.count}/3 cành mồi lửa. Một cành ở phía tây cầu gỗ, một ở hàng rào cây, một ở gần cối xay gió.`,'Mang đủ lên Tháp Lửa trên đồi rồi chạm đèn vào chậu lửa.'];
   }
   if(k==='fennel'){

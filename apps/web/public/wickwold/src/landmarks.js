@@ -1,5 +1,5 @@
 // Everything Aurel can press E on, and what kindling a beacon does to the world.
-import { BEACONS, SHRINES, NPCS, SIGNPOSTS, WAYSTONES } from './world-data.js';
+import { BEACONS, SHRINES, NPCS, SIGNPOSTS, WAYSTONES, FIRST_LAMP } from './world-data.js';
 import { BEACON_STYLE, WORLD } from './config.js';
 import { groundAt, npcY } from './terrain.js';
 import { questDef, questInfo, isAwake, litCount } from './quests.js';
@@ -38,6 +38,12 @@ function lightShrine(g,s){
   g.burst(s.x,groundAt(s.x)-46,{color:'#ffd98a',count:18,speed:110,life:0.9,size:2.6,up:40});
   g.toast(`Đã nhóm ${s.name}. Mở Bản đồ để đi nhanh tới đây.`,'gold',3);
 }
+function lightFirstLamp(g){
+  const x=FIRST_LAMP.x,y=groundAt(x)-74;
+  g.quests.lamp=true;g.toasts.length=0;g.sfx('shrine');g.flash(0.3,'#ffd98a');g.ring(x,y,'#ffd98a',1.4);
+  g.burst(x,y,{color:'#ffd98a',count:26,speed:130,life:1.1,size:3,up:60});
+  g.toast('Cả làng sáng đèn rồi! Maren đang chờ bạn.','gold',3.2);
+}
 function ringBell(g){
   g.quests.bell=true;g.sfx('bell');g.ring(9120,groundAt(9120)-62,'#9fe0ff',2.4);
   g.burst(9120,groundAt(9120)-62,{color:'#9fe0ff',count:30,speed:170,life:1.4,size:3.4,up:40});
@@ -65,6 +71,7 @@ export function interactOptions(g){
     else if(st==='awake')add(b.x,gy-48,100,`Thắp ${b.name}`,()=>kindleBeacon(g,b.key),1);
     else add(b.x,gy-48,100,`Xem ${b.name}`,()=>{g.sfx('talk');g.toast(`${b.name} còn ngủ. ${questInfo(g,b.key).objective}.`,'muted',3);},1);
   }
+  if(!g.quests.lamp)add(FIRST_LAMP.x,groundAt(FIRST_LAMP.x)-44,75,'Thắp ngọn đèn',()=>lightFirstLamp(g),4);
   for(const s of SHRINES)if(!g.collected.shrines[s.key])add(s.x,groundAt(s.x)-44,78,`Nhóm ${s.name}`,()=>lightShrine(g,s),0.8);
   for(const w of WAYSTONES)add(w.x,groundAt(w.x)-46,82,'Đọc bia đá',()=>openFlavor(g,'stone',w.title,w.lines,w.key),0.5);
   for(const sp of SIGNPOSTS)add(sp.x,groundAt(sp.x)-46,82,'Đọc biển chỉ đường',()=>openFlavor(g,'sign',sp.title,sp.lines),0.5);
