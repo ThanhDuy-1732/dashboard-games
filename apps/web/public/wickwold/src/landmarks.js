@@ -2,7 +2,7 @@
 import { BEACONS, SHRINES, NPCS, SIGNPOSTS, WAYSTONES } from './world-data.js';
 import { BEACON_STYLE, WORLD } from './config.js';
 import { groundAt, npcY } from './terrain.js';
-import { questDef, isAwake, litCount } from './quests.js';
+import { questDef, questInfo, isAwake, litCount } from './quests.js';
 import { openNpcDialogue, openFlavor } from './dialogue.js';
 import { ladderOption, startClimb, placePlayer } from './player.js';
 import { canBoard, leaveSkiff, boardSkiff } from './skiff.js';
@@ -63,7 +63,7 @@ export function interactOptions(g){
       if(st==='awake')kindleBeacon(g,'crown');else{g.sfx('talk');g.toast('Tháp Bình Minh còn ngủ. Hãy thắp đủ bốn tháp đèn trước.','gold',3);}
     },1);
     else if(st==='awake')add(b.x,gy-48,100,`Thắp ${b.name}`,()=>kindleBeacon(g,b.key),1);
-    else add(b.x,gy-48,100,`Xem ${b.name}`,()=>{g.sfx('talk');g.toast(`${b.name} còn ngủ. Trước hết hãy ${questDef(b.key).gather.toLowerCase()}.`,'muted',3);},1);
+    else add(b.x,gy-48,100,`Xem ${b.name}`,()=>{g.sfx('talk');g.toast(`${b.name} còn ngủ. ${questInfo(g,b.key).objective}.`,'muted',3);},1);
   }
   for(const s of SHRINES)if(!g.collected.shrines[s.key])add(s.x,groundAt(s.x)-44,78,`Nhóm ${s.name}`,()=>lightShrine(g,s),0.8);
   for(const w of WAYSTONES)add(w.x,groundAt(w.x)-46,82,'Đọc bia đá',()=>openFlavor(g,'stone',w.title,w.lines,w.key),0.5);

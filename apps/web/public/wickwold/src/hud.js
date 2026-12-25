@@ -64,43 +64,43 @@ export function drawHudButtons(ctx,g){
 export function paintHud(ctx,g){
   const t=g.clock,p=g.player,reg=regionAt(p.x),info=activeQuest(g),SANS=FONT.sans;
   ctx.save();ctx.shadowColor='rgba(6,8,22,0.75)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;txt(ctx,reg.name,32,52,`600 31px ${FONT.serif}`,'#fff6e2');ctx.restore();
-  ctx.save();ctx.font=`700 11px ${SANS}`;ctx.fillStyle='#ffd9a0';spacedText(ctx,`${reg.sub.toUpperCase()}  ·  ${STAGE_NAMES[Math.min(5,Math.round(g.stage))].toUpperCase()}`,34,70,1.15,'left');ctx.restore();
+  ctx.save();ctx.font=`700 13.5px ${SANS}`;ctx.fillStyle='#ffd9a0';spacedText(ctx,`${reg.sub.toUpperCase()}  ·  ${STAGE_NAMES[Math.min(5,Math.round(g.stage))].toUpperCase()}`,34,74,1.15,'left');ctx.restore();
   ctx.fillStyle='#ffd27a';ctx.save();ctx.translate(20,41);ctx.rotate(Math.PI/4);ctx.fillRect(-5,-5,10,10);ctx.restore();
   // quest card, as wide as its longest line
-  ctx.font=`600 22px ${FONT.serif}`;const tw0=ctx.measureText(info.title).width;ctx.font=`500 13.5px ${SANS}`;const qw=Math.max(300,tw0+44,ctx.measureText(info.objective).width+44);
+  ctx.font=`600 22px ${FONT.serif}`;const tw0=ctx.measureText(info.title).width;ctx.font=`500 15px ${SANS}`;const qw=Math.max(300,tw0+44,ctx.measureText(info.objective).width+44);
   roundRect(ctx,28,92,qw,86,14);ctx.fillStyle='rgba(8,11,28,0.68)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.36)';ctx.lineWidth=1.2;ctx.stroke();
   ctx.save();roundRect(ctx,28,92,qw,86,14);ctx.clip();const ag=ctx.createLinearGradient(28,0,178,0);ag.addColorStop(0,'rgba(255,205,120,0.22)');ag.addColorStop(1,'rgba(255,205,120,0)');ctx.fillStyle=ag;ctx.fillRect(28,92,150,86);ctx.restore();
   ctx.fillStyle='#ffd27a';ctx.fillRect(29,104,3.4,62);
-  txt(ctx,{lit:'HOÀN THÀNH',kindle:'NHIỆM VỤ · THẮP THÁP',awaken:'NHIỆM VỤ · ĐÁNH THỨC',gather:'NHIỆM VỤ · THU THẬP',meet:'NHIỆM VỤ · TÌM NGƯỜI CHỈ ĐƯỜNG'}[info.phase],48,116,`700 10.5px ${SANS}`,'#ffd27a');
-  txt(ctx,info.title,48,141,`600 22px ${FONT.serif}`,'#fbf3e2');txt(ctx,info.objective,48,163,`500 13.5px ${SANS}`,'#e2dcc8');
+  txt(ctx,{lit:'HOÀN THÀNH',kindle:'NHIỆM VỤ · THẮP THÁP',awaken:'NHIỆM VỤ · ĐÁNH THỨC',gather:'NHIỆM VỤ · THU THẬP',meet:'NHIỆM VỤ · TÌM NGƯỜI CHỈ ĐƯỜNG'}[info.phase],48,116,`700 13.5px ${SANS}`,'#ffd27a');
+  txt(ctx,info.title,48,141,`600 22px ${FONT.serif}`,'#fbf3e2');txt(ctx,info.objective,48,163,`500 15px ${SANS}`,'#e2dcc8');
   // waybeacon tracker + compass line
   const tw=344,tx=640-tw/2;
   roundRect(ctx,tx,16,tw,42,21);ctx.fillStyle='rgba(8,11,28,0.66)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.34)';ctx.lineWidth=1.2;ctx.stroke();
-  ctx.font=`700 10.5px ${SANS}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'THÁP ĐÈN',tx+22,42,1.2,'left');
+  ctx.font=`700 13.5px ${SANS}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'THÁP ĐÈN',tx+22,42,1.2,'left');
   let ix=tx+128;for(const b of BEACONS){const on=g.lit[b.key],col=BEACON_STYLE[b.key].main,pu=0.5+0.5*Math.sin(t*3+ix*0.1);icon(ctx,ix,b.key==='crown'?39:38,b.key==='crown'?1.05:1,col,on,pu,b.key==='crown');if(on)drawGlow(ctx,ix,37,15,col,0.5);ix+=27;}
-  txt(ctx,`${litCount(g)+(g.lit.crown?1:0)} / 5`,tx+tw-20,42,`700 13px ${SANS}`,'#fbf3e2','right');
+  txt(ctx,`${litCount(g)+(g.lit.crown?1:0)} / 5`,tx+tw-20,42,`700 13.5px ${SANS}`,'#fbf3e2','right');
   if(g.screen==='play'&&!g.ending.active){
     const dist=Math.abs(info.targetX-p.x)*WORLD.mPerPx,arrow=info.targetX>p.x+30?'→':info.targetX<p.x-30?'←':'◆';
     const text=info.phase==='lit'?'Đường lên Đồi Sao Rơi':`${info.targetLabel}  ·  ${Math.max(1,Math.round(dist))} m ${arrow}`;
     roundRect(ctx,490,65,300,24,12);ctx.fillStyle='rgba(8,11,28,0.5)';ctx.fill();
     ctx.fillStyle='#ffd27a';ctx.save();ctx.translate(506,77);ctx.rotate(Math.PI/4);ctx.fillRect(-3,-3,6,6);ctx.restore();
-    txt(ctx,text,648,81,`600 12.5px ${SANS}`,'#f3e7c8','center');
+    txt(ctx,text,648,81,`600 13.5px ${SANS}`,'#f3e7c8','center');
   }
   drawMinimap(ctx,g,HUD.minimap.x,HUD.minimap.y,HUD.minimap.r);
-  txt(ctx,'M · Bản đồ',HUD.minimap.x,HUD.minimap.y+HUD.minimap.r+19,`600 11px ${SANS}`,'rgba(240,230,205,0.72)','center');
+  txt(ctx,'M · Bản đồ',HUD.minimap.x,HUD.minimap.y+HUD.minimap.r+19,`600 13.5px ${SANS}`,'rgba(240,230,205,0.72)','center');
   // inventory chips
   const s=totalStats(g);
   roundRect(ctx,28,744,372,32,16);ctx.fillStyle='rgba(8,11,28,0.6)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.26)';ctx.lineWidth=1.2;ctx.stroke();
   drawGlow(ctx,50,760,13,'#ffe28a',0.75);ctx.fillStyle='#fff6d0';ctx.beginPath();ctx.arc(50,760,4,0,TAU);ctx.fill();
-  txt(ctx,`Đốm ${s.motes}/${s.motesMax}`,64,765,`600 12.5px ${SANS}`,'#f3ead6');
+  txt(ctx,`Đốm ${s.motes}/${s.motesMax}`,64,765,`600 13.5px ${SANS}`,'#f3ead6');
   ctx.fillStyle='rgba(180,190,230,0.3)';ctx.fillRect(160,752,1,16);
   ctx.fillStyle='#8f88b8';ctx.beginPath();ctx.moveTo(177,766);ctx.lineTo(178,756);ctx.quadraticCurveTo(182,752,186,756);ctx.lineTo(187,766);ctx.closePath();ctx.fill();ctx.fillStyle='#7fe0c8';ctx.fillRect(181,756,2,8);
-  txt(ctx,`Bia đá ${s.lore}/${s.loreMax}`,192,765,`600 12.5px ${SANS}`,'#f3ead6');
+  txt(ctx,`Bia đá ${s.lore}/${s.loreMax}`,192,765,`600 13.5px ${SANS}`,'#f3ead6');
   ctx.fillStyle='rgba(180,190,230,0.3)';ctx.fillRect(274,752,1,16);
   drawGlow(ctx,293,761,11,'#ffd27a',0.7);icon(ctx,293,760,0.72,'#ffd27a',s.shrines>0);
-  txt(ctx,`Lửa ${s.shrines}/${s.shrineMax}`,310,765,`600 12.5px ${SANS}`,'#f3ead6');
+  txt(ctx,`Lửa ${s.shrines}/${s.shrineMax}`,310,765,`600 13.5px ${SANS}`,'#f3ead6');
   drawHudButtons(ctx,g);
-  if(!g.dialogue){ctx.save();ctx.shadowColor='rgba(4,6,16,0.85)';ctx.shadowBlur=5;txt(ctx,p.mode==='skiff'?'A/D chèo  ·  E lên bờ  ·  M bản đồ  ·  P tạm dừng':'A/D đi  ·  Shift chạy  ·  Space nhảy, giữ để lượn  ·  E tương tác  ·  M bản đồ  ·  P tạm dừng',640,792,`500 12.5px ${SANS}`,'rgba(238,232,215,0.68)','center');ctx.restore();}
+  if(!g.dialogue){ctx.save();ctx.shadowColor='rgba(4,6,16,0.85)';ctx.shadowBlur=5;txt(ctx,p.mode==='skiff'?'A/D chèo  ·  E lên bờ  ·  M bản đồ  ·  P tạm dừng':'A/D đi  ·  Shift chạy  ·  Space nhảy, giữ để lượn  ·  E tương tác  ·  M bản đồ  ·  P tạm dừng',640,792,`500 13.5px ${SANS}`,'rgba(238,232,215,0.68)','center');ctx.restore();}
 }
 export function paintOverlays(ctx,g){
   const t=g.clock,SANS=FONT.sans;
@@ -129,12 +129,12 @@ export function paintOverlays(ctx,g){
     ctx.fillStyle=c2;ctx.beginPath();ctx.arc(px,py-4,12,0,TAU);ctx.fill();
     if(d.kind==='npc'){ctx.beginPath();ctx.moveTo(px-15,py-10);ctx.lineTo(px-12,py-28);ctx.lineTo(px-2,py-17);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(px+15,py-10);ctx.lineTo(px+12,py-28);ctx.lineTo(px+2,py-17);ctx.closePath();ctx.fill();}
     txt(ctx,d.title,x+128,y+48,`600 23px ${FONT.serif}`,'#ffe6b4');
-    if(d.role)txt(ctx,d.role.toUpperCase(),x+130,y+66,`700 10.5px ${SANS}`,'rgba(255,214,150,0.8)');
+    if(d.role)txt(ctx,d.role.toUpperCase(),x+130,y+66,`700 13.5px ${SANS}`,'rgba(255,214,150,0.8)');
     ctx.font=`500 17.5px ${SANS}`;ctx.fillStyle='#f7f0df';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     const words=(d.lines[d.page]||'').split(' ');let row='',yy=y+98;const maxW=w-170;
     for(const word of words){const test=row?`${row} ${word}`:word;if(ctx.measureText(test).width>maxW&&row){ctx.fillText(row,x+128,yy);row=word;yy+=25;}else row=test;}
     if(row)ctx.fillText(row,x+128,yy);
-    txt(ctx,d.page>=d.lines.length-1?'[E] Đóng':'[E] Tiếp ▸',x+w-34,y+h-24,`600 13.5px ${SANS}`,rgba('#ffd27a',0.6+0.4*Math.sin(g.clock*4)),'right');
+    txt(ctx,d.page>=d.lines.length-1?'[E] Đóng':'[E] Tiếp ▸',x+w-34,y+h-24,`600 15px ${SANS}`,rgba('#ffd27a',0.6+0.4*Math.sin(g.clock*4)),'right');
     for(let i=0;i<d.lines.length;i++){ctx.fillStyle=i===d.page?'#ffd27a':'rgba(200,200,230,0.3)';ctx.beginPath();ctx.arc(x+130+i*14,y+h-29,3.2,0,TAU);ctx.fill();}
     ctx.restore();
   }

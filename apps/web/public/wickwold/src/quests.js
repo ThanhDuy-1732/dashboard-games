@@ -9,6 +9,8 @@ export const QUESTS=[
 const CROWN={key:'crown',region:'starfall',giver:null,beacon:'crown',special:'crown',title:'Thắp Tháp Bình Minh',meet:'Thắp bốn tháp đèn rồi lên Đồi Sao Rơi',gather:'Thắp bốn tháp đèn rồi lên Đồi Sao Rơi',specialDo:'Thắp bốn tháp đèn rồi lên Đồi Sao Rơi',kindle:'Thắp Tháp Bình Minh trên Đồi Sao Rơi',done:'Bình minh đã trở lại Xứ Đèn.',ember:'Bình Minh'};
 const BY=Object.fromEntries(QUESTS.map(q=>[q.key,q]));
 const SPOTS={tinder:[[180,1210,2215],'Cành mồi lửa'],chime:[[5020,5620,4650],'Chuông gió'],buoy:[[7880,8320,8690],'Phao đèn'],shard:[[11330,12170,11985],'Mảnh sao']};
+// Chimes hang above the boughs, out of reach from the ground, so walkers are sent to the ladder first.
+const CANOPY={y:440,ladderX:5040,label:'Thang lên tán cây',gather:'Leo thang rồi rung chuông gió'};
 const GIVERS={maren:['ember',866,'Maren'],fennel:['root',4280,'Fennel'],pike:['tide',7320,'Pike'],wren:['gale',10690,'Wren']};
 export const createQuestState=()=>({talked:{maren:false,fennel:false,pike:false,wren:false},bell:false,orrery:false});
 export const questDef=key=>key==='crown'?CROWN:BY[key];
@@ -39,13 +41,15 @@ export function questInfo(g,key){
     xs.forEach((x,i)=>{if(list[i])return;const d=Math.abs(x-g.player.x);if(d<bd){bd=d;bi=i;}});
     objective=`${def.gather}  (${count}/${def.need})`;
     targetX=bi===null?b.x:xs[bi];targetLabel=bi===null?b.name:SPOTS[def.collect][1];
+    if(def.collect==='chime'&&g.player.y>CANOPY.y){objective=`${CANOPY.gather}  (${count}/${def.need})`;targetX=CANOPY.ladderX;targetLabel=CANOPY.label;}
   }
   return{key,def,phase,count,need:def.need,title:def.title,objective,targetX,targetLabel,beacon:b};
 }
 export function activeQuest(g){
   const map={hearthglen:'ember',fields:'ember',whisperwood:'root',gorge:'root',mere:'tide',skybridge:'gale',starfall:'crown'};
   let key=map[regionAt(g.player.x).id];
-  if(key!=='crown'&&g.lit[key]){
+  // The last hill has nothing to do until four towers burn, so point back at a missing one.
+  if(key==='crown'?litCount(g)<4:g.lit[key]){
     const prio={kindle:4,awaken:3,gather:2,meet:1,lit:0};let best=null,bs=-1;
     for(const q of QUESTS){
       if(g.lit[q.beacon])continue;const info=questInfo(g,q.key);
@@ -61,11 +65,21 @@ export function totalStats(g){
     lore:Object.values(g.collected.lore).filter(Boolean).length,loreMax:WAYSTONES.length,
     shrines:Object.values(g.collected.shrines).filter(Boolean).length,shrineMax:SHRINES.length};
 }
+const STAR={two:12,three:16,time:1080};
+export const STAR_RULE=`2 sao: ${STAR.two} đốm sáng  ·  3 sao: ${STAR.three} đốm sáng trong ${STAR.time/60} phút`;
+export function starHint(sc){
+  if(sc.stars>=3)return'Đủ ba sao. Xứ Đèn sẽ còn nhắc tên bạn!';
+  if(sc.motes<STAR.two)return`Nhặt thêm ${STAR.two-sc.motes} đốm sáng để được 2 sao.`;
+  const need=[];
+  if(sc.motes<STAR.three)need.push(`nhặt thêm ${STAR.three-sc.motes} đốm sáng`);
+  if(sc.time>STAR.time)need.push(`về đích trong ${STAR.time/60} phút`);
+  return`Để được 3 sao: ${need.join(' và ')}.`;
+}
 export function computeScore(g){
   const s=totalStats(g),beaconPts=s.lit*200+(s.crown?200:0),motePts=s.motes*50,lorePts=s.lore*40;
   const timePts=s.crown?Math.max(0,Math.round((1200-g.time)*0.8)):0;
   let stars=0;
-  if(s.crown){stars=1;if(s.motes>=12)stars++;if(s.motes>=16&&g.time<=1080)stars++;}
+  if(s.crown){stars=1;if(s.motes>=STAR.two)stars++;if(s.motes>=STAR.three&&g.time<=STAR.time)stars++;}
   return{total:beaconPts+motePts+lorePts+timePts,beaconPts,motePts,lorePts,timePts,stars,time:g.time,...s};
 }
 export const progressStage=g=>litCount(g)+(g.lit.crown?1:0);

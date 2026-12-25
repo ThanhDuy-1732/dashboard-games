@@ -124,6 +124,66 @@ test("fast travel brings the skiff along, so the lake can always be crossed", as
   expect(spots).toEqual([7494, 10026]);
 });
 
+test("the arrow leads to something reachable and sleeping towers name the right next step", async ({ page }) => {
+  await page.goto("/wickwold/index.html");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "play");
+  const quest = (source: string) => page.evaluate(async (code) => {
+    const g = (window as unknown as Wickwold).__wickwold.game;
+    (0, eval)(`(${code})`)(g);
+    const { activeQuest } = await import(/* @vite-ignore */ `${location.origin}/wickwold/src/quests.js`) as { activeQuest: (game: Game) => { targetX: number; targetLabel: string } };
+    const { targetX, targetLabel } = activeQuest(g);
+    return { targetX, targetLabel };
+  }, source);
+  // Chimes hang over the boughs: from the ground the arrow must show the ladder, not the nearest chime.
+  expect(await quest("g => { g.lit.ember = g.quests.talked.fennel = true; g.player.x = 5030; }")).toEqual({ targetX: 5040, targetLabel: "Thang lên tán cây" });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("e");
+  await expect.poll(() => page.evaluate(() => { const p = (window as unknown as Wickwold).__wickwold.game.player; return p.mode === "foot" && p.y === 420; })).toBe(true);
+  expect(await quest("g => g")).toEqual({ targetX: 5020, targetLabel: "Chuông gió" });
+  // Arriving at the last hill early points back at a missing tower.
+  expect((await quest("g => { g.player.x = 14300; g.player.y = 384; }")).targetX).toBeLessThan(14000);
+  expect((await quest("g => { g.lit.root = g.lit.tide = g.lit.gale = true; }")).targetLabel).toBe("Tháp Bình Minh");
+  // All lanterns gathered, bell still silent.
+  await quest("g => { g.lit.tide = false; g.collected.buoy.fill(true); g.player.x = 10340; g.player.y = 500; }");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __wickwold: { game: { nearest: { label: string } | null } } }).__wickwold.game.nearest?.label)).toBe("Xem Tháp Triều");
+  await page.keyboard.press("e");
+  await expect(page.locator("#status")).toHaveText("Tháp Triều còn ngủ. Rung Chuông Triều trên đảo nhỏ.");
+});
+
+test("P pauses a conversation, and Space keeps the results that explain the stars", async ({ page }) => {
+  await page.goto("/wickwold/index.html");
+  const body = page.locator("body");
+  await page.keyboard.press("Enter");
+  await expect(body).toHaveAttribute("data-screen", "play");
+  await page.evaluate(() => { (window as unknown as Wickwold).__wickwold.game.player.x = 866; });
+  await page.waitForTimeout(200);
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-screen", "talk");
+  await page.keyboard.press("p");
+  await expect(body).toHaveAttribute("data-screen", "pause");
+  await page.keyboard.press("p");
+  await expect(body).toHaveAttribute("data-screen", "talk");
+  for (let i = 0; i < 3; i++) { await page.keyboard.press("e"); await page.waitForTimeout(100); }
+  await expect(body).toHaveAttribute("data-screen", "play");
+
+  await page.evaluate(() => {
+    const g = (window as unknown as { __wickwold: { game: Game & { collected: { motes: boolean[] } } } }).__wickwold.game;
+    Object.assign(g.lit, { ember: true, root: true, tide: true, gale: true });
+    g.collected.motes.fill(true, 0, 13); g.time = 1100;
+    g.player.x = 14290; g.player.y = 384;
+  });
+  await page.waitForTimeout(400);
+  await page.keyboard.press("e");
+  await expect(body).toHaveAttribute("data-screen", "ending", { timeout: 10_000 });
+  await expect(page.locator("#status")).toContainText("Để được 3 sao: nhặt thêm 3 đốm sáng và về đích trong 18 phút.");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  await expect(body).toHaveAttribute("data-screen", "ending");
+  await page.keyboard.press("Enter");
+  await expect(body).toHaveAttribute("data-screen", "play");
+});
+
 test("mobile journey walks and jumps with separate fingers, talks, reaches dawn and keeps the record", async ({ browser, browserName, baseURL }) => {
   test.skip(browserName !== "chromium", "Multi-touch test uses Chromium.");
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

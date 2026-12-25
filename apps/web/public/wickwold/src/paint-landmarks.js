@@ -4,7 +4,7 @@ import { groundAt } from './terrain.js';
 import { beaconStatus } from './landmarks.js';
 import { activeQuest, litCount } from './quests.js';
 import { TAU, rgba, drawGlow, roundRect, drawBeam } from './util.js';
-const OLD=`600 16px ${FONT.serif}`,SANS=`600 13px ${FONT.sans}`;
+const OLD=`600 16px ${FONT.serif}`,SANS=`600 13.5px ${FONT.sans}`;
 function tear(ctx,w,h,sw,ln){ctx.beginPath();ctx.moveTo(-w,0);ctx.bezierCurveTo(-w*1.16,-h*0.42,-w*0.36+sw*0.4,-h*0.62,ln+sw,-h);ctx.bezierCurveTo(w*0.36+sw*0.5,-h*0.62,w*1.16,-h*0.42,w,0);ctx.quadraticCurveTo(0,w*0.56,-w,0);ctx.closePath();}
 function flame(ctx,x,y,s,t,main,glow){
   const a=Math.sin(t*6.3+x*0.05)*5,b=Math.sin(t*8.1+x*0.07+1)*4;

@@ -7,7 +7,7 @@ import { renderFrame } from './render.js';
 import { stepScreens } from './screens.js';
 import { runShot } from './shots.js';
 import { regionAt } from './terrain.js';
-import { litCount } from './quests.js';
+import { litCount, starHint } from './quests.js';
 import { atlasLayout } from './paint-atlas.js';
 import { clamp, damp } from './util.js';
 import { createMobile } from './mobile.js';
@@ -42,7 +42,7 @@ function render(dt){
 function describe(){
   const d=game.dialogue;
   if(game.screen==='title')return'Người Thắp Đèn. '+(game.run?'Nhấn Enter để đi tiếp hành trình.':'Nhấn Enter để bắt đầu.');
-  if(game.screen==='ending')return'Bình minh trở lại Xứ Đèn. Nhấn R để chơi lại.';
+  if(game.screen==='ending')return`Bình minh trở lại Xứ Đèn. ${starHint(game.ending.score)} Nhấn R để chơi lại.`;
   if(game.paused)return'Tạm dừng.';
   if(d)return`${d.title}: ${d.lines[d.page]}`;
   if(game.atlasOpen)return'Đang mở bản đồ Xứ Đèn.';

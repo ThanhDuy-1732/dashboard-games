@@ -1,7 +1,7 @@
 import { FONT, HUD as H } from './config.js';
 import { clamp01, easeBack, drawGlow, roundRect, spacedText, formatTime, inRect } from './util.js';
 import { advanceDialogue } from './dialogue.js';
-import { totalStats, litCount } from './quests.js';
+import { totalStats, litCount, starHint, STAR_RULE } from './quests.js';
 import { atlasShrineAt } from './paint-atlas.js';
 import { writeSave } from './storage.js';
 export const TITLE_BEGIN={x:96,y:712,w:360,h:56},TITLE_NEW={x:476,y:712,w:300,h:56},ENDING_BTN={x:238,y:628,w:300,h:48};
@@ -21,7 +21,8 @@ export function stepScreens(g,dt){
     g.update(dt);return;
   }
   if(g.screen==='ending'){
-    if(inp.pressed('restart')||inp.pressed('confirm')||(hudClick&&inRect(ms.x,ms.y,ENDING_BTN))){g.audio.sfx('ui');g.startRun();}
+    // Space is also jump: a late press must not throw the results away.
+    if(inp.pressed('restart')||(inp.pressed('confirm')&&!inp.pressed('jump'))||(hudClick&&inRect(ms.x,ms.y,ENDING_BTN))){g.audio.sfx('ui');g.startRun();}
     g.update(dt);return;
   }
   if(g.ending.active){g.update(dt);return;}
@@ -41,9 +42,8 @@ export function stepScreens(g,dt){
     g.update(dt);return;
   }
   if(g.dialogue){
-    if(pauseHit){g.paused=true;g.update(dt);return;}
+    if(pauseHit||inp.pressed('pause')){g.paused=true;g.audio.sfx('ui');g.update(dt);return;}
     if(inp.pressed('interact')||inp.pressed('confirm')||ms.clicked)advanceDialogue(g);
-    else if(inp.pressed('pause'))while(g.dialogue)advanceDialogue(g);
     g.update(dt);return;
   }
   if(g.atlasOpen){
@@ -65,7 +65,7 @@ export function stepScreens(g,dt){
   g.update(dt);
 }
 function cap(ctx,label,x,y){
-  const S=FONT.sans;ctx.font=`700 12px ${S}`;const w=Math.max(26,ctx.measureText(label).width+16);
+  const S=FONT.sans;ctx.font=`700 13.5px ${S}`;const w=Math.max(26,ctx.measureText(label).width+16);
   roundRect(ctx,x,y,w,24,7);ctx.fillStyle='rgba(255,226,170,0.12)';ctx.fill();ctx.strokeStyle='rgba(255,220,160,0.6)';ctx.lineWidth=1.2;ctx.stroke();
   ctx.fillStyle='#ffe6b8';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x+w/2,y+13);ctx.textBaseline='alphabetic';ctx.textAlign='left';return w;
 }
@@ -85,7 +85,7 @@ export function paintTitle(ctx,g){
   txt('Mặt trời đã lặn dưới rìa thế giới. Hãy thắp năm tháp đèn để gọi bình minh.',96,368,`500 16.5px ${S}`,'rgba(238,232,218,0.92)');
   const px=72,py=426,pw=512,ph=226;
   roundRect(ctx,px,py,pw,ph,18);ctx.fillStyle='rgba(8,11,30,0.78)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.42)';ctx.lineWidth=1.3;ctx.stroke();
-  ctx.font=`700 11px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'CÁCH CHƠI',px+26,py+32,2,'left');
+  ctx.font=`700 13.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'CÁCH CHƠI',px+26,py+32,2,'left');
   ctx.fillStyle='rgba(255,214,150,0.22)';ctx.fillRect(px+26,py+42,pw-52,1);
   let ry=py+62,kx=px+26;
   const say=(s,gap=16)=>{txt(s,kx,ry+17,`500 14px ${S}`,'#f3ecdc');kx+=ctx.measureText(s).width+gap;};
@@ -97,7 +97,7 @@ export function paintTitle(ctx,g){
   kx+=cap(ctx,'P',kx,ry)+8;say('Tạm dừng');
   kx+=cap(ctx,'N',kx,ry)+8;say('Âm thanh');
   ry+=40;ctx.fillStyle='rgba(255,214,150,0.18)';ctx.fillRect(px+26,ry-8,pw-52,1);
-  txt('Chuột: bấm lửa trạm đã nhóm trên bản đồ để đi tới đó',px+26,ry+14,`500 13px ${S}`,'rgba(226,222,238,0.82)');
+  txt('Chuột: bấm lửa trạm đã nhóm trên bản đồ để đi tới đó',px+26,ry+14,`500 13.5px ${S}`,'rgba(226,222,238,0.82)');
   const pulse=0.72+0.28*Math.sin(t*2.6);
   drawGlow(ctx,TITLE_BEGIN.x+TITLE_BEGIN.w/2,TITLE_BEGIN.y+28,150,'#ffcf7a',0.22+0.12*pulse);
   const bgn=ctx.createLinearGradient(0,TITLE_BEGIN.y,0,TITLE_BEGIN.y+TITLE_BEGIN.h);bgn.addColorStop(0,'#ffe9b8');bgn.addColorStop(0.55,'#ffcf7a');bgn.addColorStop(1,'#e09a4a');
@@ -107,15 +107,16 @@ export function paintTitle(ctx,g){
   ctx.textBaseline='alphabetic';if(g.run){
     const b=TITLE_NEW,hov=inRect(g.input.mouse.x,g.input.mouse.y,b);roundRect(ctx,b.x,b.y,b.w,b.h,28);ctx.fillStyle=hov?'rgba(60,66,112,0.92)':'rgba(8,11,30,0.82)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.6)';ctx.lineWidth=1.6;ctx.stroke();
     txt(g.confirmNew?'Nhấn lần nữa để xóa hành trình cũ':'Hành trình mới  (R)',b.x+b.w/2,b.y+33,`600 15px ${S}`,g.confirmNew?'#ffb9a0':'#fff3dc','center');
-  }else txt('hoặc nhấn Enter',TITLE_BEGIN.x+TITLE_BEGIN.w+18,TITLE_BEGIN.y+33,`500 13px ${S}`,'rgba(238,232,218,0.85)');
+  }else txt('hoặc nhấn Enter',TITLE_BEGIN.x+TITLE_BEGIN.w+18,TITLE_BEGIN.y+33,`500 13.5px ${S}`,'rgba(238,232,218,0.85)');
   const sv=g.save;
   if(sv.best>0){
     roundRect(ctx,940,30,300,54,16);ctx.fillStyle='rgba(8,11,30,0.72)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.4)';ctx.lineWidth=1.2;ctx.stroke();
-    ctx.font=`700 10.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'KỶ LỤC',962,52,1.6,'left');
+    ctx.font=`700 13.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'KỶ LỤC',962,52,1.6,'left');
     txt(`${sv.best.toLocaleString('vi-VN')} điểm`,962,74,`600 20px ${FONT.serif}`,'#fff3dc');
-    txt('★'.repeat(sv.stars)+'☆'.repeat(3-sv.stars),1222,70,`600 17px ${S}`,'#ffd27a','right');
+    txt('★'.repeat(sv.stars)+'☆'.repeat(3-sv.stars),1222,75,`600 17px ${S}`,'#ffd27a','right');
+    if(sv.bestTime)txt(`Nhanh nhất ${formatTime(sv.bestTime)}`,1222,52,`600 13.5px ${S}`,'#ffd9a0','right');
   }
-  txt('Chơi được khi không có mạng',1230,778,`500 12px ${S}`,'rgba(226,222,238,0.6)','right');
+  txt('Chơi được khi không có mạng',1230,778,`500 13.5px ${S}`,'rgba(226,222,238,0.6)','right');
   ctx.restore();
 }
 export function paintPause(ctx,g){
@@ -123,15 +124,16 @@ export function paintPause(ctx,g){
   ctx.save();ctx.fillStyle='rgba(4,6,18,0.72)';ctx.fillRect(0,0,1280,800);
   roundRect(ctx,370,132,540,520,24);ctx.fillStyle='rgba(11,15,38,0.95)';ctx.fill();ctx.strokeStyle='rgba(255,214,150,0.55)';ctx.lineWidth=1.8;ctx.stroke();
   ctx.textAlign='center';ctx.font=`600 44px ${FONT.serif}`;ctx.fillStyle='#fff3dc';ctx.fillText('Tạm dừng',640,202);
-  ctx.font=`600 13px ${S}`;ctx.fillStyle='#ffd9a0';ctx.fillText(`Thời gian ${formatTime(g.time)}  ·  Tháp đèn ${litCount(g)+(g.lit.crown?1:0)}/5  ·  Đốm sáng ${s.motes}/${s.motesMax}`,640,236);
+  ctx.font=`600 13.5px ${S}`;ctx.fillStyle='#ffd9a0';ctx.fillText(`Thời gian ${formatTime(g.time)}  ·  Tháp đèn ${litCount(g)+(g.lit.crown?1:0)}/5  ·  Đốm sáng ${s.motes}/${s.motesMax}`,640,236);
+  ctx.fillStyle='rgba(226,222,238,0.86)';ctx.fillText(STAR_RULE,640,272);
   BTNS.forEach(([id,label,key],i)=>{
     const y=344+i*60,r={x:430,y,w:420,h:50},hov=inRect(ms.x,ms.y,r);
     roundRect(ctx,r.x,y,r.w,r.h,14);ctx.fillStyle=hov?'rgba(255,214,150,0.2)':'rgba(24,30,66,0.8)';ctx.fill();ctx.strokeStyle=hov?'rgba(255,226,170,0.8)':'rgba(255,214,150,0.34)';ctx.lineWidth=1.3;ctx.stroke();
     ctx.font=`600 18px ${S}`;ctx.fillStyle='#fbf3e2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(id==='mute'?(g.audio.isMuted()?'Âm thanh: Tắt':'Âm thanh: Bật'):id==='restart'&&g.confirmNew?'Nhấn lần nữa để xóa':label,640,y+26);
-    if(key){ctx.font=`600 11px ${S}`;roundRect(ctx,r.x+r.w-74,y+13,60,24,7);ctx.fillStyle='rgba(255,226,170,0.1)';ctx.fill();ctx.fillStyle='rgba(255,226,170,0.85)';ctx.fillText(key,r.x+r.w-44,y+26);}
+    if(key){ctx.font=`600 13.5px ${S}`;roundRect(ctx,r.x+r.w-74,y+13,60,24,7);ctx.fillStyle='rgba(255,226,170,0.1)';ctx.fill();ctx.fillStyle='rgba(255,226,170,0.85)';ctx.fillText(key,r.x+r.w-44,y+26);}
     ctx.textBaseline='alphabetic';
   });
-  ctx.font=`500 12px ${S}`;ctx.fillStyle='rgba(200,198,224,0.6)';ctx.fillText('Hành trình được tự động lưu trên thiết bị này.',640,630);
+  ctx.font=`500 13.5px ${S}`;ctx.fillStyle='rgba(200,198,224,0.6)';ctx.fillText('Hành trình được tự động lưu trên thiết bị này.',640,630);
   ctx.restore();
 }
 function star(ctx,x,y,r,filled,rot=0){
@@ -151,9 +153,9 @@ export function paintEnding(ctx,g){
   ctx.strokeStyle='rgba(255,214,150,0.7)';ctx.lineWidth=2;roundRect(ctx,x,y,w,h,26);ctx.stroke();
   ctx.strokeStyle='rgba(255,214,150,0.2)';ctx.lineWidth=1;roundRect(ctx,x+9,y+9,w-18,h-18,18);ctx.stroke();
   for(const[cx,cy]of[[x+24,y+24],[x+w-24,y+24],[x+24,y+h-24],[x+w-24,y+h-24]]){ctx.save();ctx.translate(cx,cy);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffd27a';ctx.fillRect(-4,-4,8,8);ctx.restore();}
-  ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=`700 12.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'HOÀNG HÔN DÀI ĐÃ KẾT THÚC',x+44,y+58,2.2,'left');
+  ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.font=`700 13.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'HOÀNG HÔN DÀI ĐÃ KẾT THÚC',x+44,y+58,2.2,'left');
   ctx.save();ctx.shadowColor='rgba(255,190,100,0.45)';ctx.shadowBlur=26;const tg=ctx.createLinearGradient(0,y+76,0,y+140);tg.addColorStop(0,'#fff8e8');tg.addColorStop(0.6,'#ffe2ab');tg.addColorStop(1,'#f2b96a');ctx.font=`600 50px ${FONT.serif}`;ctx.fillStyle=tg;ctx.fillText('Bình Minh Trở Lại',x+42,y+126);ctx.restore();
-  ctx.font=`500 14.5px ${S}`;ctx.fillStyle='rgba(236,230,216,0.9)';ctx.fillText('Năm tháp đèn cùng sáng, buổi sớm tràn về khắp Xứ Đèn.',x+44,y+156);
+  ctx.font=`500 14.5px ${S}`;ctx.fillStyle='rgba(236,230,216,0.9)';ctx.fillText(starHint(sc),x+44,y+156);
   for(let i=0;i<3;i++){
     const filled=i<e.stars,k=clamp01((t-(g.endClock||0)-0.2-i*0.16)/0.35);
     if(filled){drawGlow(ctx,sx+(i-1)*68,y+200,40*k,'#ffd27a',0.55*k);if(k>0)star(ctx,sx+(i-1)*68,y+200,27*(0.4+0.6*easeBack(k)),true,Math.sin(t*1.4+i)*0.05);}else star(ctx,sx+(i-1)*68,y+200,27,false);
@@ -163,16 +165,16 @@ export function paintEnding(ctx,g){
     const ry=y+276+i*31;ctx.textAlign='left';ctx.font=`500 14.5px ${S}`;ctx.fillStyle='rgba(226,222,238,0.86)';ctx.fillText(a,x+48,ry);ctx.textAlign='right';ctx.font=`700 15px ${S}`;ctx.fillStyle='#fbf3e2';ctx.fillText(b,x+w-48,ry);
     ctx.strokeStyle='rgba(255,255,255,0.06)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+48,ry+9);ctx.lineTo(x+w-48,ry+9);ctx.stroke();
   });
-  ctx.textAlign='center';ctx.font=`700 11px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'TỔNG ĐIỂM',sx,y+444,2.4,'center');ctx.textAlign='center';
+  ctx.textAlign='center';ctx.font=`700 13.5px ${S}`;ctx.fillStyle='#ffd27a';spacedText(ctx,'TỔNG ĐIỂM',sx,y+444,2.4,'center');ctx.textAlign='center';
   ctx.save();ctx.shadowColor='rgba(255,190,100,0.4)';ctx.shadowBlur=20;ctx.font=`600 54px ${FONT.serif}`;ctx.fillStyle='#ffe6b4';ctx.fillText(sc.total.toLocaleString('vi-VN'),sx,y+496);ctx.restore();
-  ctx.font=`500 11.5px ${S}`;ctx.fillStyle='rgba(214,210,236,0.72)';ctx.fillText(`Tháp đèn +${sc.beaconPts}  ·  Đốm sáng +${sc.motePts}  ·  Bia đá +${sc.lorePts}  ·  Về sớm +${sc.timePts}`,sx,y+518);
-  if(e.newBest){ctx.save();ctx.translate(x+w-92,y+42);ctx.rotate(0.14+Math.sin(t*2.2)*0.02);ctx.fillStyle='#ffb347';roundRect(ctx,-62,-15,124,30,8);ctx.fill();ctx.strokeStyle='#fff3d0';ctx.lineWidth=1.6;ctx.stroke();ctx.font=`800 13px ${S}`;ctx.fillStyle='#2a1a20';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('KỶ LỤC MỚI',0,1);ctx.textBaseline='alphabetic';ctx.restore();}
+  ctx.font=`500 13.5px ${S}`;ctx.fillStyle='rgba(214,210,236,0.72)';ctx.fillText(`Tháp đèn +${sc.beaconPts}  ·  Đốm sáng +${sc.motePts}  ·  Bia đá +${sc.lorePts}  ·  Về sớm +${sc.timePts}`,sx,y+526);
+  if(e.newBest){ctx.save();ctx.translate(x+w-92,y+42);ctx.rotate(0.14+Math.sin(t*2.2)*0.02);ctx.fillStyle='#ffb347';roundRect(ctx,-62,-15,124,30,8);ctx.fill();ctx.strokeStyle='#fff3d0';ctx.lineWidth=1.6;ctx.stroke();ctx.font=`800 13.5px ${S}`;ctx.fillStyle='#2a1a20';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('KỶ LỤC MỚI',0,1);ctx.textBaseline='alphabetic';ctx.restore();}
   const hov=inRect(ms.x,ms.y,ENDING_BTN),pulse=0.7+0.3*Math.sin(t*2.8);
   drawGlow(ctx,ENDING_BTN.x+ENDING_BTN.w/2,ENDING_BTN.y+24,140,'#ffcf7a',(hov?0.4:0.2)+0.1*pulse);
   const bgn=ctx.createLinearGradient(0,ENDING_BTN.y,0,ENDING_BTN.y+ENDING_BTN.h);bgn.addColorStop(0,'#ffe9b8');bgn.addColorStop(0.55,'#ffcf7a');bgn.addColorStop(1,'#e09a4a');
   roundRect(ctx,ENDING_BTN.x,ENDING_BTN.y,ENDING_BTN.w,ENDING_BTN.h,24);
   ctx.fillStyle=bgn;ctx.fill();ctx.strokeStyle=`rgba(255,246,224,${0.7+0.3*pulse})`;ctx.lineWidth=2;ctx.stroke();
   ctx.font=`700 19px ${FONT.serif}`;ctx.fillStyle='#2a1a20';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Chơi lại',sx,ENDING_BTN.y+26);
-  ctx.textBaseline='alphabetic';ctx.font=`500 12.5px ${S}`;ctx.fillStyle='rgba(226,222,238,0.72)';ctx.fillText(`Nhấn R hoặc Enter để chơi lại  ·  Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm`,sx,y+h-16);
+  ctx.textBaseline='alphabetic';ctx.font=`500 13.5px ${S}`;ctx.fillStyle='rgba(226,222,238,0.72)';ctx.fillText(`Nhấn R hoặc Enter để chơi lại  ·  Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm  ·  Nhanh nhất ${formatTime(g.save.bestTime)}`,sx,y+h-16);
   ctx.restore();
 }

@@ -4,7 +4,7 @@ import { compact, bindKeys, button } from '../../arcade/controls.js';
 import { WORLD } from './config.js';
 import { BEACONS, SHRINES } from './world-data.js';
 import { regionAt } from './terrain.js';
-import { activeQuest, litCount, totalStats } from './quests.js';
+import { activeQuest, litCount, starHint, STAR_RULE, totalStats } from './quests.js';
 import { statusText } from './paint-atlas.js';
 import { advanceDialogue } from './dialogue.js';
 import { endingRows, newRun, toggleMute } from './screens.js';
@@ -45,16 +45,16 @@ export function createMobile(g,resize){
     const s=totalStats(g);
     if(screen==='atlas'){drawAtlas();menu.querySelector('button').classList.add('primary');return;}
     const img=document.createElement('img');img.src='./cover.jpg';img.alt='';menu.append(img);
-    if(screen==='pause')menu.append(element('h1','Tạm dừng'),element('p',`Thời gian ${formatTime(g.time)} · Tháp đèn ${beacons(g)}/5 · Đốm sáng ${s.motes}/${s.motesMax}`),
+    if(screen==='pause')menu.append(element('h1','Tạm dừng'),element('p',`Thời gian ${formatTime(g.time)} · Tháp đèn ${beacons(g)}/5 · Đốm sáng ${s.motes}/${s.motesMax}`),element('p',STAR_RULE),
       pick('Đi tiếp',()=>{g.paused=g.confirmNew=false;}),again('Bắt đầu lại'),pick('Về màn hình chính',()=>g.prepareTitle()));
     else if(screen==='ending'){
       const e=g.ending,list=element('ul','');
       for(const[name,value]of endingRows(e.score))list.append(element('li',`${name}: ${value}`));
-      menu.append(element('h1','Bình Minh Trở Lại'),element('p','★'.repeat(e.stars)+'☆'.repeat(3-e.stars)+(e.newBest?' · Kỷ lục mới!':'')),
-        element('p',`${e.score.total.toLocaleString('vi-VN')} điểm · Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm`),list,pick('Chơi lại',()=>g.startRun()));
+      menu.append(element('h1','Bình Minh Trở Lại'),element('p','★'.repeat(e.stars)+'☆'.repeat(3-e.stars)+(e.newBest?' · Kỷ lục mới!':'')),element('p',starHint(e.score)),
+        element('p',`${e.score.total.toLocaleString('vi-VN')} điểm · Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm · Nhanh nhất ${formatTime(g.save.bestTime)}`),list,pick('Chơi lại',()=>g.startRun()));
     }else{
       menu.append(element('h1','Người Thắp Đèn'),element('p','Mặt trời đã lặn dưới rìa thế giới. Đi khắp Xứ Đèn, thắp năm tháp đèn để gọi bình minh về. Giữ nút nhảy khi đang rơi để lượn.'));
-      if(g.save.best)menu.append(element('p',`Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm · ${'★'.repeat(g.save.stars)}${'☆'.repeat(3-g.save.stars)}`));
+      if(g.save.best)menu.append(element('p',`Kỷ lục ${g.save.best.toLocaleString('vi-VN')} điểm · ${'★'.repeat(g.save.stars)}${'☆'.repeat(3-g.save.stars)}${g.save.bestTime?` · Nhanh nhất ${formatTime(g.save.bestTime)}`:''}`));
       menu.append(pick(g.run?`Đi tiếp hành trình (${litCount(g.run)}/5 tháp)`:'Bắt đầu hành trình',()=>g.resumeRun()));
       if(g.run)menu.append(again('Hành trình mới'));
     }
