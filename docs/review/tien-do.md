@@ -30,3 +30,18 @@ Lý do bỏ qua hai việc: người dùng chỉ hỏi về layout, lỗi và h�
 
 ## Tiếp theo
 Cả ba đợt đã xong. Nên thử trên điện thoại thật, Safari và Firefox, trước hết là Võ Đài Bến Đèn.
+
+## Review game Người Thắp Đèn (2026-12-24)
+Bản được review: `main` 08a84af. Review đã xong; đợt 1 và đợt 2 đã sửa và vào `main` ngày 2026-12-25.
+
+| Việc | Phụ trách | Trạng thái | File kết quả | Việc tiếp theo |
+|---|---|---|---|---|
+| Chơi thật và chấm điểm | review-app-tester | xong | [2026-12-24-nguoithapden-trai-nghiem.md](2026-12-24-nguoithapden-trai-nghiem.md) | Không |
+| So sánh đối thủ | review-competitor-features | xong | [2026-12-24-nguoithapden-doi-thu.md](2026-12-24-nguoithapden-doi-thu.md) | Không |
+| Nhập vai 4 người chơi (mô phỏng, không phải người thật) | review-user-persona | xong | [2026-12-24-nguoithapden-nguoi-dung.md](2026-12-24-nguoithapden-nguoi-dung.md) | Không |
+| Kiểm chứng và tổng hợp | trưởng phòng điều phối | xong | [2026-12-24-tong-hop-nguoi-thap-den.md](2026-12-24-tong-hop-nguoi-thap-den.md) | Không |
+| Đợt 1: sửa lỗi 1–7 (3 lỗi S2, 4 lỗi S3); màn kết ghi rõ còn thiếu gì để đủ sao và thời gian tốt nhất | phiên chính | xong, đã vào `main` | PR #15 | Không |
+| Đợt 2: phút đầu hấp dẫn hơn (lời Maren còn 1 trang, thắp một ngọn đèn nhỏ trong khoảng 10 giây đầu) | phiên chính | xong, đã vào `main` | PR #16 | Không |
+| Thử với 5 người thật, có ít nhất một cặp phụ huynh và con | chưa giao | chưa bắt đầu | – | Cần người dùng tìm người; Đợt 1 và 2 đã xong |
+
+Kết luận: ổn để chơi; 3 lỗi S2 cần sửa trước khi giới thiệu rộng đã xong ở đợt 1. Chưa đủ để giữ chân, nhưng đây là đánh giá chuyên môn và mô phỏng, chưa có người chơi thật.
