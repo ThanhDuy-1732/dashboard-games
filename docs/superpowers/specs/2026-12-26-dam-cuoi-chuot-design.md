@@ -28,7 +28,7 @@ Không được: chép mã, hình, tên, chữ hay số liệu của QUARRY. Kh�
 
 ## Một lượt
 
-- Rút 5 lá, có 3 sức. Bài chưa đánh được bỏ xuống cuối lượt. Hết chồng rút thì xáo chồng bỏ.
+- Rút 5 lá, có 3 sức. Bài chưa đánh được bỏ xuống cuối lượt. Hết chồng rút thì xáo chồng bỏ. Lá đã đánh chỉ được xáo lại từ lượt sau, để lá rút 0 sức không xoay vòng vô hạn.
 - Mèo cho thấy trước nó rình lá nào. Hai cú rình không trùng một lá. Không còn lá để rình thì mèo cào kiệu, mất 1 tim *(tự chọn)*.
 - Đánh lá bị rình thì lá đó an toàn.
 - Bấm Hết lượt, từng cú rình còn hiệu lực diễn ra theo thứ tự:
@@ -45,42 +45,42 @@ Không được: chép mã, hình, tên, chữ hay số liệu của QUARRY. Kh�
 
 | Lá | Sức | Tác dụng |
 |---|---|---|
-| Chuột Kèn (bộ đầu ×4) | 1 | Dọa 5 |
-| Chuột Lọng (bộ đầu ×2) | 1 | Dọa 2, che 1 |
-| Chuột Trống (bộ đầu ×1) | 1 | Dọa mọi mèo 3 |
-| Chuột Cờ (bộ đầu ×1) | 1 | Rút 2 |
-| Cá Chép, lễ vật (bộ đầu ×2) | 1 | Dọa 4. Cống 10 |
-| Chuột Pháo | 2 | Dọa 12 |
-| Chuột Mõ | 0 | Dọa 3 |
-| Chuột Khiêng Kiệu | 2 | Dọa 6, che 2 |
-| Chuột Đèn Lồng | 1 | Bỏ một cú rình của một mèo, rút 1 |
-| Bà Mối | 1 | Dời các cú rình trên lá chuột sang lễ vật chưa bị rình, rút 1 |
-| Chuột Nhắt | 0 | Rút 1. Liều: thêm 1 sức |
-| Chuột Cống | 2 | Dọa 9. Liều: dọa thêm 6 |
-| Chuột Múa Lân | 2 | Dọa mọi mèo 6 |
-| Phù Rể | 1 | Dọa 4. Liều: dọa thêm 5 |
-| Phù Dâu | 1 | Che 1, rút 1 |
-| Thầy Đồ | 1 | Rút 3 |
-| Gà Trống, lễ vật | 1 | Dọa 5. Cống 14 |
-| Chim Câu, lễ vật | 0 | Dọa 3. Cống 7 |
-| Bánh Chưng, lễ vật | 1 | Che 1. Cống 8 |
-| Buồng Cau, lễ vật | 1 | Rút 2. Cống 6 |
-| Rượu Nếp, lễ vật (mở sau 1 lần thắng) | 1 | Dọa mọi mèo 3. Cống 6 cho mọi mèo |
-| Võ Sư Chuột (mở sau 1 lần thắng) | 3 | Dọa 20 |
-| Tí Hon (mở sau 2 lần thắng) | 0 | Dọa 2. Liều: rút 1, thêm 1 sức |
-| Cô Dâu (mở sau 2 lần thắng) | 2 | Dọa mọi mèo 4, hồi 1 tim. Một lần mỗi chặng |
+| Chuột Kèn (bộ đầu ×4) | 1 | Dọa 5. |
+| Chuột Lọng (bộ đầu ×2) | 1 | Dọa 2, che 1. |
+| Chuột Trống (bộ đầu ×1) | 1 | Dọa mọi mèo 3. |
+| Chuột Cờ (bộ đầu ×1) | 1 | Rút 2. |
+| Cá Chép, lễ vật (bộ đầu ×2) | 1 | Dọa 4. Cống 14. |
+| Chuột Pháo | 2 | Dọa 15. Liều: che 2. |
+| Chuột Mõ | 0 | Dọa 1. Liều: dọa thêm 2. |
+| Chuột Khiêng Kiệu | 2 | Dọa 9, che 2. |
+| Chuột Đèn Lồng | 0 | Bỏ một cú rình của một mèo. |
+| Bà Mối | 0 | Dời cú rình từ chuột sang lễ vật, rút 1. |
+| Chuột Nhắt | 0 | Rút 1. Liều: thêm 1 sức. |
+| Chuột Cống | 2 | Dọa 12, che 1. Liều: dọa thêm 8. |
+| Chuột Múa Lân | 2 | Dọa mọi mèo 13, che 1. |
+| Phù Rể | 1 | Dọa 5. Liều: dọa thêm 4. |
+| Phù Dâu | 1 | Che 2, rút 1. |
+| Thầy Đồ | 0 | Rút 2. |
+| Gà Trống, lễ vật | 1 | Dọa 6. Cống 24. |
+| Chim Câu, lễ vật | 0 | Dọa 3. Cống 10. |
+| Bánh Chưng, lễ vật | 1 | Che 1. Cống 12. |
+| Buồng Cau, lễ vật | 1 | Rút 2. Cống 9. |
+| Rượu Nếp, lễ vật (mở sau 1 lần thắng) | 1 | Dọa mọi mèo 3. Cống 9 cho mọi mèo. |
+| Võ Sư Chuột (mở sau 1 lần thắng) | 3 | Dọa 26. Liều: che 2. |
+| Tí Hon (mở sau 2 lần thắng) | 0 | Dọa 1. Liều: rút 1. |
+| Cô Dâu (mở sau 2 lần thắng) | 2 | Dọa mọi mèo 14, che 1, hồi 1 tim. Một lần mỗi chặng. |
 
 ## Mèo *(tự chọn)*
 
 | Mèo | Hung hăng | Rình |
 |---|---|---|
-| Mèo Con | 14 | Một lá ngẫu nhiên |
-| Mèo Mướp | 20 | Lễ vật trước, không có thì ngẫu nhiên |
-| Mèo Khoang | 18 | Lá rẻ nhất |
-| Mèo Mun | 28 | Lá đắt nhất |
-| Mèo Tam Thể | 32 | Hai lá ngẫu nhiên |
-| Mèo Vằn | 28 | Một lá chuột trước; vồ mất 2 tim |
-| Mèo Già | 70 | Hai lá đắt nhất; mỗi lượt thứ ba rình ba lá |
+| Mèo Con | 20 | Một lá ngẫu nhiên |
+| Mèo Mướp | 56 | Hai lá, lễ vật trước |
+| Mèo Khoang | 52 | Hai lá rẻ nhất |
+| Mèo Mun | 80 | Hai lá đắt nhất |
+| Mèo Tam Thể | 96 | Ba lá ngẫu nhiên |
+| Mèo Vằn | 78 | Hai lá, lá chuột trước; mỗi lá vồ mất 2 tim |
+| Mèo Già | 220 | Ba lá đắt nhất; mỗi lượt thứ ba rình bốn lá |
 
 | Chặng | Gặp một trong hai nhóm |
 |---|---|
@@ -97,8 +97,8 @@ Không được: chép mã, hình, tên, chữ hay số liệu của QUARRY. Kh�
 Lần thắng thứ nhất và thứ hai mở thêm hai loại lá mỗi lần. Thắng một mức thì mở mức sau *(tự chọn)*:
 
 - **Ngày lành:** mức thường.
-- **Ngày gió:** mèo hung hăng hơn 15%.
-- **Ngày bão:** mèo hung hăng hơn 30%, kiệu có 4 tim.
+- **Ngày gió:** mèo hung hăng hơn 8%.
+- **Ngày bão:** mèo hung hăng hơn 12%, kiệu có 4 tim.
 
 ## Màn hình và thao tác
 

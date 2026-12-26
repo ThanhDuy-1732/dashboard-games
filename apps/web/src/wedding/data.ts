@@ -28,26 +28,26 @@ export const CARDS: Record<CardId, CardDef> = {
   long: { name: "Chuột Lọng", cost: 1, ops: [op("scare", 2), op("shield", 1)], start: 2 },
   trong: { name: "Chuột Trống", cost: 1, ops: [op("scareAll", 3)], start: 1 },
   co: { name: "Chuột Cờ", cost: 1, ops: [op("draw", 2)], start: 1 },
-  cachep: { name: "Cá Chép", cost: 1, ops: [op("scare", 4)], gift: { feed: 10 }, start: 2 },
-  phao: { name: "Chuột Pháo", cost: 2, ops: [op("scare", 12)] },
-  mo: { name: "Chuột Mõ", cost: 0, ops: [op("scare", 3)] },
-  khieng: { name: "Chuột Khiêng Kiệu", cost: 2, ops: [op("scare", 6), op("shield", 2)] },
-  denlong: { name: "Chuột Đèn Lồng", cost: 1, ops: [{ kind: "hide" }, op("draw", 1)] },
-  bamoi: { name: "Bà Mối", cost: 1, ops: [{ kind: "bait" }, op("draw", 1)] },
+  cachep: { name: "Cá Chép", cost: 1, ops: [op("scare", 4)], gift: { feed: 14 }, start: 2 },
+  phao: { name: "Chuột Pháo", cost: 2, ops: [op("scare", 15)], dare: [op("shield", 2)] },
+  mo: { name: "Chuột Mõ", cost: 0, ops: [op("scare", 1)], dare: [op("scare", 2)] },
+  khieng: { name: "Chuột Khiêng Kiệu", cost: 2, ops: [op("scare", 9), op("shield", 2)] },
+  denlong: { name: "Chuột Đèn Lồng", cost: 0, ops: [{ kind: "hide" }] },
+  bamoi: { name: "Bà Mối", cost: 0, ops: [{ kind: "bait" }, op("draw", 1)] },
   nhat: { name: "Chuột Nhắt", cost: 0, ops: [op("draw", 1)], dare: [op("energy", 1)] },
-  cong: { name: "Chuột Cống", cost: 2, ops: [op("scare", 9)], dare: [op("scare", 6)] },
-  mualan: { name: "Chuột Múa Lân", cost: 2, ops: [op("scareAll", 6)] },
-  phure: { name: "Phù Rể", cost: 1, ops: [op("scare", 4)], dare: [op("scare", 5)] },
-  phudau: { name: "Phù Dâu", cost: 1, ops: [op("shield", 1), op("draw", 1)] },
-  thaydo: { name: "Thầy Đồ", cost: 1, ops: [op("draw", 3)] },
-  gatrong: { name: "Gà Trống", cost: 1, ops: [op("scare", 5)], gift: { feed: 14 } },
-  chimcau: { name: "Chim Câu", cost: 0, ops: [op("scare", 3)], gift: { feed: 7 } },
-  banhchung: { name: "Bánh Chưng", cost: 1, ops: [op("shield", 1)], gift: { feed: 8 } },
-  buongcau: { name: "Buồng Cau", cost: 1, ops: [op("draw", 2)], gift: { feed: 6 } },
-  ruounep: { name: "Rượu Nếp", cost: 1, ops: [op("scareAll", 3)], gift: { feed: 6, all: true }, unlock: 1 },
-  vosu: { name: "Võ Sư Chuột", cost: 3, ops: [op("scare", 20)], unlock: 1 },
-  tihon: { name: "Tí Hon", cost: 0, ops: [op("scare", 2)], dare: [op("draw", 1), op("energy", 1)], unlock: 2 },
-  codau: { name: "Cô Dâu", cost: 2, ops: [op("scareAll", 4), op("heal", 1)], once: true, unlock: 2 },
+  cong: { name: "Chuột Cống", cost: 2, ops: [op("scare", 12), op("shield", 1)], dare: [op("scare", 8)] },
+  mualan: { name: "Chuột Múa Lân", cost: 2, ops: [op("scareAll", 13), op("shield", 1)] },
+  phure: { name: "Phù Rể", cost: 1, ops: [op("scare", 5)], dare: [op("scare", 4)] },
+  phudau: { name: "Phù Dâu", cost: 1, ops: [op("shield", 2), op("draw", 1)] },
+  thaydo: { name: "Thầy Đồ", cost: 0, ops: [op("draw", 2)] },
+  gatrong: { name: "Gà Trống", cost: 1, ops: [op("scare", 6)], gift: { feed: 24 } },
+  chimcau: { name: "Chim Câu", cost: 0, ops: [op("scare", 3)], gift: { feed: 10 } },
+  banhchung: { name: "Bánh Chưng", cost: 1, ops: [op("shield", 1)], gift: { feed: 12 } },
+  buongcau: { name: "Buồng Cau", cost: 1, ops: [op("draw", 2)], gift: { feed: 9 } },
+  ruounep: { name: "Rượu Nếp", cost: 1, ops: [op("scareAll", 3)], gift: { feed: 9, all: true }, unlock: 1 },
+  vosu: { name: "Võ Sư Chuột", cost: 3, ops: [op("scare", 26)], dare: [op("shield", 2)], unlock: 1 },
+  tihon: { name: "Tí Hon", cost: 0, ops: [op("scare", 1)], dare: [op("draw", 1)], unlock: 2 },
+  codau: { name: "Cô Dâu", cost: 2, ops: [op("scareAll", 14), op("shield", 1), op("heal", 1)], once: true, unlock: 2 },
 };
 
 export const CARD_IDS = [
@@ -69,13 +69,13 @@ export type CatDef = {
 };
 
 export const CATS: Record<CatId, CatDef> = {
-  con: { name: "Mèo Con", fury: 14, aims: 1, bite: 1, picks: "random" },
-  muop: { name: "Mèo Mướp", fury: 20, aims: 1, bite: 1, picks: "gift" },
-  khoang: { name: "Mèo Khoang", fury: 18, aims: 1, bite: 1, picks: "cheap" },
-  mun: { name: "Mèo Mun", fury: 28, aims: 1, bite: 1, picks: "dear" },
-  tamthe: { name: "Mèo Tam Thể", fury: 32, aims: 2, bite: 1, picks: "random" },
-  van: { name: "Mèo Vằn", fury: 28, aims: 1, bite: 2, picks: "mouse" },
-  gia: { name: "Mèo Già", fury: 70, aims: 2, bite: 1, picks: "dear" },
+  con: { name: "Mèo Con", fury: 20, aims: 1, bite: 1, picks: "random" },
+  muop: { name: "Mèo Mướp", fury: 56, aims: 2, bite: 1, picks: "gift" },
+  khoang: { name: "Mèo Khoang", fury: 52, aims: 2, bite: 1, picks: "cheap" },
+  mun: { name: "Mèo Mun", fury: 80, aims: 2, bite: 1, picks: "dear" },
+  tamthe: { name: "Mèo Tam Thể", fury: 96, aims: 3, bite: 1, picks: "random" },
+  van: { name: "Mèo Vằn", fury: 78, aims: 2, bite: 2, picks: "mouse" },
+  gia: { name: "Mèo Già", fury: 220, aims: 3, bite: 1, picks: "dear" },
 };
 
 /** Mỗi chặng gặp một trong các nhóm mèo. */
@@ -91,8 +91,8 @@ export const STOPS: CatId[][][] = [
 
 export const DAYS = [
   { name: "Ngày lành", fury: 1, hearts: 5 },
-  { name: "Ngày gió", fury: 1.15, hearts: 5 },
-  { name: "Ngày bão", fury: 1.3, hearts: 4 },
+  { name: "Ngày gió", fury: 1.08, hearts: 5 },
+  { name: "Ngày bão", fury: 1.12, hearts: 4 },
 ];
 
 export const HAND_SIZE = 5;

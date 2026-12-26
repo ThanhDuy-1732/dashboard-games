@@ -18,6 +18,7 @@ function battle(hand: CardId[], foes: Foe[], draw: CardId[] = [], over: Partial<
       hand: all.slice(0, hand.length),
       draw: all.slice(hand.length),
       discard: [],
+      played: [],
       away: [],
       energy: 3,
       shield: 0,
@@ -109,6 +110,14 @@ describe("đánh lá", () => {
   it("rút quá số bài đang có thì chỉ rút hết", () => {
     expect(playCard(battle(["thaydo"], [{ id: "mun" }], ["ken"]), 1)!.run.battle!.hand).toHaveLength(1);
   });
+  it("lá đã đánh chỉ xáo lại từ lượt sau, nên không xoay vòng vô hạn", () => {
+    let run = battle(["nhat", "nhat"], [{ id: "gia" }]);
+    run = playCard(run, 1)!.run;
+    expect(uids(run.battle!.hand)).toEqual([2]);
+    run = playCard(run, 2)!.run;
+    expect(run.battle!.hand).toEqual([]);
+    expect(uids(endTurn(run)!.run.battle!.hand).sort()).toEqual([1, 2]);
+  });
   it("từ chối thao tác sai", () => {
     const two = battle(["ken", "vosu"], [{ id: "con" }, { id: "mun" }]);
     expect(playCard(two, 1)).toBeNull();
@@ -186,26 +195,26 @@ describe("hết lượt", () => {
     const { run } = endTurn(battle(["ken", "cachep"], [{ id: "con", fury: 1, aims: [1, 2] }], [], { hearts: 1 }))!;
     expect(run.phase).toBe("lost");
   });
-  it("Mèo Già rình ba lá ở mỗi lượt thứ ba", () => {
-    let run = battle([], [{ id: "gia" }], ["ken", "ken", "ken", "ken", "long", "long", "co", "trong", "mo", "nhat"], { hearts: 99 });
+  it("Mèo Già rình thêm một lá ở mỗi lượt thứ ba", () => {
+    let run = battle([], [{ id: "gia" }], ["ken", "ken", "ken", "ken", "long", "long", "co", "trong", "mo", "nhat", "phao", "phao", "phao"], { hearts: 99 });
     const aims: number[] = [];
     for (let turn = 0; turn < 3; turn += 1) {
       run = endTurn(run)!.run;
       run.battle!.away = [];
       aims.push(run.battle!.cats[0]!.aims.length);
     }
-    expect(aims).toEqual([2, 3, 2]); // lượt 2, 3, 4
+    expect(aims).toEqual([CATS.gia.aims, CATS.gia.aims + 1, CATS.gia.aims]); // lượt 2, 3, 4
   });
   it("mỗi mèo rình đúng sở thích và không trùng lá", () => {
     const aimed = (id: CatId, draw: CardId[]) => {
       const { battle: fight } = endTurn(battle([], [{ id }], draw))!.run;
       return fight!.cats[0]!.aims.map((uid) => fight!.hand.find((card) => card.uid === uid)!.id);
     };
-    expect(aimed("mun", ["mo", "ken", "vosu"])).toEqual(["vosu"]);
-    expect(aimed("khoang", ["mo", "ken", "vosu"])).toEqual(["mo"]);
-    expect(aimed("muop", ["ken", "cachep", "long"])).toEqual(["cachep"]);
-    expect(aimed("van", ["gatrong", "ken", "cachep"])).toEqual(["ken"]);
-    expect(new Set(aimed("tamthe", ["ken", "long"])).size).toBe(2);
+    expect(aimed("mun", ["mo", "ken", "vosu"])).toEqual(["vosu", "ken"]);
+    expect(aimed("khoang", ["mo", "ken", "vosu"])).toEqual(["mo", "ken"]);
+    expect(aimed("muop", ["ken", "cachep", "long"])[0]).toBe("cachep");
+    expect(aimed("van", ["gatrong", "ken", "cachep"])[0]).toBe("ken");
+    expect(new Set(aimed("tamthe", ["ken", "long", "co", "mo"])).size).toBe(3);
   });
 });
 

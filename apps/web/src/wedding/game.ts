@@ -9,6 +9,8 @@ export type Battle = {
   hand: Card[];
   draw: Card[];
   discard: Card[];
+  /** Lá đánh trong lượt này. Chỉ xuống chồng bỏ khi hết lượt, nên lá rút 0 sức không xoay vòng được. */
+  played: Card[];
   /** Lá bị vồ hoặc đã dùng xong, về lại bộ bài khi qua chặng. */
   away: Card[];
   energy: number;
@@ -37,6 +39,24 @@ export type GameEvent =
   | { kind: "hurt"; n: number }
   | { kind: "late" };
 export type Step = { run: Run; events: GameEvent[] };
+
+/** Chép phần sẽ bị sửa; từng lá bài thì không bao giờ bị sửa nên dùng chung được. */
+function copyRun(run: Run): Run {
+  const { battle } = run;
+  return {
+    ...run,
+    deck: [...run.deck],
+    battle: battle && {
+      ...battle,
+      cats: battle.cats.map((cat) => ({ ...cat, aims: [...cat.aims] })),
+      hand: [...battle.hand],
+      draw: [...battle.draw],
+      discard: [...battle.discard],
+      played: [...battle.played],
+      away: [...battle.away],
+    },
+  };
+}
 
 /** mulberry32: hạt nằm trong chuyến nên tải lại trang không đổi được bài. */
 function random(run: Run): number {
@@ -111,7 +131,7 @@ function startStop(run: Run) {
     return { id, fury, max: fury, aims: [], scratches: 0 };
   });
   run.phase = "battle";
-  run.battle = { cats, hand: [], draw: shuffle(run, run.deck), discard: [], away: [], energy: 0, shield: 0, turn: 0 };
+  run.battle = { cats, hand: [], draw: shuffle(run, run.deck), discard: [], played: [], away: [], energy: 0, shield: 0, turn: 0 };
   startTurn(run, run.battle);
 }
 
@@ -185,7 +205,7 @@ export function playCard(run: Run, uid: number, cat?: number): Step | null {
   const target = cat ?? (alive.length === 1 ? alive[0]! : undefined);
   if (needsCat(card.id) && (target === undefined || !alive.includes(target))) return null;
 
-  const next = structuredClone(run);
+  const next = copyRun(run);
   const fight = next.battle!;
   const events: GameEvent[] = [];
   const { cost, ops, dare, once } = CARDS[card.id];
@@ -194,15 +214,14 @@ export function playCard(run: Run, uid: number, cat?: number): Step | null {
   fight.energy -= cost;
   fight.hand = fight.hand.filter((item) => item.uid !== uid);
   for (const item of [...ops, ...(hunter !== null && dare ? dare : [])]) applyOp(next, fight, item, target ?? 0, events);
-  // Lá vừa đánh chỉ xuống chồng bỏ sau khi rút, nên không tự rút lại chính nó.
-  (once ? fight.away : fight.discard).push(card);
+  (once ? fight.away : fight.played).push(card);
   finishStop(next);
   return { run: next, events };
 }
 
 export function endTurn(run: Run): Step | null {
   if (run.phase !== "battle" || !run.battle) return null;
-  const next = structuredClone(run);
+  const next = copyRun(run);
   const fight = next.battle!;
   const events: GameEvent[] = [];
   const hurt = (n: number, shielded = true) => {
@@ -244,7 +263,8 @@ export function endTurn(run: Run): Step | null {
     next.phase = "lost";
     next.battle = null;
   } else if (!finishStop(next)) {
-    fight.discard.push(...fight.hand);
+    fight.discard.push(...fight.played, ...fight.hand);
+    fight.played = [];
     fight.hand = [];
     startTurn(next, fight);
   }
@@ -253,7 +273,7 @@ export function endTurn(run: Run): Step | null {
 
 export function pickReward(run: Run, id: CardId | null): Run | null {
   if (run.phase !== "reward" || (id !== null && !run.offers.includes(id))) return null;
-  const next = structuredClone(run);
+  const next = copyRun(run);
   if (id) next.deck.push({ uid: next.nextUid++, id });
   next.offers = [];
   next.stop += 1;
