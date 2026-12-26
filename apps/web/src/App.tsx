@@ -56,9 +56,10 @@ const DinoScreen = lazy(async () => ({ default: (await import("./dino/Screen.js"
 const DeliveryScreen = lazy(async () => ({ default: (await import("./delivery/Screen.js")).DeliveryScreen }));
 const FootballScreen = lazy(async () => ({ default: (await import("./football/Screen.js")).FootballScreen }));
 const ToheScreen = lazy(async () => ({ default: (await import("./tohe/Screen.js")).ToheScreen }));
+const WeddingScreen = lazy(async () => ({ default: (await import("./wedding/Screen.js")).WeddingScreen }));
 const MarketScreen = lazy(async () => ({ default: (await import("./market/Screen.js")).MarketScreen }));
 const PuzzleScreen = lazy(async () => ({ default: (await import("./puzzles/Screen.js")).PuzzleScreen }));
-type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | EmbeddedGame | "flower" | "market" | "delivery" | "football" | "tohe" | PuzzleGameId;
+type Destination = "home" | "setup" | "caro" | "kiln" | "dino" | EmbeddedGame | "flower" | "market" | "delivery" | "football" | "tohe" | "wedding" | PuzzleGameId;
 
 export function App() {
   const [page, setPage] = useState<Destination | "game">(() =>
@@ -209,7 +210,7 @@ export function App() {
   );
 
   useEffect(() => {
-    if (page !== "dino" && page !== "delivery" && page !== "football" && page !== "tohe" && !isEmbeddedGame(page) && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
+    if (page !== "dino" && page !== "delivery" && page !== "football" && page !== "tohe" && page !== "wedding" && !isEmbeddedGame(page) && page !== "market" && !isPuzzleGame(page)) document.getElementById("main")?.focus({ preventScroll: true });
     document.documentElement.scrollTop = 0;
   }, [page]);
   const navigate = (next: Destination) => {
@@ -378,10 +379,10 @@ export function App() {
   const finished =
     update?.view?.phase === "finished" || Boolean(online && lobby?.closed);
   const puzzle = isPuzzleGame(page) ? page : null;
-  const telemetryScreen = isEmbeddedGame(page) || page === "flower" || page === "market" || page === "delivery" || page === "football" || page === "tohe" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
+  const telemetryScreen = isEmbeddedGame(page) || page === "flower" || page === "market" || page === "delivery" || page === "football" || page === "tohe" || page === "wedding" || isPuzzleGame(page) ? "game" : page === "game" ? finished ? "results" : online && !lobby?.started ? "lobby" : "game" : page;
   useEffect(() => trackScreen(telemetryScreen), [telemetryScreen]);
   useEffect(startTelemetry, []);
-  const hubStyle = page === "dino" || page === "delivery" || page === "football" || page === "tohe" || isEmbeddedGame(page) || page === "market" || puzzle ? { display: "none" } : undefined;
+  const hubStyle = page === "dino" || page === "delivery" || page === "football" || page === "tohe" || page === "wedding" || isEmbeddedGame(page) || page === "market" || puzzle ? { display: "none" } : undefined;
   return (
     <>
       <div className="app-shell" style={hubStyle}>
@@ -489,6 +490,11 @@ export function App() {
               <span>Võ Đài Tò He<small>Đối kháng · Offline</small></span>
               <span className="tiny-arrow" aria-hidden="true">↗</span>
             </button>
+            <button onClick={() => navigate("wedding")} aria-current={page === "wedding" ? "page" : undefined}>
+              <span className="mini-game" aria-hidden="true">🐭</span>
+              <span>Đám Cưới Chuột<small>Xây bộ bài · Offline</small></span>
+              <span className="tiny-arrow" aria-hidden="true">↗</span>
+            </button>
             <button onClick={() => navigate("flight")} aria-current={page === "flight" ? "page" : undefined}>
               <span className="mini-game" aria-hidden="true">✈</span>
               <span>Phiêu Lưu Đảo Đèn<small>Bay khám phá · Offline</small></span>
@@ -558,7 +564,7 @@ export function App() {
             </div>
           </header>
           <main id="main" tabIndex={-1}>
-            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "delivery" || page === "football" || page === "tohe" || isEmbeddedGame(page) || page === "market" || Boolean(puzzle)} />
+            <PwaStatus inGame={Boolean(session) || caroInGame || flowerInGame || kilnInGame || dinoInGame || page === "delivery" || page === "football" || page === "tohe" || page === "wedding" || isEmbeddedGame(page) || page === "market" || Boolean(puzzle)} />
             {persistence.notice && (
               <div className="app-error">
                 {persistence.notice}
@@ -636,6 +642,7 @@ export function App() {
                 onDelivery={() => navigate("delivery")}
                 onFootball={() => navigate("football")}
                 onTohe={() => navigate("tohe")}
+                onWedding={() => navigate("wedding")}
                 onPuzzle={navigate}
                 onCaro={() => openCaro()}
                 onResumeCaro={readCaroSave() ? () => openCaro(true) : undefined}
@@ -753,6 +760,13 @@ export function App() {
         <main id="tohe-main">
           <Suspense fallback={<GameLoading title="Võ Đài Tò He" />}>
             <ToheScreen onBack={() => navigate("home")} />
+          </Suspense>
+        </main>
+      )}
+      {page === "wedding" && (
+        <main id="wedding-main">
+          <Suspense fallback={<GameLoading title="Đám Cưới Chuột" />}>
+            <WeddingScreen onBack={() => navigate("home")} />
           </Suspense>
         </main>
       )}
