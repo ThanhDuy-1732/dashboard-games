@@ -126,3 +126,6 @@
 
 .game-art-wickwold { background: url("/wickwold/cover.jpg") center / cover no-repeat; border-radius: 12%; }
 .hero-theme-wickwold { --hero-tint: #f4dccb; --hero-medallion: #b9a4dc; --hero-ink: #33275f; }
+
+.game-art-wedding { background: url("/wedding/cover.jpg") center / cover no-repeat; border-radius: 12%; }
+.hero-theme-wedding { --hero-tint: #f6e3bd; --hero-medallion: #e3a72f; --hero-ink: #7d2418; }
