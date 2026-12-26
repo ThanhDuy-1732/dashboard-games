@@ -60,6 +60,15 @@ it("chuyến bị sửa thì bỏ chuyến, giữ số lần thắng", () => {
     expect(loadWedding(), JSON.stringify(run).slice(0, 200)).toEqual(withRun(null));
   }
 });
+it("phần khác hỏng thì vẫn giữ số lần thắng", () => {
+  const good = withRun(newRun(5, 0, 2));
+  for (const part of [{ seen: undefined }, { seen: { mouse: true } }, { dayUnlocked: 9 }]) {
+    items.set(KEY, JSON.stringify({ ...good, wins: 7, ...part }));
+    expect(loadWedding()).toMatchObject({ wins: 7, run: good.run });
+  }
+  items.set(KEY, JSON.stringify({ ...good, wins: "x" }));
+  expect(loadWedding()).toMatchObject({ wins: 0, dayUnlocked: 1 });
+});
 it("bộ nhớ từ chối thì báo để giao diện nhắc", () => {
   vi.stubGlobal("localStorage", { getItem: () => { throw new Error("cấm"); }, setItem: () => { throw new Error("đầy"); } });
   expect(saveWedding(empty)).toBe(false);

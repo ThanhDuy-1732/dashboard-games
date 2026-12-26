@@ -114,6 +114,9 @@
 
 .wedding-dock { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 6px; padding: 8px 12px max(10px, env(safe-area-inset-bottom)); border-top: 3px solid var(--ink); background: #f0d9a8; }
 .wedding-detail { display: grid; align-content: center; gap: 6px; min-height: 5.6rem; font-size: .95rem; line-height: 1.3; }
+/* Chữ phóng to thì hai phần chữ tự cuộn, để khay không che hết bài và Hết lượt luôn thấy. */
+.wedding-detail { max-height: 28dvh; overflow-y: auto; }
+.wedding-end p { max-height: 18dvh; overflow-y: auto; }
 .wedding-plays { display: flex; flex-wrap: wrap; gap: 8px; }
 .wedding-stage .wedding-plays button { flex: 1; color: #fff8e6; background: var(--blue); }
 .wedding-stage .wedding-plays button:hover { background: #234a64; }

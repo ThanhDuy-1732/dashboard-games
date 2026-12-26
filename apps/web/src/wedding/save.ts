@@ -33,10 +33,12 @@ const runSchema = z.object({
   offers: z.array(z.enum(CARD_IDS)),
   turns: count,
 }).refine(playable);
+// Mỗi phần hỏng thì chỉ phần đó về mặc định, kể cả khi bản sau thêm trường mới.
+const flag = z.boolean().catch(false);
 const saveSchema = z.object({
-  wins: count,
-  dayUnlocked: day,
-  seen: z.object({ mouse: z.boolean(), gift: z.boolean() }),
+  wins: count.catch(0),
+  dayUnlocked: day.catch(0),
+  seen: z.object({ mouse: flag, gift: flag }).catch({ mouse: false, gift: false }),
   run: z.unknown(),
 });
 

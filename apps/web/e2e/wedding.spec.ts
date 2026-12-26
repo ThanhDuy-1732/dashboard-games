@@ -12,6 +12,8 @@ const open = async (page: Page) => {
   await page.getByRole("button", { name: "Chơi Đám Cưới Chuột", exact: true }).click();
   await expect(game(page)).toBeVisible();
 };
+/** Màn vừa đổi thì game bỏ qua lần bấm trong 400 ms, để nhịp hai của bấm đúp không rơi vào nút mới. */
+const settle = (page: Page) => page.waitForTimeout(450);
 /** Mở game với một chuyến dựng sẵn. */
 const resume = async (page: Page, run: object) => {
   const saved: Saved = { wins: 0, dayUnlocked: 0, run: run as Saved["run"], seen: { mouse: false, gift: false } };
@@ -19,6 +21,7 @@ const resume = async (page: Page, run: object) => {
   await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [KEY, JSON.stringify(saved)]);
   await open(page);
   await button(page, "Đi tiếp chuyến dở").click();
+  await settle(page);
 };
 const cards = (page: Page) => game(page).getByRole("list", { name: "Bài trên tay" }).getByRole("button");
 const labels = (page: Page) => cards(page).evaluateAll((nodes) => nodes.map((node) => node.querySelector(".sr-only")!.textContent!));
@@ -47,6 +50,7 @@ const oneHitFrom = (stop: number, hearts = 4) => {
 test("đánh một lá, hết lượt, tải lại vẫn còn đúng tay bài", async ({ page }) => {
   await open(page);
   await button(page, "Lên đường").click();
+  await settle(page);
   await expect(cards(page)).toHaveCount(5);
   await expect(game(page).getByRole("button", { name: /, 1 sức, đang bị Mèo Con rình$/ })).toHaveCount(1);
   await cards(page).first().click();
@@ -76,6 +80,7 @@ test("chỉ dùng bàn phím để qua chặng 1 và chọn lá", async ({ page,
   await open(page);
   await reach(/^Lên đường$/);
   await page.keyboard.press("Enter");
+  await settle(page);
   for (let step = 0; step < 60 && (await game(page).getAttribute("data-phase")) === "battle"; step += 1) {
     const scare = (await labels(page)).findIndex((label) => /Kèn|Lọng|Trống|Cá Chép/.test(label));
     const energy = await game(page).locator(".wedding-stats div", { hasText: "Sức" }).locator("dd").textContent();
@@ -89,6 +94,7 @@ test("chỉ dùng bàn phím để qua chặng 1 và chọn lá", async ({ page,
     await page.waitForTimeout(450);
   }
   await expect(game(page)).toHaveAttribute("data-phase", "reward");
+  await settle(page);
   await reach(/lá|Dọa|Che|Rút|Cống|Dời|Bỏ một/);
   await page.keyboard.press("Enter");
   await expect(game(page)).toHaveAttribute("data-stop", "2");
@@ -99,6 +105,7 @@ test("thắng Mèo Già thì mở Ngày gió", async ({ page }) => {
   await cards(page).first().click();
   await button(page, "Đánh").click();
   await expect(game(page).getByRole("heading", { name: "Rước dâu thành công!" })).toBeVisible();
+  await settle(page);
   await button(page, "Chuyến mới").click();
   await expect(game(page).getByRole("radio", { name: /^Ngày gió/ })).toBeEnabled();
   await expect(game(page).getByRole("radio", { name: /^Ngày bão/ })).toBeDisabled();
@@ -137,13 +144,25 @@ for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 800]] 
   });
 }
 
-test("phóng chữ 200% vẫn đọc được lá và hết lượt được", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const [width, height] of [[320, 568], [360, 740], [390, 844]] as const) test(`phóng chữ 200% ở ${width}×${height} vẫn đọc, đánh được lá và hết lượt được`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
   await resume(page, crowded());
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   const spilled = await cards(page).evaluateAll((nodes) => nodes.flatMap((node) => [node, ...node.querySelectorAll<HTMLElement>("strong, .wedding-aim")])
     .filter((node) => node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent));
   expect(spilled).toEqual([]);
+  await expect(button(page, "Hết lượt")).toBeInViewport({ ratio: 1 });
+  // Cuộn tới lá cuối rồi hỏi trình duyệt chạm vào giữa lá thì trúng gì: khay không được che.
+  for (const card of await cards(page).all()) {
+    expect(await card.evaluate((node) => {
+      node.scrollIntoView({ block: "start" });
+      const box = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    })).toBe(true);
+  }
+  await cards(page).first().click();
+  await expect(cards(page).first()).toHaveAttribute("aria-pressed", "true");
+  await settle(page);
   await button(page, "Hết lượt").click();
   await expect(game(page)).toHaveAttribute("data-turn", "3");
 });
@@ -194,8 +213,18 @@ test.describe("offline", () => {
     await page.reload();
     await page.getByRole("button", { name: "Chơi Đám Cưới Chuột", exact: true }).tap();
     await button(page, "Lên đường").tap();
+    await settle(page);
     await cards(page).first().tap();
     await button(page, "Hết lượt").tap();
     await expect(game(page)).toHaveAttribute("data-turn", "2");
   });
+});
+
+test("bấm đúp thật vào đòn cuối vẫn còn nguyên phần thưởng", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await resume(page, oneHitFrom(0));
+  await cards(page).first().click();
+  await button(page, "Đánh").dblclick();
+  await settle(page);
+  await expect(game(page)).toHaveAttribute("data-phase", "reward");
 });

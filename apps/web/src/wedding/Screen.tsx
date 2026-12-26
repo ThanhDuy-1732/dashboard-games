@@ -13,7 +13,7 @@ import type { WeddingSound } from "./sound.js";
 import { tell } from "./text.js";
 import "./wedding.css";
 
-/** Hai lần Hết lượt cách nhau ít hơn ngần này là bấm đúp. */
+/** Bấm trong khoảng này sau khi đổi màn hay hết lượt là nhịp hai của bấm đúp, rơi vào nút mới hiện ra. */
 const DOUBLE_TAP_MS = 400;
 const days = [0, 1, 2] as const;
 const dayNotes = ["Mèo thong thả, kiệu có 5 tim.", "Mèo hung hăng hơn một chút.", "Mèo hung hăng nhất, kiệu chỉ có 4 tim."];
@@ -29,7 +29,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
   const [muted, setMuted] = useState(readMuted);
   const sound = useRef<WeddingSound | null>(null);
   const latest = useRef(run);
-  const lastEnd = useRef(-Infinity);
+  const changedAt = useRef(-Infinity);
   const stage = useRef<HTMLElement>(null);
 
   useEffect(() => () => { sound.current?.dispose(); sound.current = null; }, []);
@@ -43,6 +43,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
   }, [run, phase]);
 
   function show(next: Run) {
+    if (next.phase !== latest.current?.phase || next.turns !== latest.current.turns) changedAt.current = performance.now();
     latest.current = next;
     setRun(next);
     const over = next.phase === "won" || next.phase === "lost";
@@ -60,8 +61,6 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
     show(step.run);
   }
   function endNow(from: Run) {
-    if (performance.now() - lastEnd.current < DOUBLE_TAP_MS) return;
-    lastEnd.current = performance.now();
     const hint = hintFor(from, save.seen);
     apply(from, endTurn(from));
     if (hint) setSave((current) => ({ ...current, seen: { ...current.seen, [hint]: true } }));
@@ -83,6 +82,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
     show(newRun(cryptoRandom.int(1, 2 ** 31), day, save.wins));
   }
   function toMenu() {
+    changedAt.current = performance.now();
     latest.current = null;
     setRun(null);
   }
@@ -92,6 +92,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
     <section
       className="wedding-stage" ref={stage} aria-label="Đám Cưới Chuột"
       data-phase={phase} data-stop={run ? run.stop + 1 : undefined} data-turn={run?.battle?.turn}
+      onClickCapture={(event) => { if (performance.now() - changedAt.current < DOUBLE_TAP_MS) { event.preventDefault(); event.stopPropagation(); } }}
     >
       <header className="wedding-top">
         <button type="button" onClick={onBack}><span aria-hidden="true">‹ </span>Về Nhà Chơi</button>
@@ -114,7 +115,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
             ))}
           </fieldset>
           <div className="wedding-actions">
-            {save.run && <button type="button" className="wedding-main-button" onClick={() => { setNews(""); latest.current = save.run; setRun(save.run); }}>Đi tiếp chuyến dở</button>}
+            {save.run && <button type="button" className="wedding-main-button" onClick={() => { setNews(""); show(save.run!); }}>Đi tiếp chuyến dở</button>}
             <button type="button" className={save.run ? undefined : "wedding-main-button"} onClick={() => (save.run ? setAsking(true) : start())}>Lên đường</button>
           </div>
           <p className="wedding-soft">
@@ -125,7 +126,7 @@ export function WeddingScreen({ onBack }: { onBack: () => void }) {
       )}
 
       {run?.phase === "battle" && (
-        <Battle key={`${run.stop}-${run.turns}`} run={run} seen={save.seen} news={news} onPlay={(uid, cat) => apply(run, playCard(run, uid, cat))} onEnd={() => endNow(run)} />
+        <Battle key={run.stop} run={run} seen={save.seen} news={news} onPlay={(uid, cat) => apply(run, playCard(run, uid, cat))} onEnd={() => endNow(run)} />
       )}
 
       {run?.phase === "reward" && (

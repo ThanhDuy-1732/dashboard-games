@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { CARDS, CATS } from "../src/wedding/data.js";
 import { endTurn, newRun } from "../src/wedding/game.js";
@@ -12,11 +12,14 @@ beforeAll(() => {
   Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
   Object.defineProperty(HTMLDialogElement.prototype, "close", { configurable: true, value: function (this: HTMLDialogElement) { this.open = false; } });
 });
-beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+let now = 0;
+beforeEach(() => { localStorage.clear(); vi.spyOn(performance, "now").mockImplementation(() => now); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const stage = () => screen.getByRole("region", { name: "Đám Cưới Chuột" });
-const press = (name: string | RegExp) => fireEvent.click(within(stage()).getByRole("button", { name }));
+/** Bấm ngay sau lần trước, như nhịp hai của bấm đúp. */
+const tapAgain = (name: string | RegExp) => fireEvent.click(within(stage()).getByRole("button", { name }));
+const press = (name: string | RegExp) => { now += 1000; tapAgain(name); };
 const resume = (run: Run) => {
   saveWedding({ wins: 0, dayUnlocked: 0, run, seen: { mouse: true, gift: true } });
   render(<WeddingScreen onBack={() => undefined} />);
@@ -25,9 +28,8 @@ const resume = (run: Run) => {
 
 it("bấm đúp Hết lượt chỉ qua một lượt", () => {
   resume(newRun(5, 0, 0));
-  const button = screen.getByRole("button", { name: "Hết lượt" });
-  fireEvent.click(button);
-  fireEvent.click(screen.getByRole("button", { name: "Hết lượt" }));
+  press("Hết lượt");
+  tapAgain("Hết lượt");
   expect(stage().dataset.turn).toBe("2");
   expect(loadWedding().run!.turns).toBe(2);
 });
@@ -45,6 +47,37 @@ it("mèo thứ nhất bỏ đi thì lá còn lại đánh vào mèo thứ hai", 
   press("Chuột Kèn, 1 sức");
   press("Đánh");
   expect(loadWedding().run!.battle!.cats.map(({ fury }) => fury)).toEqual([0, 80 - 5]);
+});
+
+const lastHit = (stop: number): Run => {
+  const run = newRun(5, 0, 0);
+  const ken = run.deck.find(({ id }) => id === "ken")!;
+  const cats = [{ id: stop === 6 ? "gia" as const : "con" as const, fury: 1, max: 220, aims: [], scratches: 0 }];
+  return { ...run, stop, battle: { ...run.battle!, cats, hand: [ken], draw: run.deck.filter((card) => card !== ken) } };
+};
+it("bấm đúp đòn cuối không bỏ qua hay chọn hộ phần thưởng", () => {
+  resume(lastHit(0));
+  press("Chuột Kèn, 1 sức");
+  press("Đánh");
+  expect(stage().dataset.phase).toBe("reward");
+  tapAgain("Bỏ qua");
+  expect(stage().dataset.phase).toBe("reward");
+  press("Bỏ qua");
+  expect(stage().dataset.phase).toBe("battle");
+});
+it("bấm đúp đòn cuối không đóng mất màn thắng", () => {
+  resume(lastHit(6));
+  press("Chuột Kèn, 1 sức");
+  press("Đánh");
+  tapAgain("Chuyến mới");
+  expect(stage().dataset.phase).toBe("won");
+});
+it("kết quả lượt được ghi vào cùng một vùng đọc", () => {
+  resume(newRun(5, 0, 0));
+  const status = within(stage()).getByRole("status");
+  press("Hết lượt");
+  expect(within(stage()).getByRole("status")).toBe(status);
+  expect(status.textContent).toMatch(/Mèo Con/);
 });
 
 it("dự báo khớp với kết quả thật", () => {
@@ -71,22 +104,18 @@ it("đi chuyến mới khi còn chuyến dở thì phải hỏi lại", () => {
   press("Lên đường");
   expect(loadWedding().run!.deck).toEqual(run.deck);
   const dialog = screen.getByRole("dialog", { name: "Bỏ chuyến dở?" });
+  now += 1000;
   fireEvent.click(within(dialog).getByRole("button", { name: "Giữ lại" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   press("Lên đường");
+  now += 1000;
   fireEvent.click(screen.getByRole("button", { name: "Bỏ, đi chuyến mới" }));
   expect(stage().dataset.phase).toBe("battle");
   expect(loadWedding().run!.seed).not.toBe(run.seed);
 });
 
 it("thắng chuyến thì mở mức sau đúng một lần", () => {
-  const run = newRun(5, 0, 0);
-  run.stop = 6;
-  run.battle!.cats = [{ id: "gia", fury: 1, max: 220, aims: [], scratches: 0 }];
-  const ken = run.deck.find(({ id }) => id === "ken")!;
-  run.battle!.hand = [ken];
-  run.battle!.draw = run.deck.filter((card) => card !== ken);
-  resume(run);
+  resume(lastHit(6));
   press("Chuột Kèn, 1 sức");
   press("Đánh");
   expect(stage().dataset.phase).toBe("won");

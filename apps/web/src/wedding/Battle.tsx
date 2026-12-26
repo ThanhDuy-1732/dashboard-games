@@ -27,6 +27,9 @@ export function Battle({ run, seen, news, onPlay, onEnd }: {
 }) {
   const fight = run.battle!;
   const [picked, setPicked] = useState<number | null>(null);
+  // Lá đang chọn bỏ chọn khi sang lượt; không dựng lại cả màn vì vùng role="status" phải là một để máy đọc kịp đọc.
+  const [turn, setTurn] = useState(fight.turn);
+  if (turn !== fight.turn) { setTurn(fight.turn); setPicked(null); }
   const card = fight.hand.find(({ uid }) => uid === picked);
   const hint = hintFor(run, seen);
   const hinted = hint && fight.hand.find(({ uid, id }) => aimOf(fight, uid) !== null && Boolean(CARDS[id].gift) === (hint === "gift"))?.uid;
