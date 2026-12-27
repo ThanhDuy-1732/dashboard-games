@@ -653,17 +653,22 @@
     sync();
     if (event.detail === 0) triggers[0].focus();
   });
+  // Safari không cho iframe sandbox cuộn trang cha, nên nhờ trang cha cuộn tới nút.
+  function reveal(button) {
+    const {top, bottom} = button.getBoundingClientRect();
+    window.parent.postMessage({type: 'nha-choi-reveal', top, bottom}, '*');
+  }
   hint.addEventListener('click', () => {
     stars = Math.max(1, stars - 1);
     const firstWrong = folds.findIndex((edge, index) => edge !== solution[index]);
     if (firstWrong !== -1) {
       const moves = folds.length - firstWrong;
       sync('Hoàn tác ' + moves + ' lần, rồi gấp mép ' + palette[solution[firstWrong]].name + '.', 'undo');
-      undo.scrollIntoView({block: 'nearest'});
+      reveal(undo);
     } else {
       const edge = solution[folds.length];
       sync('Thử gấp mép ' + palette[edge].name + ' tiếp theo.', edge);
-      triggers.find(button => button.dataset.edge === edge).scrollIntoView({block: 'nearest'});
+      reveal(triggers.find(button => button.dataset.edge === edge));
     }
   });
 

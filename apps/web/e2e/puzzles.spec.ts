@@ -80,6 +80,24 @@ test("the postcard designs require distinct folds and allow an incorrect fold to
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test("a postcard hint scrolls the page to the suggested button", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const frame = await enter(page, fold);
+  const hint = async () => {
+    await page.locator(".puzzle-frame").evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
+    await frame.getByRole("button", { name: "Gợi ý" }).click();
+  };
+  await frame.getByRole("button", { name: "Gấp mép trên" }).click();
+  await hint();
+  await expect(frame.locator("#undo")).toBeInViewport({ ratio: 1 });
+  await frame.locator("#undo").click();
+  for (const edge of ["trái", "phải"]) await frame.getByRole("button", { name: `Gấp mép ${edge}` }).click();
+  await hint();
+  await expect(frame.getByRole("button", { name: "Gấp mép dưới" })).toBeInViewport({ ratio: 1 });
+});
+
 test("the cassette doors require a recording and room three requires both plates", async ({ page }) => {
   await page.goto("/");
   const first = await enter(page, tape);

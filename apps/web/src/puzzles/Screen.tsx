@@ -39,6 +39,13 @@ export function PuzzleScreen({ game, onBack }: { game: PuzzleGameId; onBack: () 
       if (data.type === "nha-choi-size" && "height" in data && typeof data.height === "number" && data.height >= 100 && data.height <= 2400) {
         setHeight(Math.ceil(data.height));
       }
+      if (data.type === "nha-choi-reveal" && "top" in data && "bottom" in data && Number.isFinite(data.top) && Number.isFinite(data.bottom)) {
+        const offset = frame.current!.getBoundingClientRect().top;
+        const above = offset + Number(data.top) - 8;
+        const below = offset + Number(data.bottom) + 8 - window.innerHeight;
+        if (above < 0) window.scrollBy(0, above);
+        else if (below > 0) window.scrollBy(0, below);
+      }
       if (data.type === "nha-choi-retry") setWon(undefined);
       if (data.type === "nha-choi-win" && "game" in data && data.game === game &&
           "stars" in data && (data.stars === 1 || data.stars === 2 || data.stars === 3)) {
