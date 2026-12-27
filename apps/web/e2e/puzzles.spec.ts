@@ -73,6 +73,8 @@ test("the postcard designs require distinct folds and allow an incorrect fold to
     if (index < 2) await nextLevel(page);
   }
   await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeVisible();
+  // Scroll past the sticky result bar: in WebKit Playwright cannot, as a sandboxed iframe may not scroll its parent page.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await board(page, fold, 3).getByRole("button", { name: "Hoàn tác" }).click();
   await expect(page.getByText("Đã hoàn thành màn 3.", { exact: true })).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
