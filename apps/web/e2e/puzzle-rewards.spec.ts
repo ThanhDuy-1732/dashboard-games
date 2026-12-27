@@ -12,6 +12,10 @@ const solutions = {
     ["xuống","phải","phải","Tua lại","xuống","phải","phải","phải","phải","phải","lên"]],
 } as const;
 
+// The sticky result bar covers the game's last buttons until the player scrolls down. Playwright cannot do that
+// itself in WebKit, where a sandboxed iframe may not scroll its parent page. Not mouse.wheel: right after a win WebKit still clamps it to the old page height.
+async function scrollPastResult(page: Page) { await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
+
 function gameFrame(page: Page) { return page.frameLocator(".puzzle-frame"); }
 
 async function solve(frame: FrameLocator, game: PuzzleGameId, level: 1 | 2) {
@@ -60,10 +64,12 @@ for (const game of ["shadow", "fold", "tape"] as const) {
     await solve(frame, game, 1);
     await expect(page.locator(".puzzle-earned-stars")).toContainText("1/3 sao");
     const reset = game === "shadow" ? "Làm lại" : game === "fold" ? "Gấp lại" : "Chơi lại";
+    await scrollPastResult(page);
     await frame.getByRole("button", { name: reset, exact: true }).click();
     await penalty(frame, game);
     await solve(frame, game, 1);
     await expect(page.locator(".puzzle-earned-stars")).toContainText("2/3 sao");
+    await scrollPastResult(page);
     await frame.getByRole("button", { name: reset, exact: true }).click();
     await solve(frame, game, 1);
     await expect(page.locator(".puzzle-earned-stars")).toContainText("3/3 sao");
