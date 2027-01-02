@@ -10,6 +10,7 @@ const GAME_ROTATION_MS = 5000;
 
 /** Order and size of the mosaic. A new game only needs a line here; layoutMosaic closes the gaps. */
 export const gameTiles: Record<GameArtId, { size: TileSize; photo?: true }> = {
+  attic: { size: "wide", photo: true },
   wickwold: { size: "large", photo: true },
   kart: { size: "large", photo: true },
   football: { size: "large", photo: true },
@@ -60,7 +61,7 @@ export function Home({
   onDino: () => void;
   onFlight: () => void;
   onZephyr: () => void;
-  onRestored: (game: "spark" | "gloam" | "wick" | "glasswing" | "kart" | "wickwold") => void;
+  onRestored: (game: "spark" | "gloam" | "wick" | "glasswing" | "kart" | "attic" | "wickwold") => void;
   onMarket: () => void;
   onDelivery: () => void;
   onFootball: () => void;
@@ -79,6 +80,7 @@ export function Home({
     play: () => onPuzzle(id),
   })) : [];
   const restored = [
+    { id: "attic", title: "Tìm Đồ Vật", genre: "Quan sát", description: "Tìm đồ vật theo hình hoặc theo danh mục qua 8 màn xếp chồng.", play: () => onRestored("attic") },
     { id: "wickwold", title: "Người Thắp Đèn", genre: "Phiêu lưu thế giới mở", description: "Đi, leo, lượn và chèo thuyền khắp Xứ Đèn để thắp năm tháp gọi bình minh.", play: () => onRestored("wickwold") },
     { id: "kart", title: "Đua Xe Thủy Triều", genre: "Đua kart", description: "Trượt qua khúc cua, nhặt vật phẩm và về đích trước năm tay đua đáy biển.", play: () => onRestored("kart") },
     { id: "gloam", title: "Vịnh Câu Cá", genre: "Câu cá", description: "Câu cá, bán cá và nâng cấp bộ đồ câu qua từng ngày.", play: () => onRestored("gloam") },

@@ -5,6 +5,7 @@ export const embeddedGames = {
   gloam: { title: "Vịnh Câu Cá", path: "gloam" },
   glasswing: { title: "Bí Ẩn Nhà Kính", path: "glasswing" },
   kart: { title: "Đua Xe Thủy Triều", path: "kart" },
+  attic: { title: "Tìm Đồ Vật", path: "attic" },
   wickwold: { title: "Người Thắp Đèn", path: "wickwold" },
   wick: { title: "Hành Trình Cứu Sao", path: "wick" },
 };
